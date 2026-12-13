@@ -32,7 +32,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.textMuted,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
+        tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border },
       }}
     >
       {TABS.map((t) => (

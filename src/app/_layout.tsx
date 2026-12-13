@@ -2,6 +2,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -14,6 +16,11 @@ export const DB_NAME = 'fitness.db';
 
 export default function RootLayout() {
   const { dark, c } = useTheme();
+  // Root view colour shows during transitions and keyboard resizes; keep it
+  // matching the theme so dark mode stays true black with no grey flashes.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(c.bg);
+  }, [c.bg]);
   return (
     <SafeAreaProvider>
       <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb}>

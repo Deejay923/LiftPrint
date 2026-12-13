@@ -247,7 +247,7 @@ export function Segmented<V extends string | number>({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, active && { backgroundColor: c.surface, borderColor: c.border }]}
+            style={[styles.segment, active && { backgroundColor: c.surfaceRaised, borderColor: c.border }]}
           >
             <T variant="small" weight={active ? '700' : '500'} muted={!active}>
               {o.label}

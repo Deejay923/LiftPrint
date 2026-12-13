@@ -4,6 +4,8 @@ export interface Palette {
   bg: string;
   surface: string;
   surfaceAlt: string;
+  /** Raised control on top of surfaceAlt (selected segment). */
+  surfaceRaised: string;
   border: string;
   text: string;
   textMuted: string;
@@ -22,6 +24,7 @@ const light: Palette = {
   bg: '#F6F7F9',
   surface: '#FFFFFF',
   surfaceAlt: '#EEF1F4',
+  surfaceRaised: '#FFFFFF',
   border: '#E1E5EA',
   text: '#14181F',
   textMuted: '#5F6B7A',
@@ -36,16 +39,19 @@ const light: Palette = {
   fat: '#C98A0B',
 };
 
+// OLED black: pure #000 background so unlit pixels stay off; cards are
+// neutral greys (no blue tint) so they read as raised without glowing.
 const dark: Palette = {
-  bg: '#0E1116',
-  surface: '#171B22',
-  surfaceAlt: '#1F2530',
-  border: '#2A313D',
-  text: '#EEF1F5',
-  textMuted: '#97A3B3',
+  bg: '#000000',
+  surface: '#121212',
+  surfaceAlt: '#1C1C1E',
+  surfaceRaised: '#3A3A3C',
+  border: '#2A2A2D',
+  text: '#F2F2F4',
+  textMuted: '#9A9AA2',
   accent: '#6B9BFF',
-  accentText: '#0E1116',
-  accentSoft: '#1E2A44',
+  accentText: '#000000',
+  accentSoft: '#14213D',
   success: '#3CC38B',
   warning: '#E5B23D',
   danger: '#F06B6B',
