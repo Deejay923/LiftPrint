@@ -29,6 +29,9 @@ tags:
       text: "Calculate from my details"
 - tapOn: "Calculate from my details"
 # Mifflin-St Jeor, male, 34y, 185 lb, 5'10", moderate activity, maintain
+- scrollUntilVisible:
+    element:
+      id: "goals-kcal"
 - assertVisible:
     id: "goals-kcal"
     text: "2765"

@@ -4,6 +4,9 @@ appId: com.dj923.fitnessapp
 - launchApp:
     clearState: true
 - tapOn: "Next"
+- scrollUntilVisible:
+    element:
+      id: "goals-kcal"
 - tapOn:
     id: "goals-kcal"
 - eraseText: 6
@@ -14,4 +17,6 @@ appId: com.dj923.fitnessapp
       text: "Start"
 - tapOn: "Start"
 - assertVisible: "Calorie goal should be between 800 and 8000."
-- assertVisible: "Set your goals"
+# Still on the onboarding form, not moved on to Today
+- assertVisible: "Start"
+- assertNotVisible: "Daily goal:.*"

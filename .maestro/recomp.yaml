@@ -30,6 +30,9 @@ appId: com.dj923.fitnessapp
       text: "Calculate from my details"
 - tapOn: "Calculate from my details"
 # 2767 maintenance - 250, protein 2.2 g/kg of 83.9 kg
+- scrollUntilVisible:
+    element:
+      id: "goals-kcal"
 - assertVisible:
     id: "goals-kcal"
     text: "2515"
