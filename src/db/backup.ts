@@ -52,7 +52,10 @@ export function parseBackup(text: string): Backup {
   if (!b || b.app !== BACKUP_APP_ID || typeof b.tables !== 'object' || b.tables == null) {
     throw new BackupError("That file isn't a backup from this app.");
   }
-  if (typeof b.schemaVersion !== 'number' || b.schemaVersion > SCHEMA_VERSION) {
+  if (typeof b.schemaVersion !== 'number' || !Number.isInteger(b.schemaVersion) || b.schemaVersion < 1) {
+    throw new BackupError("That file isn't a backup from this app.");
+  }
+  if (b.schemaVersion > SCHEMA_VERSION) {
     throw new BackupError('This backup is from a newer version of the app. Update the app first.');
   }
   // Older backups are accepted as long as their columns still exist (unknown columns are dropped).

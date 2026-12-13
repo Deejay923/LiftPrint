@@ -205,6 +205,7 @@ export function Field({
       ) : null}
       <TextInput
         placeholderTextColor={c.textMuted}
+        accessibilityLabel={input.accessibilityLabel ?? label}
         {...input}
         style={[
           styles.input,
