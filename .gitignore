@@ -42,3 +42,10 @@ yarn-error.*
 
 # local Expo modules: Gradle output
 modules/*/android/build/
+
+# AI agent / Claude Code files: local only, not app code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.mcp.json
