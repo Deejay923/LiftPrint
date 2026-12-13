@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Dialog } from '@/components/Dialog';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import {
   EQUIPMENT_LABEL,
@@ -17,7 +18,7 @@ import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/exer
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { matchesSearch } from '@/lib/search';
-import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { radius, space, touch, useTheme } from '@/theme';
 
 const GROUPS: MuscleGroup[] = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio'];
@@ -65,9 +66,23 @@ export default function ExercisePicker() {
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
+  const [adding, setAdding] = useState(false);
   const add = async () => {
-    await aw.addExercises(selected);
-    router.back();
+    if (adding) return;
+    setAdding(true);
+    try {
+      await aw.addExercises(selected);
+      router.back();
+    } catch (e) {
+      const ended = e instanceof NoActiveWorkoutError;
+      Dialog.alert(
+        ended ? 'No workout in progress' : "Couldn't add exercises",
+        e instanceof Error ? e.message : String(e),
+        ended ? [{ text: 'OK', onPress: () => router.back() }] : undefined,
+      );
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -142,6 +157,7 @@ export default function ExercisePicker() {
               title={`Add ${selected.length} ${selected.length === 1 ? 'exercise' : 'exercises'}`}
               large
               onPress={add}
+              loading={adding}
               testID="add-selected"
             />
           </View>

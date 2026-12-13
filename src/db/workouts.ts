@@ -1,6 +1,7 @@
 import { nowIso, toLocalDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { setVolumeKg } from '@/lib/load';
+import { alignPrevious } from '@/lib/previous';
 
 import type { ExerciseRow } from './exercises';
 import type { Db, LoadType, SetType } from './types';
@@ -315,10 +316,10 @@ export async function addExercise(
       now,
     );
     // Pre-fill the typed weight from last time so the user only adjusts.
-    const previous = await getPreviousSets(db, exerciseId, workoutId);
+    const previous = alignPrevious(plan, await getPreviousSets(db, exerciseId, workoutId));
     for (let i = 0; i < plan.length; i++) {
       const p = plan[i];
-      const prev = previous[i] ?? previous[previous.length - 1];
+      const prev = previous[i];
       await db.runAsync(
         `INSERT INTO sets (id, workout_exercise_id, position, type, weight_kg, weight_input, input_unit,
            right_weight_kg, right_weight_input, target_rep_min, target_rep_max, target_to_failure, target_rir,

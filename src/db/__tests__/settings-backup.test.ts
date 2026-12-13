@@ -6,6 +6,11 @@ import { createTestDb } from '@/test/nodeDb';
 import { exportBackup, importBackup, parseBackup, type Backup } from '../backup';
 import { migrateDb, SCHEMA_VERSION } from '../schema';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../settings';
+import { getActiveWorkout, startWorkout } from '../workouts';
+
+jest.mock('@/lib/id', () => ({
+  newId: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID(),
+}));
 
 const T1 = '2026-01-01T00:00:00.000Z';
 const T2 = '2026-02-01T00:00:00.000Z';
@@ -108,6 +113,26 @@ describe('backup safety', () => {
     );
     await importBackup(db, backupWith({ settings: [{ key: 'unit', value: '"lb"', updated_at: T1 }] }), 'merge');
     expect((await loadSettings(db)).unit).toBe('kg');
+  });
+
+  it('refuses to import while a workout is in progress, and changes nothing', async () => {
+    const db = await freshDb();
+    await saveSettings(db, { unit: 'lb' });
+    await startWorkout(db);
+    const backup = await exportBackup(db);
+    for (const mode of ['replace', 'merge'] as const) {
+      await expect(importBackup(db, backup, mode)).rejects.toThrow('workout in progress');
+    }
+    expect(await getActiveWorkout(db)).not.toBeNull();
+  });
+
+  it('imports a backup that holds an in-progress workout once none is active here', async () => {
+    const source = await freshDb();
+    await startWorkout(source);
+    const backup = await exportBackup(source);
+    const db = await freshDb();
+    await importBackup(db, backup, 'merge');
+    expect(await getActiveWorkout(db)).not.toBeNull();
   });
 
   it('accepts a backup with missing tables', async () => {

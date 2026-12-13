@@ -11,12 +11,14 @@ import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, type HealthRecordType } from '@/health/healthConnect';
 import { useHealth } from '@/health/useHealth';
+import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { useSettings } from '@/state/SettingsContext';
 import { space } from '@/theme';
 
 export default function Profile() {
   const db = useSQLiteContext();
   const { settings, update, reload } = useSettings();
+  const aw = useActiveWorkout();
   const [editingGoals, setEditingGoals] = useState(false);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const health = useHealth();
@@ -38,6 +40,8 @@ export default function Profile() {
       const res = await pickAndImportBackup(db, mode);
       if (res) {
         await reload();
+        // The backup may hold a workout in progress: show it (and its resume banner) now.
+        await aw.reload();
         Dialog.alert('Import complete', `${res.rows} records imported.`);
       }
     } catch (e) {
@@ -49,7 +53,9 @@ export default function Profile() {
   };
 
   const confirmImport = () =>
-    Dialog.alert('Import backup', 'Replace deletes everything on this phone first. Merge keeps both, newest edit wins.', [
+    aw.full
+      ? Dialog.alert('Workout in progress', 'Finish or discard the workout in progress first, then import the backup.')
+      : Dialog.alert('Import backup', 'Replace deletes everything on this phone first. Merge keeps both, newest edit wins.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Merge', onPress: () => runImport('merge') },
       { text: 'Replace all', style: 'destructive', onPress: () => runImport('replace') },

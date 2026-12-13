@@ -79,6 +79,12 @@ export interface ImportResult {
  * Runs in one transaction, so a bad file changes nothing.
  */
 export async function importBackup(db: Db, backup: Backup, mode: ImportMode): Promise<ImportResult> {
+  // Replace would delete the workout on screen; merge can clash with the backup's own
+  // in-progress workout (only one may be active). Either way the user should finish first.
+  const active = await db.getFirstAsync(`SELECT id FROM workouts WHERE status = 'active' LIMIT 1`);
+  if (active) {
+    throw new BackupError('Finish or discard the workout in progress first, then import the backup.');
+  }
   let count = 0;
   await db.withTransactionAsync(async () => {
     if (mode === 'replace') {

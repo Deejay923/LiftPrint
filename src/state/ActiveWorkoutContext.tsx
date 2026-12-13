@@ -22,7 +22,7 @@ import { updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
 import type { SetType } from '@/db/types';
 import * as repo from '@/db/workouts';
 import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
-import { needsBodyweight } from '@/lib/load';
+import { countsAsWork, isPerSide, needsBodyweight } from '@/lib/load';
 import {
   cancelRestEnd,
   ensureNotificationPermission,
@@ -74,6 +74,8 @@ interface ActiveWorkoutValue {
   patchSet: (setId: string, patch: SetPatch) => void;
   /** Logs one exercise in kg or lb (e.g. a kg-only machine), converting weights already filled in. */
   setExerciseUnit: (weId: string, unit: WeightUnit) => void;
+  /** Switches an exercise between left/right reps and both sides together, converting reps already typed. */
+  setPerSide: (exerciseId: string, perSide: boolean) => Promise<void>;
   toggleSet: (setId: string) => Promise<void>;
   submitBodyweight: (kg: number, input: number) => Promise<void>;
   cancelBodyweight: () => void;
@@ -88,7 +90,27 @@ interface ActiveWorkoutValue {
   rename: (name: string) => Promise<void>;
   finish: () => Promise<repo.FinishResult | null>;
   discard: () => Promise<void>;
+  /** Re-reads the workout from the database, e.g. after a backup import. */
+  reload: () => Promise<unknown>;
+  /** Ticked sets that count as work (warm-ups excluded), the same rule History uses. */
   completedCount: () => number;
+}
+
+/** Thrown by addExercises when the workout was finished or discarded in the meantime. */
+export class NoActiveWorkoutError extends Error {}
+
+/** Reps converted for a switch between per-side and together logging; null if nothing to change. */
+export function convertReps(
+  set: Pick<SetRow, 'reps' | 'reps_left' | 'reps_right'>,
+  perSide: boolean,
+): SetPatch | null {
+  if (perSide) {
+    if (isPerSide(set)) return null;
+    return { reps_left: set.reps, reps_right: set.reps, reps: null };
+  }
+  if (!isPerSide(set)) return null;
+  const both = [set.reps_left, set.reps_right].filter((r): r is number => r != null);
+  return { reps: both.length ? Math.max(...both) : set.reps, reps_left: null, reps_right: null };
 }
 
 const Ctx = createContext<ActiveWorkoutValue | null>(null);
@@ -109,6 +131,10 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     fullRef.current = full;
   }, [full]);
   const pending = useRef(new Map<string, SetPatch>());
+  /** Sets whose tick is still being saved; a second tap meanwhile is ignored. */
+  const ticking = useRef(new Set<string>());
+  /** The exercise the current rest follows, so a rescheduled alert still names it. */
+  const restExercise = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flush = useCallback(async () => {
@@ -133,7 +159,9 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     await flush();
     const active = await repo.getActiveWorkout(db);
-    const f = active ? await repo.loadWorkout(db, active.id) : null;
+    let f = active ? await repo.loadWorkout(db, active.id) : null;
+    // Edits typed while this read ran aren't in the database yet: keep them on screen.
+    for (const [id, patch] of pending.current) if (f) f = applySetPatch(f, id, patch);
     setFull(f);
     await loadPrevious(f);
     return f;
@@ -178,7 +206,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     ? {
         name: full.workout.name,
         startedAt: full.workout.started_at,
-        setsDone: full.exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0),
+        setsDone: full.exercises.reduce((n, e) => n + e.sets.filter(countsAsWork).length, 0),
         restUntil: full.workout.rest_until,
       }
     : null;
@@ -208,7 +236,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   const addExercises = useCallback(
     async (ids: string[]) => {
-      if (!workoutId) return;
+      if (!workoutId) throw new NoActiveWorkoutError('This workout has ended, so nothing was added.');
       await flush();
       for (const id of ids) await repo.addExercise(db, workoutId, id, defaultPlan(settings));
       await reload();
@@ -239,6 +267,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       if (!restUntil || !restNotificationOn) return cancelRestEnd().catch(() => {});
       if (Platform.OS === 'web') return;
       try {
+        restExercise.current = exerciseName;
         const ok = await ensureNotificationPermission();
         setNotificationsOff(!ok);
         if (ok) await scheduleRestEnd(restUntil, exerciseName);
@@ -249,7 +278,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     [restNotificationOn],
   );
 
-  const tick = useCallback(
+  const tickNow = useCallback(
     async (setId: string, bodyweightKg?: number) => {
       const found = findSet(setId);
       if (!found) return;
@@ -265,9 +294,10 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       }
       await flush();
       const now = new Date();
-      setFull((f) =>
-        f ? applySetPatch(f, setId, { completed: completing ? 1 : 0, completed_at: completing ? now.toISOString() : null }) : f,
-      );
+      const tickPatch = { completed: completing ? 1 : 0, completed_at: completing ? now.toISOString() : null };
+      // Update the ref now, not after the next render, so the next tap sees this tick.
+      if (fullRef.current) fullRef.current = applySetPatch(fullRef.current, setId, tickPatch);
+      setFull((f) => (f ? applySetPatch(f, setId, tickPatch) : f));
       const { restUntil } = await repo.completeSet(db, setId, completing, now);
       if (completing) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -277,6 +307,20 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     },
     // findSet reads a ref, so it never goes stale.
     [db, flush, patchSet, startRest],
+  );
+
+  /** One tick per set at a time: a double tap must not tick twice. */
+  const tick = useCallback(
+    async (setId: string, bodyweightKg?: number) => {
+      if (ticking.current.has(setId)) return;
+      ticking.current.add(setId);
+      try {
+        await tickNow(setId, bodyweightKg);
+      } finally {
+        ticking.current.delete(setId);
+      }
+    },
+    [tickNow],
   );
 
   const toggleSet = useCallback((setId: string) => tick(setId), [tick]);
@@ -305,7 +349,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       if (!workoutId) return;
       await repo.setRestUntil(db, workoutId, restUntil);
       setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
-      if (restUntil && !notificationsOff && restNotificationOn) await scheduleRestEnd(restUntil).catch(() => {});
+      if (restUntil && !notificationsOff && restNotificationOn) await scheduleRestEnd(restUntil, restExercise.current).catch(() => {});
       else await cancelRestEnd().catch(() => {});
     },
     [db, notificationsOff, restNotificationOn, workoutId],
@@ -324,6 +368,16 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       setExerciseUnit: (weId, unit) => {
         const entry = fullRef.current?.exercises.find((e) => e.we.id === weId);
         for (const set of entry?.sets ?? []) patchSet(set.id, reexpressWeights(set, unit));
+      },
+      setPerSide: async (exerciseId, perSide) => {
+        for (const entry of fullRef.current?.exercises ?? []) {
+          if (entry.exercise.id !== exerciseId) continue;
+          for (const set of entry.sets) {
+            const patch = convertReps(set, perSide);
+            if (patch) patchSet(set.id, patch);
+          }
+        }
+        await structural(() => updateExercisePrefs(db, exerciseId, { unilateral_override: perSide ? 1 : 0 }));
       },
       toggleSet,
       submitBodyweight,
@@ -357,8 +411,9 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
         await cancelRestEnd().catch(() => {});
         await reload();
       },
+      reload,
       completedCount: () =>
-        (fullRef.current?.exercises ?? []).reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0),
+        (fullRef.current?.exercises ?? []).reduce((n, e) => n + e.sets.filter(countsAsWork).length, 0),
     }),
     [
       full,

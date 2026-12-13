@@ -210,6 +210,25 @@ describe('previous sets', () => {
     expect(sets.every((s) => s.reps == null)).toBe(true);
   });
 
+  it('pre-fill working sets from last time’s working sets, not its warm-up', async () => {
+    const db = await freshDb();
+    const at = new Date('2026-03-01T10:00:00Z');
+    const w = await startWorkout(db, { now: at });
+    await addExercise(db, w.id, BENCH, [{ ...plan(1)[0], type: 'warmup' }, ...plan(3)]);
+    const sets = (await loadWorkout(db, w.id))!.exercises[0].sets;
+    for (const [i, s] of sets.entries()) {
+      const kg = i === 0 ? 40 : 100;
+      await updateSet(db, s.id, { weight_kg: kg, weight_input: kg, input_unit: 'kg', reps: 5 });
+      await completeSet(db, s.id, true, at);
+    }
+    await finishWorkout(db, w.id);
+
+    const next = await startWorkout(db);
+    await addExercise(db, next.id, BENCH, plan(3));
+    const prefilled = (await loadWorkout(db, next.id))!.exercises[0].sets;
+    expect(prefilled.map((s) => s.weight_kg)).toEqual([100, 100, 100]);
+  });
+
   it('ignore the active workout', async () => {
     const db = await freshDb();
     const w = await startWorkout(db);

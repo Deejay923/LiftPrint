@@ -15,7 +15,8 @@ import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
-import { setVolumeKg } from '@/lib/load';
+import { countsAsWork, setVolumeKg } from '@/lib/load';
+import { alignPrevious } from '@/lib/previous';
 import { setLabels } from '@/lib/setFormat';
 import { distanceUnitFor, exerciseUnit, formatWeight, makeStoredWeight, parseDecimal, type WeightUnit } from '@/lib/units';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
@@ -64,16 +65,16 @@ export default function ActiveWorkout() {
   const elapsed = (now - new Date(workout.started_at).getTime()) / 1000;
 
   const finish = () => {
-    const done = aw.completedCount();
+    const ticked = exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0);
     const total = exercises.reduce((n, e) => n + e.sets.length, 0);
-    if (done === 0) {
+    if (ticked === 0) {
       Dialog.alert('Nothing ticked off yet', 'Tick the sets you did with ✓. Discard this workout instead?', [
         { text: 'Keep going', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: discardNow },
       ]);
       return;
     }
-    const unticked = total - done;
+    const unticked = total - ticked;
     Dialog.alert(
       'Finish workout?',
       unticked > 0 ? `${unticked} unticked ${unticked === 1 ? 'set' : 'sets'} will be removed.` : undefined,
@@ -86,6 +87,8 @@ export default function ActiveWorkout() {
               (sum, e) => sum + e.sets.reduce((v, s) => v + setVolumeKg(s, e.exercise.load_type), 0),
               0,
             );
+            // Same rule as History: warm-ups don't count as sets.
+            const done = exercises.reduce((n, e) => n + e.sets.filter(countsAsWork).length, 0);
             router.back();
             await aw.finish();
             Dialog.alert(
@@ -153,7 +156,7 @@ export default function ActiveWorkout() {
     if (ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps') {
       opts.push({
         label: isUnilateral(ex) ? 'Log both sides together' : 'Log left and right separately',
-        onPress: () => void aw.updatePrefs(ex.id, { unilateral_override: isUnilateral(ex) ? 0 : 1 }),
+        onPress: () => void aw.setPerSide(ex.id, !isUnilateral(ex)),
       });
     }
     if (index > 0) opts.push({ label: 'Move up', onPress: () => void aw.moveExercise(entry.we.id, -1) });
@@ -303,6 +306,7 @@ const ExerciseCard = memo(function ExerciseCard({
   const { c } = useTheme();
   const ex = entry.exercise;
   const labels = setLabels(entry.sets.map((s) => s.type));
+  const prevAligned = alignPrevious(entry.sets, previous);
   const perSide = isUnilateral(ex);
   const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
   const otherUnit: WeightUnit = unit === 'kg' ? 'lb' : 'kg';
@@ -381,7 +385,7 @@ const ExerciseCard = memo(function ExerciseCard({
           set={s}
           exercise={ex}
           unit={unit}
-          previous={previous[i]}
+          previous={prevAligned[i]}
           onPatch={onPatch}
           onToggle={onToggle}
           onLabelPress={onLabelPress}

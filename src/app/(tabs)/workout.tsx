@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '@/components/Dialog';
 import { ResumeBanner } from '@/components/ResumeBanner';
 import { Button, Card, EmptyState, ListItem, Screen, SectionTitle, T } from '@/components/ui';
-import { recentWorkouts, type WorkoutSummary } from '@/db/workouts';
+import { ActiveWorkoutExistsError, recentWorkouts, type WorkoutSummary } from '@/db/workouts';
 import { formatDateLabel, formatDuration } from '@/lib/dates';
 import { formatWeight } from '@/lib/units';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
@@ -27,12 +27,23 @@ export default function Workout() {
     refresh();
   }, [refresh, activeId]);
 
+  const [starting, setStarting] = useState(false);
   const start = async () => {
+    if (starting) return;
+    setStarting(true);
     try {
       await aw.start();
       router.push('/workout/active');
     } catch (e) {
-      Dialog.alert("Couldn't start a workout", e instanceof Error ? e.message : String(e));
+      if (e instanceof ActiveWorkoutExistsError) {
+        // Started already (another tap or screen got there first): just open it.
+        await aw.reload();
+        router.push('/workout/active');
+      } else {
+        Dialog.alert("Couldn't start a workout", e instanceof Error ? e.message : String(e));
+      }
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -42,7 +53,7 @@ export default function Workout() {
       {aw.full ? (
         <ResumeBanner />
       ) : (
-        <Button title="Start empty workout" large onPress={start} testID="start-workout" />
+        <Button title="Start empty workout" large onPress={start} loading={starting} testID="start-workout" />
       )}
 
       <SectionTitle>History</SectionTitle>
