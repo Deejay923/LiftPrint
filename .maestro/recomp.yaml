@@ -23,7 +23,9 @@ appId: com.dj923.fitnessapp
     id: "goal-lose-fat"
 - tapOn:
     id: "goal-build-muscle"
-- assertVisible: "Recomp: a small deficit.*"
+- scrollUntilVisible:
+    element:
+      text: "Recomp: a small deficit.*"
 - scrollUntilVisible:
     element:
       text: "Calculate from my details"

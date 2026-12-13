@@ -6,13 +6,19 @@ import { displayWeight, distanceUnitFor, formatNumber, metresTo, type WeightUnit
 
 import type { ExerciseFlags } from './exercise';
 
-/** Row labels: working sets are numbered; others get a short tag. */
-export function setLabels(types: SetType[]): string[] {
+type LabelledSet = SetType | { type: SetType; to_failure?: number | boolean; rep_max?: number | null };
+
+/**
+ * Row labels: working sets are numbered; others get a short tag. A rest-pause set that stops
+ * short of failure with a small rep target is a myo-reps mini-set: "M" rather than "RP".
+ */
+export function setLabels(sets: LabelledSet[]): string[] {
   let n = 0;
-  return types.map((t) => {
+  return sets.map((x) => {
+    const t = typeof x === 'string' ? x : x.type;
     if (t === 'warmup') return 'W';
     if (t === 'drop') return 'D';
-    if (t === 'rest_pause') return 'RP';
+    if (t === 'rest_pause') return typeof x !== 'string' && isMiniSet(x) ? 'M' : 'RP';
     n += 1;
     return String(n);
   });
@@ -74,4 +80,9 @@ export function repTarget(set: Pick<SetRow, 'target_rep_min' | 'target_rep_max' 
   const { target_rep_min: a, target_rep_max: b } = set;
   if (a != null && b != null) return a === b ? String(a) : `${a}–${b}`;
   return String(a ?? b ?? '');
+}
+
+/** Myo-reps mini-set: rest-pause, not to failure, small rep target (≤ 6). */
+function isMiniSet(s: { to_failure?: number | boolean; rep_max?: number | null }): boolean {
+  return !s.to_failure && s.rep_max != null && s.rep_max <= 6;
 }

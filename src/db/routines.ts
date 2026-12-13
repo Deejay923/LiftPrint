@@ -55,12 +55,16 @@ export interface DraftSet {
   rep_min: number | null;
   rep_max: number | null;
   to_failure: boolean;
+  /** Reps to leave in the tank (null = no target). */
+  rir?: number | null;
   rest_after_s: number | null;
 }
 
 export interface DraftExercise {
   exercise_id: string;
   notes: string | null;
+  /** The scheme these sets were copied from: a label only, never re-read. */
+  scheme_id?: string | null;
   sets: DraftSet[];
 }
 
@@ -154,7 +158,14 @@ export async function getRoutine(db: Db, id: string): Promise<RoutineFull | null
 }
 
 export function toDraftSet(s: RoutineSetRow): DraftSet {
-  return { type: s.type, rep_min: s.rep_min, rep_max: s.rep_max, to_failure: Boolean(s.to_failure), rest_after_s: s.rest_after_s };
+  return {
+    type: s.type,
+    rep_min: s.rep_min,
+    rep_max: s.rep_max,
+    to_failure: Boolean(s.to_failure),
+    rir: s.rir,
+    rest_after_s: s.rest_after_s,
+  };
 }
 
 export function draftFromRoutine(full: RoutineFull): RoutineDraft {
@@ -166,6 +177,7 @@ export function draftFromRoutine(full: RoutineFull): RoutineDraft {
     exercises: full.exercises.map(({ re, sets }) => ({
       exercise_id: re.exercise_id,
       notes: re.notes,
+      scheme_id: re.scheme_id,
       sets: sets.map(toDraftSet),
     })),
   };
@@ -177,7 +189,7 @@ export function plannedSets(sets: DraftSet[]): PlannedSet[] {
     target_rep_min: s.rep_min,
     target_rep_max: s.rep_max,
     target_to_failure: s.to_failure,
-    target_rir: null,
+    target_rir: s.rir ?? null,
     rest_after_s: s.rest_after_s,
   }));
 }
@@ -237,12 +249,13 @@ async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<s
     const ex = draft.exercises[i];
     const reId = newId();
     await db.runAsync(
-      `INSERT INTO routine_exercises (id, routine_id, exercise_id, position, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO routine_exercises (id, routine_id, exercise_id, position, scheme_id, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       reId,
       id,
       ex.exercise_id,
       i,
+      ex.scheme_id ?? null,
       ex.notes?.trim() || null,
       now,
       now,
@@ -250,9 +263,9 @@ async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<s
     for (let j = 0; j < ex.sets.length; j++) {
       const s = ex.sets[j];
       await db.runAsync(
-        `INSERT INTO routine_sets (id, routine_exercise_id, position, type, rep_min, rep_max, to_failure, rest_after_s,
+        `INSERT INTO routine_sets (id, routine_exercise_id, position, type, rep_min, rep_max, to_failure, rir, rest_after_s,
            created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         newId(),
         reId,
         j,
@@ -260,6 +273,7 @@ async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<s
         s.rep_min,
         s.rep_max,
         s.to_failure ? 1 : 0,
+        s.rir ?? null,
         s.rest_after_s,
         now,
         now,
@@ -308,6 +322,15 @@ export async function moveRoutine(db: Db, id: string, folder: string | null): Pr
   );
 }
 
+/**
+ * Deletes a folder and every routine in it. Workouts done from them stay in history
+ * (workouts.routine_id → null). Returns how many routines were deleted.
+ */
+export async function deleteFolder(db: Db, folder: string): Promise<number> {
+  const r = await db.runAsync(`DELETE FROM routines WHERE folder = ?`, folder);
+  return r.changes;
+}
+
 /** Renames a folder. Renaming onto an existing folder merges the two. */
 export async function renameFolder(db: Db, from: string, to: string): Promise<void> {
   const name = to.trim();
@@ -351,7 +374,7 @@ export async function startFromRoutine(
   await db.withTransactionAsync(async () => {
     workout = await startWorkout(db, { name: full.routine.name, routineId, now });
     for (const { re, sets } of full.exercises) {
-      const weId = await insertExercise(db, workout.id, re.exercise_id, plannedSets(sets.map(toDraftSet)), fallbackUnit);
+      const weId = await insertExercise(db, workout.id, re.exercise_id, plannedSets(sets.map(toDraftSet)), fallbackUnit, re.scheme_id);
       if (re.notes) {
         await db.runAsync(`UPDATE workout_exercises SET notes = ? WHERE id = ?`, re.notes, weId);
       }
@@ -365,8 +388,8 @@ export async function startFromRoutine(
  * `completedOnly` keeps just the ticked sets (for "Save as routine" after finishing).
  */
 export async function workoutShape(db: Db, workoutId: string, completedOnly = false): Promise<DraftExercise[]> {
-  const wes = await db.getAllAsync<{ id: string; exercise_id: string }>(
-    `SELECT id, exercise_id FROM workout_exercises WHERE workout_id = ? ORDER BY position`,
+  const wes = await db.getAllAsync<{ id: string; exercise_id: string; scheme_id: string | null }>(
+    `SELECT id, exercise_id, scheme_id FROM workout_exercises WHERE workout_id = ? ORDER BY position`,
     workoutId,
   );
   const sets = await db.getAllAsync<{
@@ -375,6 +398,7 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
     target_rep_min: number | null;
     target_rep_max: number | null;
     target_to_failure: number;
+    target_rir: number | null;
     rest_after_s: number | null;
     completed: number;
   }>(
@@ -386,6 +410,7 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
     .map((we) => ({
       exercise_id: we.exercise_id,
       notes: null,
+      scheme_id: we.scheme_id,
       sets: sets
         .filter((s) => s.workout_exercise_id === we.id && (!completedOnly || s.completed))
         .map((s) => ({
@@ -393,6 +418,7 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
           rep_min: s.target_rep_min,
           rep_max: s.target_rep_max,
           to_failure: Boolean(s.target_to_failure),
+          rir: s.target_rir,
           rest_after_s: s.rest_after_s,
         })),
     }))

@@ -1,11 +1,13 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { SetLabelChip } from '@/components/SetLabelChip';
 import { T } from '@/components/ui';
 import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
 import { formatDuration, parseDuration } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
+import { describePlates, platesFor } from '@/lib/plates';
 import { copyFromPrevious, formatPrevious, repTarget } from '@/lib/setFormat';
 import {
   displayWeight,
@@ -23,7 +25,9 @@ import { radius, space, touch, useTheme } from '@/theme';
 type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance';
 
 /** Column widths shared with the header row in the exercise card. */
-export const COL = { label: 36, check: 48 } as const;
+export const COL = { label: 44, check: 48 } as const;
+/** Left-edge stripe width; headers add the same left padding to stay aligned. */
+export const STRIPE = 3;
 
 /**
  * A text field that keeps what the user is typing ("102." stays "102.") but follows the stored
@@ -51,12 +55,14 @@ export interface SetRowProps {
   exercise: ExerciseRow;
   unit: WeightUnit;
   previous?: SetData;
+  /** Barbell exercises: the bar and plates in `unit`, for the per-side plate readout. */
+  plates?: { bar: number; plates: number[] };
   onPatch: (setId: string, patch: SetPatch) => void;
   onToggle: (setId: string) => void;
   onLabelPress: (setId: string) => void;
 }
 
-export const SetRow = memo(function SetRow({ label, set, exercise, unit, previous, onPatch, onToggle, onLabelPress }: SetRowProps) {
+export const SetRow = memo(function SetRow({ label, set, exercise, unit, previous, plates, onPatch, onToggle, onLabelPress }: SetRowProps) {
   const { c } = useTheme();
   const [focused, setFocused] = useState<FieldKey | null>(null);
   const perSide = isUnilateral(exercise);
@@ -180,19 +186,14 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   return (
     <View>
       <View
-        style={[styles.row, { backgroundColor: done ? c.accentSoft : 'transparent' }]}
+        style={[
+          styles.row,
+          styles.stripe,
+          { backgroundColor: done ? c.accentSoft : 'transparent', borderLeftColor: set.type === 'working' ? 'transparent' : c.warning },
+        ]}
         testID={done ? 'set-row-done' : 'set-row'}
       >
-        <Pressable
-          onPress={() => onLabelPress(set.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Set ${label} options`}
-          style={[styles.label, { width: COL.label }]}
-        >
-          <T weight="700" color={set.type === 'working' ? c.text : c.warning}>
-            {label}
-          </T>
-        </Pressable>
+        <SetLabelChip label={label} working={set.type === 'working'} onPress={() => onLabelPress(set.id)} width={COL.label} />
 
         <Pressable
           style={styles.previous}
@@ -251,6 +252,11 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         </View>
       ) : null}
 
+      {focused === 'weight' && plates && displayWeight(set, unit) ? (
+        <T variant="caption" muted style={{ paddingLeft: COL.label + space.xs }} testID="plate-calc">
+          {describePlates(platesFor(displayWeight(set, unit)!, plates.bar, plates.plates), plates.bar, unit)}
+        </T>
+      ) : null}
       {focused && focused !== 'distance' ? (
         <View style={[styles.stepper, { paddingLeft: COL.label + space.xs }]}>
           {stepLabels(focused).map((l, i) => (
@@ -272,7 +278,6 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min + 4, borderRadius: radius.sm, paddingVertical: 2 },
-  label: { alignItems: 'center', justifyContent: 'center', minHeight: touch.min },
   previous: { flex: 1.3, minHeight: touch.min, justifyContent: 'center' },
   input: {
     minHeight: touch.min,
@@ -283,6 +288,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     paddingHorizontal: 4,
   },
+  /** Non-working sets get a coloured left edge; every row has the border so columns line up. */
+  stripe: { borderLeftWidth: STRIPE },
   check: { minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
   stepBtn: { flex: 1, minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },

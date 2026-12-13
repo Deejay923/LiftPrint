@@ -35,9 +35,9 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "routine-save"
 
-# Back on the Workout tab: the card lists both exercises and 6 sets.
+# Back on the Workout tab: Heavy compound bench (4) + Straight sets lateral raise (3) = 7 sets.
 - assertVisible: "Push"
-- assertVisible: "2 exercises · 6 sets"
+- assertVisible: "2 exercises · 7 sets"
 - tapOn:
     id: "start-routine-Push"
 - tapOn:
@@ -45,7 +45,7 @@ appId: com.dj923.fitnessapp
     optional: true
 - assertVisible: "Bench Press \\(Barbell\\)"
 # Planned sets carry their target into the reps field.
-- assertVisible: "8–12"
+- assertVisible: "5–8"
 - tapOn:
     id: "set-weight"
     index: 0
@@ -61,11 +61,15 @@ appId: com.dj923.fitnessapp
 - tapOn:
     text: "Skip rest"
     optional: true
+# Removing a planned set changes the routine's structure (skipping sets wouldn't).
+- tapOn:
+    id: "remove-set"
+    index: 0
 - tapOn:
     id: "finish-workout"
 - tapOn:
     id: "dialog-default"
-# Only 1 of 6 sets was ticked, so the routine's structure changed.
 - assertVisible: ".*Update “Push” with today's changes\\?.*"
+- assertVisible: ".*Bench Press \\(Barbell\\): 4 → 3 sets.*"
 - tapOn: "Keep routine"
-- assertVisible: "2 exercises · 6 sets"
+- assertVisible: "2 exercises · 7 sets"

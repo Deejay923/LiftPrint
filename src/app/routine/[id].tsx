@@ -1,34 +1,39 @@
 /**
  * Routine builder (`id` = 'new' or a routine id). Edits an in-memory draft; Save writes it in
  * one transaction, Cancel or back with changes asks first. Exercises come from the picker
- * (?for=routine), which hands its selection back through pickerResult.
+ * (?for=routine), which hands its selection back through pickerResult (adding, or replacing one
+ * exercise when opened with &replace=<item key>).
  */
 import { router, Stack, useFocusEffect, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { EquipmentChip } from '@/components/EquipmentChip';
+import { PlanEditor } from '@/components/PlanEditor';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
+import { SchemePickerSheet } from '@/components/SchemePickerSheet';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, EmptyState, Field, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
-import { getExercise, type ExerciseRow } from '@/db/exercises';
+import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
 import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExercise, type DraftSet } from '@/db/routines';
-import { SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
-import { formatDuration, parseDuration } from '@/lib/dates';
+import { listSchemes } from '@/db/schemes';
 import { isCompound } from '@/lib/exercise';
-import { setLabels } from '@/lib/setFormat';
-import { defaultPlan } from '@/state/ActiveWorkoutContext';
+import { describeSets, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
 import { useSettings } from '@/state/SettingsContext';
-import { radius, space, touch, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 type Item = DraftExercise & { key: string };
 
 let keySeq = 0;
 const nextKey = () => `x${++keySeq}`;
+
+/** A scheme's sets as editable draft sets (a copy: editing them never touches the scheme). */
+const schemeSets = (s: Scheme): DraftSet[] => s.sets.map((x) => ({ ...x, rir: x.rir ?? null }));
 
 export default function RoutineBuilder() {
   const db = useSQLiteContext();
@@ -43,12 +48,17 @@ export default function RoutineBuilder() {
   const [folder, setFolder] = useState<string | null>(folderParam || null);
   const [items, setItems] = useState<Item[]>([]);
   const [exercises, setExercises] = useState<Record<string, ExerciseRow>>({});
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exMenu, setExMenu] = useState<number | null>(null);
-  const [typeMenu, setTypeMenu] = useState<{ ex: number; set: number } | null>(null);
   const [rangeFor, setRangeFor] = useState<number | null>(null);
   const [noteFor, setNoteFor] = useState<number | null>(null);
+  const [schemeFor, setSchemeFor] = useState<number | null>(null);
+
+  useEffect(() => {
+    void listSchemes(db).then(setSchemes);
+  }, [db]);
 
   useEffect(() => {
     if (isNew) return;
@@ -69,32 +79,38 @@ export default function RoutineBuilder() {
     setDirty(true);
   };
 
+  /** Swaps an item's exercise; its sets, note and position stay. */
+  const swapExercise = useCallback(
+    async (key: string, exerciseId: string) => {
+      const row = await getExercise(db, exerciseId);
+      if (!row) return;
+      setExercises((m) => ({ ...m, [row.id]: row }));
+      setItems((list) => list.map((x) => (x.key === key ? { ...x, exercise_id: row.id } : x)));
+      setDirty(true);
+    },
+    [db],
+  );
+
   // Exercises chosen in the picker arrive here when the builder is shown again.
   useFocusEffect(
     useCallback(() => {
-      const ids = pickerResult.take();
-      if (!ids?.length) return;
+      const sel = pickerResult.take();
+      if (!sel?.ids.length) return;
+      if (sel.replace) return void swapExercise(sel.replace, sel.ids[0]);
       void (async () => {
-        const rows = (await Promise.all(ids.map((x) => getExercise(db, x)))).filter((r): r is ExerciseRow => r != null);
+        const all = await listSchemes(db);
+        const rows = (await Promise.all(sel.ids.map((x) => getExercise(db, x)))).filter((r): r is ExerciseRow => r != null);
         setExercises((m) => ({ ...m, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
         setItems((list) => [
           ...list,
-          ...rows.map((r) => ({
-            key: nextKey(),
-            exercise_id: r.id,
-            notes: null,
-            sets: defaultPlan(settings).map((p) => ({
-              type: p.type,
-              rep_min: p.target_rep_min,
-              rep_max: p.target_rep_max,
-              to_failure: false,
-              rest_after_s: p.rest_after_s,
-            })),
-          })),
+          ...rows.map((r) => {
+            const scheme = resolveScheme(r, settings, all);
+            return { key: nextKey(), exercise_id: r.id, notes: null, scheme_id: scheme.id, sets: schemeSets(scheme) };
+          }),
         ]);
         setDirty(true);
       })();
-    }, [db, settings]),
+    }, [db, settings, swapExercise]),
   );
 
   /** Turns the guard off for one deliberate exit (Save, or Discard in the dialog). */
@@ -132,17 +148,20 @@ export default function RoutineBuilder() {
     }
   };
 
-  const patchSet = (ex: number, set: number, patch: Partial<DraftSet>) =>
-    change((list) =>
-      list.map((it, i) => (i === ex ? { ...it, sets: it.sets.map((s, j) => (j === set ? { ...s, ...patch } : s)) } : it)),
-    );
+  const setSets = (i: number, sets: DraftSet[]) => change((list) => list.map((it, k) => (k === i ? { ...it, sets } : it)));
 
   const exMenuOptions = (): SheetOption[] => {
     if (exMenu == null || !items[exMenu]) return [];
     const i = exMenu;
+    const it = items[i];
     const opts: SheetOption[] = [
+      { label: 'Set scheme…', onPress: () => setSchemeFor(i) },
       { label: 'Rep range…', onPress: () => setRangeFor(i) },
-      { label: items[i].notes ? 'Edit note' : 'Add note', onPress: () => setNoteFor(i) },
+      {
+        label: 'Replace exercise',
+        onPress: () => router.push(`/exercise/picker?for=routine&replace=${it.key}&similar=${encodeURIComponent(it.exercise_id)}`),
+      },
+      { label: it.notes ? 'Edit note' : 'Add note', onPress: () => setNoteFor(i) },
     ];
     if (i > 0) opts.push({ label: 'Move up', onPress: () => change((l) => swap(l, i, i - 1)) });
     if (i < items.length - 1) opts.push({ label: 'Move down', onPress: () => change((l) => swap(l, i, i + 1)) });
@@ -150,28 +169,10 @@ export default function RoutineBuilder() {
     return opts;
   };
 
-  const typeMenuOptions = (): SheetOption[] => {
-    if (!typeMenu) return [];
-    const { ex, set } = typeMenu;
-    const current = items[ex]?.sets[set];
-    if (!current) return [];
-    const opts: SheetOption[] = SET_TYPES.map((t) => ({
-      label: SET_TYPE_LABEL[t],
-      selected: current.type === t,
-      onPress: () => patchSet(ex, set, { type: t }),
-    }));
-    if (items[ex].sets.length > 1) {
-      opts.push({
-        label: 'Delete set',
-        destructive: true,
-        onPress: () => change((l) => l.map((it, i) => (i === ex ? { ...it, sets: it.sets.filter((_, j) => j !== set) } : it))),
-      });
-    }
-    return opts;
-  };
-
   const rangeItem = rangeFor != null ? items[rangeFor] : null;
   const rangeSet = rangeItem?.sets.find((s) => s.type === 'working' && s.rep_min != null && s.rep_max != null);
+  const schemeItem = schemeFor != null ? items[schemeFor] : null;
+  const schemeName = (sid: string | null | undefined) => schemes.find((s) => s.id === sid)?.name;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
@@ -214,25 +215,46 @@ export default function RoutineBuilder() {
             ) : null}
 
             {items.length === 0 ? <EmptyState title="No exercises yet" message="Add the exercises this routine runs through." /> : null}
-            {items.map((it, i) => (
-              <ExerciseEditor
-                key={it.key}
-                item={it}
-                exercise={exercises[it.exercise_id]}
-                onMenu={() => setExMenu(i)}
-                onLabelPress={(set) => setTypeMenu({ ex: i, set })}
-                onPatch={(set, patch) => patchSet(i, set, patch)}
-                onAddSet={() =>
-                  change((l) =>
-                    l.map((x, k) => {
-                      if (k !== i) return x;
-                      const last = x.sets[x.sets.length - 1];
-                      return { ...x, sets: [...x.sets, { ...last, type: last.type === 'warmup' ? 'working' : last.type }] };
-                    }),
-                  )
-                }
-              />
-            ))}
+            {items.map((it, i) => {
+              const exercise = exercises[it.exercise_id];
+              const title = exercise?.name ?? 'Exercise';
+              return (
+                <Card key={it.key} style={{ gap: space.xs }}>
+                  <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <View style={{ flex: 1 }}>
+                      <T variant="title" numberOfLines={2}>
+                        {title}
+                      </T>
+                      {exercise ? (
+                        <T variant="small" muted>
+                          {MUSCLE_LABEL[exercise.primary_muscle] ?? exercise.primary_muscle} ·{' '}
+                          {EQUIPMENT_LABEL[exercise.equipment] ?? exercise.equipment}
+                          {isCompound(exercise) ? ' · compound' : ''}
+                        </T>
+                      ) : null}
+                      <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+                        <EquipmentChip exerciseId={it.exercise_id} onChange={(eid) => void swapExercise(it.key, eid)} />
+                        <Pressable onPress={() => setSchemeFor(i)} accessibilityRole="button" accessibilityLabel="Change scheme" testID="routine-scheme" hitSlop={6}>
+                          <T variant="small" muted>
+                            {schemeName(it.scheme_id) ?? describeSets(it.sets.filter((s) => s.type !== 'warmup'))} · ~
+                            {timeCostMinutes(it.sets)} min ▾
+                          </T>
+                        </Pressable>
+                      </Row>
+                    </View>
+                    <Pressable onPress={() => setExMenu(i)} accessibilityRole="button" accessibilityLabel={`${title} options`} style={styles.iconBtn}>
+                      <T variant="title">⋯</T>
+                    </Pressable>
+                  </Row>
+                  {it.notes ? (
+                    <T variant="small" muted>
+                      📝 {it.notes}
+                    </T>
+                  ) : null}
+                  <PlanEditor sets={it.sets} onChange={(sets) => setSets(i, sets)} />
+                </Card>
+              );
+            })}
             <Button
               title="+ Add exercise"
               variant="secondary"
@@ -250,7 +272,25 @@ export default function RoutineBuilder() {
         options={exMenuOptions()}
         onClose={() => setExMenu(null)}
       />
-      <ActionSheet visible={typeMenu != null} title="Set type" options={typeMenuOptions()} onClose={() => setTypeMenu(null)} />
+      <SchemePickerSheet
+        visible={schemeItem != null}
+        title={`Scheme · ${schemeItem ? (exercises[schemeItem.exercise_id]?.name ?? '') : ''}`}
+        currentId={schemeItem?.scheme_id}
+        alwaysLabel={schemeItem ? `Always use for ${exercises[schemeItem.exercise_id]?.name ?? 'this exercise'}` : undefined}
+        onPick={(scheme, always) => {
+          const i = schemeFor;
+          if (i == null || !items[i]) return;
+          const eid = items[i].exercise_id;
+          // Warm-ups the user planned stay in front; everything else becomes the scheme's sets.
+          change((l) =>
+            l.map((x, k) =>
+              k === i ? { ...x, scheme_id: scheme.id, sets: [...x.sets.filter((s) => s.type === 'warmup'), ...schemeSets(scheme)] } : x,
+            ),
+          );
+          if (always) void updateExercisePrefs(db, eid, { default_scheme_id: scheme.id });
+        }}
+        onClose={() => setSchemeFor(null)}
+      />
       <RepRangeSheet
         visible={rangeItem != null}
         title={`Rep range · ${rangeItem ? (exercises[rangeItem.exercise_id]?.name ?? '') : ''}`}
@@ -288,165 +328,8 @@ function swap<T>(list: T[], a: number, b: number): T[] {
   return next;
 }
 
-function ExerciseEditor({
-  item,
-  exercise,
-  onMenu,
-  onLabelPress,
-  onPatch,
-  onAddSet,
-}: {
-  item: Item;
-  exercise: ExerciseRow | undefined;
-  onMenu: () => void;
-  onLabelPress: (set: number) => void;
-  onPatch: (set: number, patch: Partial<DraftSet>) => void;
-  onAddSet: () => void;
-}) {
-  const { c } = useTheme();
-  const labels = setLabels(item.sets.map((s) => s.type));
-  const name = exercise?.name ?? 'Exercise';
-  return (
-    <Card style={{ gap: space.xs }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <T variant="title" numberOfLines={2}>
-            {name}
-          </T>
-          {exercise ? (
-            <T variant="small" muted>
-              {MUSCLE_LABEL[exercise.primary_muscle] ?? exercise.primary_muscle} · {EQUIPMENT_LABEL[exercise.equipment] ?? exercise.equipment}
-              {isCompound(exercise) ? ' · compound' : ''}
-            </T>
-          ) : null}
-        </View>
-        <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`${name} options`} style={styles.iconBtn}>
-          <T variant="title">⋯</T>
-        </Pressable>
-      </Row>
-      {item.notes ? (
-        <T variant="small" muted>
-          📝 {item.notes}
-        </T>
-      ) : null}
-      <View style={styles.setRow}>
-        <T variant="caption" muted style={styles.labelCol}>
-          Set
-        </T>
-        <T variant="caption" muted style={{ flex: 2, textAlign: 'center' }}>
-          Reps
-        </T>
-        <T variant="caption" muted style={styles.failCol}>
-          Failure
-        </T>
-        <T variant="caption" muted style={{ flex: 1.2, textAlign: 'center' }}>
-          Rest
-        </T>
-      </View>
-      {item.sets.map((s, j) => (
-        <View key={j} style={styles.setRow} testID="routine-set-row">
-          <Pressable onPress={() => onLabelPress(j)} accessibilityRole="button" accessibilityLabel={`Set ${labels[j]} options`} style={styles.labelCol}>
-            <T weight="700" color={s.type === 'working' ? c.text : c.warning}>
-              {labels[j]}
-            </T>
-          </Pressable>
-          <Row gap={space.xs} style={{ flex: 2 }}>
-            <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => onPatch(j, { rep_min: v })} label="Min reps" testID="routine-rep-min" />
-            <T muted>–</T>
-            <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => onPatch(j, { rep_max: v })} label="Max reps" testID="routine-rep-max" />
-          </Row>
-          <Pressable
-            onPress={() => onPatch(j, { to_failure: !s.to_failure })}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: s.to_failure }}
-            accessibilityLabel="To failure"
-            style={[styles.failCol, styles.chip, { backgroundColor: s.to_failure ? c.accent : c.surfaceAlt }]}
-          >
-            <T variant="small" weight="700" color={s.to_failure ? c.accentText : c.textMuted}>
-              F
-            </T>
-          </Pressable>
-          <View style={{ flex: 1.2 }}>
-            <DraftField
-              value={s.rest_after_s}
-              format={formatDuration}
-              parse={parseDuration}
-              onCommit={(v) => onPatch(j, { rest_after_s: v })}
-              label="Rest"
-              keyboard="numbers-and-punctuation"
-              testID="routine-rest"
-            />
-          </View>
-        </View>
-      ))}
-      <Button title="+ Add set" variant="ghost" onPress={onAddSet} testID="routine-add-set" />
-    </Card>
-  );
-}
-
-const parseReps = (t: string): number | null => {
-  if (!/^\d+$/.test(t.trim())) return null;
-  const n = Number(t);
-  return n >= 1 && n <= 50 ? n : null;
-};
-
-/** A small numeric field that keeps half-typed text ("1:") and commits when it parses. */
-function DraftField({
-  value,
-  format,
-  parse,
-  onCommit,
-  label,
-  keyboard = 'number-pad',
-  testID,
-}: {
-  value: number | null;
-  format: (n: number) => string;
-  parse: (t: string) => number | null;
-  onCommit: (v: number | null) => void;
-  label: string;
-  keyboard?: 'number-pad' | 'numbers-and-punctuation';
-  testID?: string;
-}) {
-  const { c } = useTheme();
-  const shown = value == null ? '' : format(value);
-  const [text, setText] = useState(shown);
-  const [prev, setPrev] = useState(shown);
-  // Follow outside changes (rep range sheet, copied set) without fighting the user's typing.
-  if (shown !== prev) {
-    setPrev(shown);
-    if (parse(text) !== value) setText(shown);
-  }
-  return (
-    <TextInput
-      value={text}
-      onChangeText={(t) => {
-        setText(t);
-        if (t.trim() === '') onCommit(null);
-        else {
-          const v = parse(t);
-          if (v != null) onCommit(v);
-        }
-      }}
-      onBlur={() => setText(shown)}
-      keyboardType={keyboard}
-      selectTextOnFocus
-      accessibilityLabel={label}
-      testID={testID}
-      placeholder="–"
-      placeholderTextColor={c.textMuted}
-      style={[styles.input, { flex: 1, color: c.text, backgroundColor: c.surfaceAlt }]}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   header: { paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, justifyContent: 'space-between' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xxl * 3 },
   iconBtn: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  labelCol: { width: 36, alignItems: 'center', justifyContent: 'center', minHeight: touch.min, textAlign: 'center' },
-  failCol: { width: 56, textAlign: 'center' },
-  chip: { minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: touch.min, borderRadius: radius.sm, textAlign: 'center', fontSize: 16, fontWeight: '600', paddingHorizontal: 4 },
 });

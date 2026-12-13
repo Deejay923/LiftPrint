@@ -3,7 +3,9 @@ import { newId } from '@/lib/id';
 import { setVolumeKg } from '@/lib/load';
 import { alignPrevious } from '@/lib/previous';
 import { bumpedWeight, progressionFor, progressionUnit } from '@/lib/progression';
+import { failureWindow } from '@/lib/schemes';
 import { makeStoredWeight, type StoredWeight, type WeightUnit } from '@/lib/units';
+import type { WarmupStep } from '@/lib/warmup';
 
 import type { ExerciseRow } from './exercises';
 import type { Db, LoadType, SetType } from './types';
@@ -304,10 +306,11 @@ export async function addExercise(
   exerciseId: string,
   plan: PlannedSet[],
   fallbackUnit: WeightUnit = 'lb',
+  schemeId: string | null = null,
 ): Promise<string> {
   let weId = '';
   await db.withTransactionAsync(async () => {
-    weId = await insertExercise(db, workoutId, exerciseId, plan, fallbackUnit);
+    weId = await insertExercise(db, workoutId, exerciseId, plan, fallbackUnit, schemeId);
   });
   return weId;
 }
@@ -325,6 +328,8 @@ export async function insertExercise(
   plan: PlannedSet[],
   /** The user's unit, for when last time's sets don't say which unit they were typed in. */
   fallbackUnit: WeightUnit = 'lb',
+  /** The scheme the plan came from, kept as a label. */
+  schemeId: string | null = null,
 ): Promise<string> {
   const weId = newId();
   const now = nowIso();
@@ -333,21 +338,39 @@ export async function insertExercise(
     workoutId,
   );
   await db.runAsync(
-    `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, scheme_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     weId,
     workoutId,
     exerciseId,
     (r?.p ?? -1) + 1,
+    schemeId,
     now,
     now,
   );
+  await insertPlannedSets(db, weId, workoutId, exerciseId, plan, 0, fallbackUnit, now);
+  await touchWorkout(db, workoutId, now);
+  return weId;
+}
+
+/**
+ * Inserts planned sets from `position` on, pre-filling weights from last time (aligned warm-up to
+ * warm-up, work to work). When last time earned an "add weight", working sets start one
+ * increment heavier.
+ */
+async function insertPlannedSets(
+  db: Db,
+  weId: string,
+  workoutId: string,
+  exerciseId: string,
+  plan: PlannedSet[],
+  position: number,
+  fallbackUnit: WeightUnit,
+  now: string,
+): Promise<void> {
   const previousSets = await getPreviousSets(db, exerciseId, workoutId);
   const previous = alignPrevious(plan, previousSets);
-  const ex = await db.getFirstAsync<Pick<ExerciseRow, 'log_type' | 'load_type'>>(
-    `SELECT log_type, load_type FROM exercises WHERE id = ?`,
-    exerciseId,
-  );
+  const ex = await db.getFirstAsync<ExerciseRow>(`SELECT * FROM exercises WHERE id = ?`, exerciseId);
   const firstWork = plan.find((p) => p.type === 'working' && p.target_rep_min != null && p.target_rep_max != null);
   const unit = progressionUnit(previousSets, fallbackUnit);
   const bump =
@@ -357,6 +380,7 @@ export async function insertExercise(
       previousSets,
       firstWork ? { min: firstWork.target_rep_min!, max: firstWork.target_rep_max! } : null,
       unit,
+      failureWindow(ex),
     )?.kind === 'add_weight';
   for (let i = 0; i < plan.length; i++) {
     const p = plan[i];
@@ -386,7 +410,7 @@ export async function insertExercise(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       newId(),
       weId,
-      i,
+      position + i,
       p.type,
       weight.weight_kg,
       weight.weight_input,
@@ -402,8 +426,133 @@ export async function insertExercise(
       now,
     );
   }
-  await touchWorkout(db, workoutId, now);
-  return weId;
+}
+
+async function workoutOf(db: Db, weId: string): Promise<WorkoutExerciseRow | null> {
+  return db.getFirstAsync<WorkoutExerciseRow>(`SELECT * FROM workout_exercises WHERE id = ?`, weId);
+}
+
+/**
+ * Switches an exercise to a scheme mid-workout. Ticked sets and warm-ups stay; the other sets
+ * are replaced by the scheme's, continuing from where the user is (2 sets done of a 4-set
+ * scheme adds the last 2). Weights pre-fill from last time as when the exercise was added.
+ */
+export async function applyScheme(
+  db: Db,
+  weId: string,
+  plan: PlannedSet[],
+  schemeId: string | null,
+  fallbackUnit: WeightUnit = 'lb',
+): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const we = await workoutOf(db, weId);
+    if (!we) return;
+    const sets = await db.getAllAsync<SetRow>(`SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position`, weId);
+    const done = sets.filter((s) => s.completed && s.type !== 'warmup').length;
+    const now = nowIso();
+    await db.runAsync(
+      `DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0 AND type != 'warmup'`,
+      weId,
+    );
+    const kept = sets.filter((s) => s.completed || s.type === 'warmup');
+    for (let i = 0; i < kept.length; i++) {
+      await db.runAsync(`UPDATE sets SET position = ? WHERE id = ?`, i, kept[i].id);
+    }
+    const rest = plan.filter((p) => p.type !== 'warmup').slice(done);
+    await insertPlannedSets(db, weId, we.workout_id, we.exercise_id, rest, kept.length, fallbackUnit, now);
+    await db.runAsync(`UPDATE workout_exercises SET scheme_id = ?, updated_at = ? WHERE id = ?`, schemeId, now, weId);
+    await touchWorkout(db, we.workout_id, now);
+  });
+}
+
+/** Puts warm-up sets (from src/lib/warmup.ts) in front of an exercise's sets. */
+export async function addWarmups(db: Db, weId: string, steps: WarmupStep[], unit: WeightUnit, restS = 60): Promise<void> {
+  if (steps.length === 0) return;
+  await db.withTransactionAsync(async () => {
+    const we = await workoutOf(db, weId);
+    if (!we) return;
+    const now = nowIso();
+    await db.runAsync(`UPDATE sets SET position = position + ? WHERE workout_exercise_id = ?`, steps.length, weId);
+    for (let i = 0; i < steps.length; i++) {
+      const w = makeStoredWeight(steps[i].weight, unit);
+      await db.runAsync(
+        `INSERT INTO sets (id, workout_exercise_id, position, type, weight_kg, weight_input, input_unit,
+           target_rep_min, target_rep_max, rest_after_s, created_at, updated_at)
+         VALUES (?, ?, ?, 'warmup', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        newId(),
+        weId,
+        i,
+        w.weight_kg,
+        w.weight_input,
+        w.input_unit,
+        steps[i].reps,
+        steps[i].reps,
+        restS,
+        now,
+        now,
+      );
+    }
+    await touchWorkout(db, we.workout_id, now);
+  });
+}
+
+/**
+ * Swaps the exercise (machine taken, sore joint). Sets not yet ticked move to the new exercise
+ * with their targets and rest, weights refilled from the new exercise's own history and reps
+ * cleared. With nothing ticked the swap happens in place; otherwise the old exercise keeps its
+ * ticked sets and the new one goes straight after it. Returns the new exercise's row id.
+ */
+export async function replaceExercise(
+  db: Db,
+  weId: string,
+  exerciseId: string,
+  fallbackUnit: WeightUnit = 'lb',
+): Promise<string | null> {
+  let target: string | null = null;
+  await db.withTransactionAsync(async () => {
+    const we = await workoutOf(db, weId);
+    if (!we || we.exercise_id === exerciseId) {
+      target = we?.id ?? null;
+      return;
+    }
+    const now = nowIso();
+    const sets = await db.getAllAsync<SetRow>(`SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position`, weId);
+    const open = sets.filter((s) => !s.completed);
+    const plan: PlannedSet[] = open.map((s) => ({
+      type: s.type,
+      target_rep_min: s.target_rep_min,
+      target_rep_max: s.target_rep_max,
+      target_to_failure: Boolean(s.target_to_failure),
+      target_rir: s.target_rir,
+      rest_after_s: s.rest_after_s,
+    }));
+    await db.runAsync(`DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0`, weId);
+    if (sets.length === open.length) {
+      await db.runAsync(`UPDATE workout_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?`, exerciseId, now, weId);
+      target = weId;
+    } else {
+      target = newId();
+      await db.runAsync(
+        `UPDATE workout_exercises SET position = position + 1 WHERE workout_id = ? AND position > ?`,
+        we.workout_id,
+        we.position,
+      );
+      await db.runAsync(
+        `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, scheme_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        target,
+        we.workout_id,
+        exerciseId,
+        we.position + 1,
+        we.scheme_id,
+        now,
+        now,
+      );
+    }
+    await insertPlannedSets(db, target, we.workout_id, exerciseId, plan, 0, fallbackUnit, now);
+    await touchWorkout(db, we.workout_id, now);
+  });
+  return target;
 }
 
 /** Sets a new rep range on an exercise's working sets that aren't ticked yet. */

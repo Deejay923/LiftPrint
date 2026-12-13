@@ -15,12 +15,13 @@ tags:
     id: "finish-workout"
 - assertVisible: "Finish workout\\?"
 # Unticked sets get removed. Dialogs are the app's own (testIDs by button style).
-- assertVisible: "2 unticked sets will be removed\\."
+- assertVisible: "3 unticked sets will be removed\\."
 - tapOn:
     id: "dialog-default"
 - assertVisible: "Workout saved"
+# Done | Save as routine: Done is the cancel-style button.
 - tapOn:
-    id: "dialog-default"
+    id: "dialog-cancel"
 - assertVisible:
     id: "start-workout"
 - assertVisible: ".*1 set.*"

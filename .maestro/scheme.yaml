@@ -1,0 +1,63 @@
+# 2b: change scheme mid-workout → guided line; switch equipment; remove a set; plates; warm-ups.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- runFlow: subflows/start-bench.yaml
+- tapOn:
+    text: "Skip rest"
+    optional: true
+# Bench is a compound: Heavy compound by default, with the guided line for set 2 of 4.
+- assertVisible: "Heavy compound ▾"
+# First workout: a one-time tip explains the set chips and the letters.
+- assertVisible:
+    id: "set-menu-tip"
+- assertVisible: ".*W = warm-up, D = drop set, RP = rest-pause.*"
+- assertVisible: "Set 2 of 4: aim for 5–8 reps, stop with 1–2 left\\."
+# Plate calculator while typing a barbell weight.
+- tapOn:
+    id: "set-weight"
+    index: 1
+- inputText: "225"
+- assertVisible: "2×45 per side"
+- hideKeyboard
+# Change scheme: the ticked set stays, the rest become 2 + rest-pause.
+- tapOn:
+    id: "scheme-label"
+- assertVisible:
+    id: "scheme-sheet"
+- tapOn: "2 \\+ rest-pause"
+- assertVisible: "2 \\+ rest-pause ▾"
+# Set 1 (ticked, not to failure) stays, so the next set is the first one to failure.
+- assertVisible: "Set 2 of 2: go to failure\\. Aim for 5–10 reps\\."
+# Remove set drops the last unticked one.
+- tapOn:
+    id: "remove-set"
+- assertNotVisible: "RP"
+# Equipment dropdown: same movement, different tool.
+- tapOn:
+    id: "equipment-chip"
+- tapOn: "Dumbbell"
+- assertVisible: "Bench Press \\(Dumbbell\\)"
+- assertVisible: "Bench Press \\(Barbell\\)"
+# The guide opens from Profile.
+- tapOn:
+    id: "finish-workout"
+- tapOn:
+    id: "dialog-default"
+- assertVisible: "Workout saved"
+# Done | Save as routine
+- tapOn:
+    id: "dialog-cancel"
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      text: "Which should I use\\?"
+- tapOn: "Which should I use\\?"
+- assertVisible:
+    id: "scheme-guide"
+- assertVisible: "QUICK ANSWER|Quick answer"
+# Section titles render in capitals and this one is below the fold.
+- scrollUntilVisible:
+    element:
+      text: "(?i)rest-pause or myo-reps\\?"

@@ -1,3 +1,4 @@
+import { ensureBuiltinSchemes } from './schemes';
 import { SCHEMA_VERSION, TABLES, type TableName } from './schema';
 import type { Db } from './types';
 
@@ -91,12 +92,16 @@ export async function importBackup(db: Db, backup: Backup, mode: ImportMode): Pr
       for (const table of [...TABLES].reverse()) {
         await db.runAsync(`DELETE FROM ${table}`);
       }
+      // Built-in schemes are referenced by exercises and routines; older backups don't have them.
+      await ensureBuiltinSchemes(db);
     }
     for (const table of TABLES) {
       const rows = backup.tables[table] ?? [];
       if (rows.length === 0) continue;
       const known = await columnsOf(db, table);
       for (const row of rows) {
+        // Built-in schemes come from the app's code (ensureBuiltinSchemes), never from a file.
+        if (table === 'set_schemes' && Number(row.is_builtin) === 1) continue;
         const cols = Object.keys(row).filter((c) => known.has(c));
         if (cols.length === 0) continue;
         const placeholders = cols.map(() => '?').join(', ');

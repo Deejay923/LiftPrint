@@ -8,6 +8,7 @@ import { ResumeBanner } from '@/components/ResumeBanner';
 import { ActionSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, EmptyState, ListItem, Row, Screen, SectionTitle, T } from '@/components/ui';
 import {
+  deleteFolder,
   deleteRoutine,
   duplicateRoutine,
   groupByFolder,
@@ -259,6 +260,22 @@ export default function Workout() {
           {
             label: 'New routine in this folder',
             onPress: () => router.push({ pathname: '/routine/[id]', params: { id: 'new', folder: folderMenu! } }),
+          },
+          {
+            label: 'Delete folder',
+            destructive: true,
+            onPress: () => {
+              const name = folderMenu!;
+              const n = groups.find((g) => g.folder === name)?.routines.length ?? 0;
+              Dialog.alert(
+                `Delete “${name}”?`,
+                `This deletes the folder and its ${n} ${n === 1 ? 'routine' : 'routines'}. Workouts you already did from them stay in your history.`,
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Delete folder', style: 'destructive', onPress: () => void change('delete the folder', () => deleteFolder(db, name)) },
+                ],
+              );
+            },
           },
         ]}
         onClose={() => setFolderMenu(null)}

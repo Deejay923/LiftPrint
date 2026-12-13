@@ -11,6 +11,8 @@ export interface SheetOption {
   destructive?: boolean;
   /** Shows a tick, for choices like the set type. */
   selected?: boolean;
+  /** A short explanation under the label. */
+  detail?: string;
 }
 
 /** A bottom sheet of choices (Android alerts only allow three buttons). */
@@ -43,6 +45,8 @@ export function ActionSheet({
             <Pressable
               key={o.label}
               accessibilityRole="button"
+              accessibilityLabel={o.label}
+              accessibilityHint={o.detail}
               accessibilityState={o.selected === undefined ? undefined : { selected: o.selected }}
               onPress={() => {
                 onClose();
@@ -50,9 +54,16 @@ export function ActionSheet({
               }}
               style={({ pressed }) => [styles.option, { backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
             >
-              <T color={o.destructive ? c.danger : undefined} weight={o.selected ? '700' : '400'} style={{ flex: 1 }}>
-                {o.label}
-              </T>
+              <View style={{ flex: 1 }}>
+                <T color={o.destructive ? c.danger : undefined} weight={o.selected ? '700' : '400'}>
+                  {o.label}
+                </T>
+                {o.detail ? (
+                  <T variant="caption" muted>
+                    {o.detail}
+                  </T>
+                ) : null}
+              </View>
               {o.selected ? <T color={c.accent}>✓</T> : null}
             </Pressable>
           ))}

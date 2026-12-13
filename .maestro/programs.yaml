@@ -41,8 +41,11 @@ appId: com.dj923.fitnessapp
     id: "finish-workout"
 - tapOn:
     id: "dialog-default"
+# Skipping planned sets isn't a change to the routine, so there's no "update routine?" prompt.
 - assertVisible: "Workout saved"
-- tapOn: "Keep routine"
+- assertNotVisible: "Keep routine"
+- tapOn:
+    id: "dialog-default"
 - assertVisible:
     id: "up-next"
     text: "Pull · .*"

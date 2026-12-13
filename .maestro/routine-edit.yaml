@@ -1,0 +1,51 @@
+# Routine builder edits without delete-and-re-add: remove a set, change a set's type from its
+# chip (with definitions), switch equipment, and replace from the "Similar" list.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- tapOn:
+    id: "new-routine"
+- tapOn:
+    id: "routine-name"
+- inputText: "Chest"
+- hideKeyboard
+- tapOn:
+    id: "routine-add-exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "bench barbell"
+- tapOn: "Bench Press \\(Barbell\\)"
+- tapOn:
+    id: "add-selected"
+# Compound default: Heavy compound, 4 sets.
+- assertVisible: "Heavy compound.*"
+- assertVisible: "Set 4 options"
+- tapOn:
+    id: "routine-remove-set"
+- assertNotVisible: "Set 4 options"
+# The set chip opens the type menu, with a definition under each type.
+- tapOn: "Set 1 options"
+- assertVisible: "Lighter prep set \\(W\\).*"
+- tapOn: "Warm-up"
+- assertVisible: "Set W options"
+# Equipment dropdown: same movement, sets kept.
+- tapOn:
+    id: "equipment-chip"
+- tapOn: "Dumbbell"
+- assertVisible: "Bench Press \\(Dumbbell\\)"
+- assertVisible: "Set W options"
+# Replace: the picker opens with similar movements on top.
+- tapOn: "Bench Press \\(Dumbbell\\) options"
+- tapOn: "Replace exercise"
+- assertVisible: "Replace exercise"
+- assertVisible:
+    id: "similar-exercises"
+- assertVisible: "Similar to Bench Press \\(Dumbbell\\)"
+- tapOn: "Bench Press \\(Barbell\\)"
+- assertVisible: "Bench Press \\(Barbell\\)"
+- assertVisible: "Set W options"
+- tapOn:
+    id: "routine-save"
+- assertVisible: "Chest"
+- assertVisible: "1 exercise · 2 sets"

@@ -33,6 +33,14 @@ const lift = { log_type: 'weight_reps' as const, load_type: 'total' as const };
 describe('set labels', () => {
   it('numbers working sets and tags the rest', () => {
     expect(setLabels(['warmup', 'warmup', 'working', 'working', 'rest_pause', 'drop'])).toEqual(['W', 'W', '1', '2', 'RP', 'D']);
+    // Myo-reps mini-sets (rest-pause, short of failure, small target) read "M".
+    expect(
+      setLabels([
+        { type: 'working', to_failure: 0, rep_max: 20 },
+        { type: 'rest_pause', to_failure: 0, rep_max: 5 },
+        { type: 'rest_pause', to_failure: 1, rep_max: null },
+      ]),
+    ).toEqual(['1', 'M', 'RP']);
   });
 });
 

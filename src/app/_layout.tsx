@@ -47,6 +47,8 @@ export default function RootLayout() {
               <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="routine/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="scheme/guide" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="scheme/[id]" options={{ headerShown: false }} />
             </Stack>
             <DialogHost />
             <NotificationTaps />

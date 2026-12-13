@@ -1,10 +1,15 @@
 /**
  * Double progression: work up the rep range at one weight, then add weight and start again
  * from the bottom. Compares last session's working sets (no warm-up, drop or rest-pause sets)
- * to their targets and says what to do today. 2b's failure-window feedback reuses this.
+ * to their targets and says what to do today.
+ *
+ * Sets taken to failure have no rep target of their own: they're judged against the exercise's
+ * failure window (src/lib/schemes.ts). Only the first to-failure set in a row counts, because
+ * the ones after it come after a short rest and fewer reps there is expected.
  */
 import type { LoadType, LogType, SetType } from '@/db/types';
 import { isPerSide } from '@/lib/load';
+import type { FailureWindow } from '@/lib/schemes';
 import { displayWeight, formatNumber, WEIGHT_INCREMENT, type StoredWeight, type WeightUnit } from '@/lib/units';
 
 export interface ProgressionSet extends StoredWeight {
@@ -32,6 +37,8 @@ export type ProgressionKind =
   | 'add_reps_or_weight'
   /** A set fell below the bottom: keep the weight. */
   | 'stay'
+  /** A set to failure fell below the failure window: the weight is too heavy. */
+  | 'drop_weight'
   /** In range: beat last time by a rep. */
   | 'beat';
 
@@ -46,6 +53,19 @@ export interface Progression {
 
 const isWorking = (s: ProgressionSet) => s.type === 'working' && Boolean(s.completed);
 
+/** Working sets that count: every one not to failure, plus the first to-failure set of each run. */
+function countedSets(previous: readonly ProgressionSet[]): ProgressionSet[] {
+  const out: ProgressionSet[] = [];
+  let lastWasFailure = false;
+  for (const s of previous) {
+    if (!isWorking(s)) continue;
+    const f = Boolean(s.target_to_failure);
+    if (!f || !lastWasFailure) out.push(s);
+    lastWasFailure = f;
+  }
+  return out;
+}
+
 /** Reps that count for the range: the weaker side for per-side sets. */
 export function countedReps(s: Pick<ProgressionSet, 'reps' | 'reps_left' | 'reps_right'>): number | null {
   if (!isPerSide(s)) return s.reps;
@@ -53,10 +73,9 @@ export function countedReps(s: Pick<ProgressionSet, 'reps' | 'reps_left' | 'reps
   return sides.length ? Math.min(...sides) : null;
 }
 
-function rangeOf(s: ProgressionSet, fallback: { min: number; max: number } | null) {
-  if (!s.target_to_failure && s.target_rep_min != null && s.target_rep_max != null) {
-    return { min: s.target_rep_min, max: s.target_rep_max };
-  }
+function rangeOf(s: ProgressionSet, fallback: { min: number; max: number } | null, window: FailureWindow | null) {
+  if (s.target_to_failure) return window ?? fallback;
+  if (s.target_rep_min != null && s.target_rep_max != null) return { min: s.target_rep_min, max: s.target_rep_max };
   return fallback;
 }
 
@@ -74,11 +93,12 @@ export function progressionFor(
   previous: readonly ProgressionSet[],
   fallbackRange: { min: number; max: number } | null,
   fallbackUnit: WeightUnit,
+  /** Where sets taken to failure should land; without it they use fallbackRange. */
+  window: FailureWindow | null = null,
 ): Progression | null {
   if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') return null;
-  const work = previous
-    .filter(isWorking)
-    .map((s) => ({ s, range: rangeOf(s, fallbackRange), reps: countedReps(s) }))
+  const work = countedSets(previous)
+    .map((s) => ({ s, range: rangeOf(s, fallbackRange, window), reps: countedReps(s) }))
     .filter((x): x is { s: ProgressionSet; range: { min: number; max: number }; reps: number } => x.range != null && x.reps != null);
   if (work.length === 0) return null;
 
@@ -110,6 +130,17 @@ export function progressionFor(
     return { ...base, kind: 'add_weight', message: `${top} Weight +${w(increment)}, aim for ${min}+.` };
   }
 
+  const tooHeavy = work.filter((x) => x.s.target_to_failure && x.reps < x.range.min);
+  if (tooHeavy.length && lastWeight) {
+    const r = tooHeavy[0];
+    const less = assisted ? `Add ${w(increment)} assistance` : `Drop to about ${w(Math.max(0, lastWeight - increment))}`;
+    return {
+      ...base,
+      kind: 'drop_weight',
+      message: `↓ ${r.reps} reps to failure is under the ${r.range.min}–${r.range.max} window. ${less}.`,
+    };
+  }
+
   if (work.some((x) => x.reps < x.range.min)) {
     const at =
       lastWeight == null || (bodyweight && !lastWeight)
@@ -133,4 +164,34 @@ export function bumpedWeight(prev: StoredWeight, loadType: LoadType, unit: Weigh
   if (w == null) return null;
   const inc = WEIGHT_INCREMENT[unit];
   return loadType === 'assisted' ? Math.max(0, w - inc) : w + inc;
+}
+
+/**
+ * Feedback right after a set taken to failure: above the window means the weight is too light,
+ * below means too heavy. Null for sets that aren't working sets to failure, or not done yet.
+ * `first` is false for a to-failure set that follows another (after a short rest fewer reps is
+ * expected), which only ever gets the "too light" note.
+ */
+export function failureFeedback(
+  s: Pick<ProgressionSet, 'type' | 'completed' | 'target_to_failure' | 'reps' | 'reps_left' | 'reps_right'>,
+  window: FailureWindow,
+  first: boolean,
+): { kind: 'above' | 'below' | 'in'; message: string } | null {
+  if (s.type !== 'working' || !s.completed || !s.target_to_failure) return null;
+  const reps = countedReps(s);
+  if (reps == null) return null;
+  const range = `${window.min}–${window.max}`;
+  if (reps > window.max) return { kind: 'above', message: `${reps} reps: above the ${range} window. Add weight next time.` };
+  if (!first) return null;
+  if (reps < window.min) return { kind: 'below', message: `${reps} reps: under the ${range} window. Drop the weight next time.` };
+  return { kind: 'in', message: `${reps} reps: inside the ${range} window. Good weight.` };
+}
+
+/** Whether set i is the first of a run of to-failure working sets. */
+export function isFirstFailure(sets: readonly Pick<ProgressionSet, 'type' | 'target_to_failure'>[], i: number): boolean {
+  for (let k = i - 1; k >= 0; k--) {
+    if (sets[k].type !== 'working') continue;
+    return !sets[k].target_to_failure;
+  }
+  return true;
 }

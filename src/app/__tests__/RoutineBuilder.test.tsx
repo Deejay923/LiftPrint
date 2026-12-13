@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { DialogHost, resetDialogs } from '@/components/Dialog';
-import { seedExerciseId } from '@/data/exercises';
+import { SEED_EXERCISES, seedExerciseId } from '@/data/exercises';
 import { getRoutine, listRoutines } from '@/db/routines';
 import { migrateDb } from '@/db/schema';
 import type { Db } from '@/db/types';
@@ -31,6 +31,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const BENCH = seedExerciseId('barbell-bench-press');
+const DB_BENCH_NAME = SEED_EXERCISES.find((e) => e.slug === 'dumbbell-bench-press')!.name;
 
 async function setup() {
   await render(
@@ -66,27 +67,30 @@ describe('Routine builder', () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
-  it('adds picked exercises with the default plan, adds and deletes sets, and saves', async () => {
+  it('adds picked exercises with their scheme, adds, removes and deletes sets, and saves', async () => {
     pickerResult.set([BENCH]);
     await setup();
     expect(await screen.findByText('Bench Press (Barbell)')).toBeOnTheScreen();
-    // Default plan: 3 working sets of the Profile rep range.
-    expect(screen.getAllByTestId('routine-set-row')).toHaveLength(3);
-    expect(screen.getAllByTestId('routine-rep-min')[0].props.value).toBe('8');
-    expect(screen.getAllByTestId('routine-rep-max')[0].props.value).toBe('12');
+    // A compound gets the Profile compound default: Heavy compound, 4 × 5–8.
+    expect(screen.getByText(/Heavy compound/)).toBeOnTheScreen();
+    expect(screen.getAllByTestId('routine-set-row')).toHaveLength(4);
+    expect(screen.getAllByTestId('routine-rep-min')[0].props.value).toBe('5');
+    expect(screen.getAllByTestId('routine-rep-max')[0].props.value).toBe('8');
 
     await fireEvent.press(screen.getByTestId('routine-add-set'));
+    expect(screen.getAllByTestId('routine-set-row')).toHaveLength(5);
+    await fireEvent.press(screen.getByTestId('routine-remove-set'));
     expect(screen.getAllByTestId('routine-set-row')).toHaveLength(4);
 
-    // Set 1 → warm-up, then delete set 4.
+    // Set 1 → warm-up, then delete the last working set (now labelled 3).
     await fireEvent.press(button('Set 1 options'));
     await fireEvent.press(button('Warm-up'));
     await fireEvent.press(button('Set 3 options'));
     await fireEvent.press(button('Delete set'));
     expect(screen.getAllByTestId('routine-set-row')).toHaveLength(3);
 
-    await fireEvent.changeText(screen.getAllByTestId('routine-rep-min')[1], '5');
-    await fireEvent.changeText(screen.getAllByTestId('routine-rep-max')[1], '8');
+    await fireEvent.changeText(screen.getAllByTestId('routine-rep-min')[1], '6');
+    await fireEvent.changeText(screen.getAllByTestId('routine-rep-max')[1], '10');
     await fireEvent.changeText(screen.getByTestId('routine-name'), 'Push');
     await fireEvent.press(screen.getByTestId('routine-save'));
 
@@ -94,9 +98,34 @@ describe('Routine builder', () => {
     const [summary] = await listRoutines(mockDb);
     expect(summary.routine.name).toBe('Push');
     const full = await getRoutine(mockDb, summary.routine.id);
+    expect(full!.exercises[0].re.scheme_id).toBe('builtin:heavy');
     const sets = full!.exercises[0].sets;
     expect(sets.map((s) => s.type)).toEqual(['warmup', 'working', 'working']);
-    expect([sets[1].rep_min, sets[1].rep_max]).toEqual([5, 8]);
+    expect([sets[1].rep_min, sets[1].rep_max, sets[1].rir]).toEqual([6, 10, 2]);
+  });
+
+  it('switches equipment in one tap and keeps the sets', async () => {
+    pickerResult.set([BENCH]);
+    await setup();
+    await screen.findByText('Bench Press (Barbell)');
+    await fireEvent.press(screen.getAllByTestId('routine-remove-set')[0]);
+    await fireEvent.press(button(/Equipment: Barbell/));
+    await fireEvent.press(button('Dumbbell'));
+    expect(await screen.findByText(DB_BENCH_NAME)).toBeOnTheScreen();
+    expect(screen.queryByText('Bench Press (Barbell)')).toBeNull();
+    expect(screen.getAllByTestId('routine-set-row')).toHaveLength(3);
+  });
+
+  it('opens the picker in replace mode with similar suggestions for that exercise', async () => {
+    pickerResult.set([BENCH]);
+    await setup();
+    await screen.findByText('Bench Press (Barbell)');
+    mockRouter.push.mockClear();
+    await fireEvent.press(button('Bench Press (Barbell) options'));
+    await fireEvent.press(button('Replace exercise'));
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/exercise\/picker\?for=routine&replace=x\d+&similar=seed%3Abarbell-bench-press$/),
+    );
   });
 
   it('blocks a rep range with min above max', async () => {

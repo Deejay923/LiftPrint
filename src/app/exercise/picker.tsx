@@ -18,6 +18,7 @@ import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/exer
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { matchesSearch } from '@/lib/search';
+import { similarExercises } from '@/lib/similar';
 import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { pickerResult } from '@/state/pickerResult';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -44,13 +45,17 @@ export default function ExercisePicker() {
   const db = useSQLiteContext();
   const { c } = useTheme();
   const aw = useActiveWorkout();
-  /** "routine": hand the selection to the routine builder instead of the workout. */
-  const { for: target } = useLocalSearchParams<{ for?: string }>();
+  /**
+   * for=routine: hand the selection to the routine builder instead of the workout.
+   * replace=<key>: pick exactly one exercise to swap in for the routine item or workout exercise.
+   */
+  const { for: target, replace, similar } = useLocalSearchParams<{ for?: string; replace?: string; similar?: string }>();
   const [all, setAll] = useState<ExerciseRow[]>([]);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const load = () => listExercises(db).then(setAll);
   useEffect(() => {
@@ -66,10 +71,43 @@ export default function ExercisePicker() {
     [all, group, query],
   );
 
-  const toggle = (id: string) =>
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  /** Replace mode, before any search or filter: the closest swaps for the exercise going out. */
+  const suggestions = useMemo(() => {
+    if (!replace || !similar || query.trim() || group) return [];
+    const original = all.find((e) => e.id === similar);
+    return original ? similarExercises(original, all) : [];
+  }, [all, group, query, replace, similar]);
+  const original = similar ? all.find((e) => e.id === similar) : undefined;
 
-  const [adding, setAdding] = useState(false);
+  const toggle = (id: string) => {
+    if (replace) return void pickReplacement(id);
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  };
+
+  /** Replace mode: one tap picks. Sets, position and notes stay; only the exercise changes. */
+  const pickReplacement = async (id: string) => {
+    if (adding) return;
+    if (target === 'routine') {
+      pickerResult.set([id], replace);
+      router.back();
+      return;
+    }
+    setAdding(true);
+    try {
+      await aw.replaceExercise(replace!, id);
+      router.back();
+    } catch (e) {
+      const ended = e instanceof NoActiveWorkoutError;
+      Dialog.alert(
+        ended ? 'No workout in progress' : "Couldn't replace the exercise",
+        e instanceof Error ? e.message : String(e),
+        ended ? [{ text: 'OK', onPress: () => router.back() }] : undefined,
+      );
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const add = async () => {
     if (adding) return;
     if (target === 'routine') {
@@ -93,6 +131,38 @@ export default function ExercisePicker() {
     }
   };
 
+  const renderRow = (item: ExerciseRow) => {
+    const order = selected.indexOf(item.id);
+    return (
+      <Pressable
+        onPress={() => toggle(item.id)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: order >= 0 }}
+        accessibilityLabel={item.name}
+        style={({ pressed }) => [
+          styles.item,
+          { borderBottomColor: c.border, backgroundColor: order >= 0 ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
+        ]}
+      >
+        <View style={{ flex: 1 }}>
+          <T weight="500">{item.name}</T>
+          <T variant="small" muted>
+            {MUSCLE_LABEL[item.primary_muscle] ?? item.primary_muscle} · {EQUIPMENT_LABEL[item.equipment] ?? item.equipment}
+            {isUnilateral(item) ? ' · one side at a time' : ''}
+            {item.is_custom ? ' · custom' : ''}
+          </T>
+        </View>
+        {order >= 0 ? (
+          <View style={[styles.badge, { backgroundColor: c.accent }]}>
+            <T variant="small" weight="700" color={c.accentText}>
+              {order + 1}
+            </T>
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -101,7 +171,7 @@ export default function ExercisePicker() {
         <View style={styles.top}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
-            <T variant="title">Add exercises</T>
+            <T variant="title">{replace ? 'Replace exercise' : 'Add exercises'}</T>
             <Button title="New" variant="ghost" onPress={() => setCreating(true)} accessibilityLabel="Create custom exercise" />
           </Row>
           <Field value={query} onChangeText={setQuery} placeholder="Search, e.g. db row" accessibilityLabel="Search exercises" autoCorrect={false} testID="exercise-search" />
@@ -126,37 +196,22 @@ export default function ExercisePicker() {
               <Button title="Create it as a custom exercise" variant="secondary" onPress={() => setCreating(true)} />
             </View>
           }
-          renderItem={({ item }) => {
-            const order = selected.indexOf(item.id);
-            return (
-              <Pressable
-                onPress={() => toggle(item.id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: order >= 0 }}
-                accessibilityLabel={item.name}
-                style={({ pressed }) => [
-                  styles.item,
-                  { borderBottomColor: c.border, backgroundColor: order >= 0 ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <T weight="500">{item.name}</T>
-                  <T variant="small" muted>
-                    {MUSCLE_LABEL[item.primary_muscle] ?? item.primary_muscle} · {EQUIPMENT_LABEL[item.equipment] ?? item.equipment}
-                    {isUnilateral(item) ? ' · one side at a time' : ''}
-                    {item.is_custom ? ' · custom' : ''}
-                  </T>
-                </View>
-                {order >= 0 ? (
-                  <View style={[styles.badge, { backgroundColor: c.accent }]}>
-                    <T variant="small" weight="700" color={c.accentText}>
-                      {order + 1}
-                    </T>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          }}
+          ListHeaderComponent={
+            suggestions.length ? (
+              <View testID="similar-exercises">
+                <T variant="small" muted weight="600" style={{ paddingTop: space.sm }}>
+                  Similar to {original?.name}
+                </T>
+                {suggestions.map((item) => (
+                  <View key={item.id}>{renderRow(item)}</View>
+                ))}
+                <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
+                  All exercises
+                </T>
+              </View>
+            ) : undefined
+          }
+          renderItem={({ item }) => renderRow(item)}
         />
 
         {selected.length > 0 ? (
@@ -180,6 +235,7 @@ export default function ExercisePicker() {
           const ex = await createCustomExercise(db, input);
           await load();
           setQuery('');
+          if (replace) return void pickReplacement(ex.id);
           setSelected((s) => [...s, ex.id]);
         }}
       />

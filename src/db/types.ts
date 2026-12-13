@@ -31,6 +31,13 @@ export const SET_TYPE_LABEL: Record<SetType, string> = {
   drop: 'Drop set',
   rest_pause: 'Rest-pause',
 };
+/** One-line definitions, shown under each choice in the set-type menu. */
+export const SET_TYPE_HELP: Record<SetType, string> = {
+  working: 'A normal set. Counts toward volume and progress.',
+  warmup: 'Lighter prep set (W). Not counted in volume or progress.',
+  drop: 'Straight after a set, take off about 20–25% and go again to failure (D).',
+  rest_pause: 'Short rest (15–30 s), same weight, go again (RP). Fewer reps is expected. Myo-reps mini-sets (M) are this with 3–5 reps.',
+};
 
 /**
  * What the typed weight means (see src/lib/load.ts for the maths):

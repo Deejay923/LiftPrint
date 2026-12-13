@@ -1,5 +1,7 @@
 import { nowIso } from '@/lib/dates';
 import type { BodyProfile, Experience } from '@/lib/tdee';
+import { DEFAULT_BAR, DEFAULT_PLATES } from '@/lib/plates';
+import { DEFAULT_COMPOUND_SCHEME, DEFAULT_ISOLATION_SCHEME } from '@/lib/schemes';
 import type { WeightUnit } from '@/lib/units';
 
 import type { Db } from './types';
@@ -13,8 +15,21 @@ export interface Settings {
   carbsGoal: number;
   fatGoal: number;
   defaultRestSeconds: number;
+  /** Before schemes (2b) these were the Profile rep range. Kept only as a fallback for old backups. */
   repMin: number;
   repMax: number;
+  /** Scheme for new compound / isolation exercises (an exercise's own "always use" wins). */
+  compoundSchemeId: string;
+  isolationSchemeId: string;
+  /** The coaching line above the next set. */
+  guidedMode: boolean;
+  /** Barbell weight and the plates available, per unit, for the plate calculator and warm-ups. */
+  barWeight: Record<WeightUnit, number>;
+  plates: Record<WeightUnit, number[]>;
+  /** Exercise ids whose "to failure needs a spotter" note was dismissed. */
+  dismissedCautions: string[];
+  /** The user has opened a set's type menu once, so the "tap a set number" tip is retired. */
+  setMenuTipSeen: boolean;
   /** 0 = Sunday, 1 = Monday */
   weekStart: number;
   /** The ongoing "workout in progress" notification with the live timer. */
@@ -48,6 +63,13 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRestSeconds: 90,
   repMin: 8,
   repMax: 12,
+  compoundSchemeId: DEFAULT_COMPOUND_SCHEME,
+  isolationSchemeId: DEFAULT_ISOLATION_SCHEME,
+  guidedMode: true,
+  barWeight: DEFAULT_BAR,
+  plates: DEFAULT_PLATES,
+  dismissedCautions: [],
+  setMenuTipSeen: false,
   weekStart: 1,
   workoutNotification: true,
   restAlert: 'sound',

@@ -2,6 +2,7 @@ import { SEED_EXERCISES, SEED_VERSION, seedExerciseId, seedFlags } from '@/data/
 import { nowIso } from '@/lib/dates';
 import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/tdee';
 
+import { ensureBuiltinSchemes } from './schemes';
 import type { Db } from './types';
 
 export const SCHEMA_VERSION = 3;
@@ -319,6 +320,7 @@ export async function migrateDb(db: Db): Promise<void> {
   // Future: if (version < 4) { ... version = 4; }
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  await ensureBuiltinSchemes(db);
   await seedExercises(db);
 }
 

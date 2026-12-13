@@ -1,14 +1,16 @@
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { EquipmentChip } from '@/components/EquipmentChip';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
+import { SchemePickerSheet } from '@/components/SchemePickerSheet';
 import { RestBar } from '@/components/RestBar';
-import { COL, SetRow } from '@/components/SetRow';
+import { COL, SetRow, STRIPE } from '@/components/SetRow';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
@@ -21,14 +23,16 @@ import {
   updateRoutineFromShape,
   workoutShape,
 } from '@/db/routines';
-import { SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
+import { listSchemes } from '@/db/schemes';
+import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
-import { isUnilateral } from '@/lib/exercise';
+import { isCompound, isUnilateral } from '@/lib/exercise';
 import { countsAsWork, setVolumeKg } from '@/lib/load';
 import { alignPrevious } from '@/lib/previous';
-import { bumpedWeight, progressionFor } from '@/lib/progression';
+import { bumpedWeight, failureFeedback, isFirstFailure, progressionFor } from '@/lib/progression';
+import { describeSets, FAILURE_CAUTION_SLUGS, failureWindow, guidedLine, type Scheme } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import {
   displayWeight,
@@ -40,6 +44,7 @@ import {
   parseDecimal,
   type WeightUnit,
 } from '@/lib/units';
+import { warmupRamp } from '@/lib/warmup';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { routineEvents } from '@/state/routineEvents';
 import { useSettings } from '@/state/SettingsContext';
@@ -54,17 +59,32 @@ export default function ActiveWorkout() {
   useKeepAwake();
   const db = useSQLiteContext();
   const { c } = useTheme();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const aw = useActiveWorkout();
   const [setMenuId, setSetMenuId] = useState<string | null>(null);
   const [exMenu, setExMenu] = useState<{ entry: WorkoutExerciseFull; index: number } | null>(null);
   const [workoutMenu, setWorkoutMenu] = useState(false);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [rangeFor, setRangeFor] = useState<WorkoutExerciseFull | null>(null);
+  const [schemeFor, setSchemeFor] = useState<WorkoutExerciseFull | null>(null);
+  const [sideFor, setSideFor] = useState<WorkoutExerciseFull | null>(null);
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
   const now = useNow(1000, aw.full != null);
 
+  // Names for the scheme labels; refreshed when the picker closes (a scheme may have been added).
+  useEffect(() => {
+    if (schemeFor == null) void listSchemes(db).then(setSchemes);
+  }, [db, schemeFor]);
+
   // Stable across renders, so typing in one set doesn't redraw every row.
-  const onLabelPress = useCallback((setId: string) => setSetMenuId(setId), []);
+  const tipSeen = settings.setMenuTipSeen;
+  const onLabelPress = useCallback(
+    (setId: string) => {
+      setSetMenuId(setId);
+      if (!tipSeen) void update({ setMenuTipSeen: true });
+    },
+    [tipSeen, update],
+  );
 
   if (!aw.full) {
     return (
@@ -192,6 +212,7 @@ export default function ActiveWorkout() {
     const { set, entry } = setMenu;
     const opts: SheetOption[] = SET_TYPES.map((t) => ({
       label: SET_TYPE_LABEL[t],
+      detail: SET_TYPE_HELP[t],
       selected: set.type === t,
       onPress: () => aw.patchSet(set.id, { type: t }),
     }));
@@ -217,6 +238,18 @@ export default function ActiveWorkout() {
     return opts;
   };
 
+  /** Warm-up ramp from the first working set's weight, in that exercise's unit. */
+  const addWarmups = (entry: WorkoutExerciseFull) => {
+    const unit = exerciseUnit(entry.sets, aw.previous[entry.exercise.id] ?? [], settings.unit);
+    const first = entry.sets.find((s) => s.type === 'working');
+    const working = first ? displayWeight(first, unit) : null;
+    if (!working) return Dialog.alert('Enter a working weight first', 'Warm-ups are worked out from the weight of your first working set.');
+    const bar = entry.exercise.equipment === 'barbell' ? settings.barWeight[unit] : null;
+    const steps = warmupRamp(working, unit, bar);
+    if (steps.length === 0) return Dialog.alert('No warm-up needed', 'That weight is light enough to start with.');
+    void aw.addWarmups(entry.we.id, steps, unit);
+  };
+
   const exMenuOptions = (): SheetOption[] => {
     if (!exMenu) return [];
     const { entry, index } = exMenu;
@@ -228,8 +261,15 @@ export default function ActiveWorkout() {
         onPress: () => setPrompt({ kind: 'setup', exerciseId: ex.id, name: ex.name, initial: ex.setup_note ?? '' }),
       },
     ];
+    opts.push({
+      label: 'Replace exercise',
+      onPress: () => router.push(`/exercise/picker?replace=${entry.we.id}&similar=${encodeURIComponent(ex.id)}`),
+    });
     if (ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps') {
+      opts.push({ label: 'Set scheme…', onPress: () => setSchemeFor(entry) });
       opts.push({ label: 'Rep range…', onPress: () => setRangeFor(entry) });
+      opts.push({ label: 'Add warm-up sets', onPress: () => addWarmups(entry) });
+      if (isUnilateral(ex)) opts.push({ label: 'Weaker side…', onPress: () => setSideFor(entry) });
       opts.push({
         label: isUnilateral(ex) ? 'Log both sides together' : 'Log left and right separately',
         onPress: () => void aw.setPerSide(ex.id, !isUnilateral(ex)),
@@ -286,7 +326,17 @@ export default function ActiveWorkout() {
               onToggle={aw.toggleSet}
               onLabelPress={onLabelPress}
               onAddSet={aw.addSet}
+              onRemoveSet={aw.deleteSet}
+              showSetTip={index === 0 && !settings.setMenuTipSeen}
               onMenu={() => setExMenu({ entry, index })}
+              schemeName={schemes.find((x) => x.id === entry.we.scheme_id)?.name ?? null}
+              onScheme={() => setSchemeFor(entry)}
+              onEquipment={(id) => void aw.replaceExercise(entry.we.id, id)}
+              onWarmups={() => addWarmups(entry)}
+              guided={settings.guidedMode}
+              plates={{ bar: settings.barWeight, plates: settings.plates }}
+              caution={FAILURE_CAUTION_SLUGS.has(entry.exercise.id.replace(/^seed:/, '')) && !settings.dismissedCautions.includes(entry.exercise.id)}
+              onDismissCaution={() => update({ dismissedCautions: [...settings.dismissedCautions, entry.exercise.id] })}
             />
           ))}
           <Button title="+ Add exercise" variant="secondary" large onPress={() => router.push('/exercise/picker')} testID="add-exercise" />
@@ -332,6 +382,33 @@ export default function ActiveWorkout() {
         onClose={() => setPrompt(null)}
       />
       <BodyweightPrompt unit={settings.unit} />
+      <SchemePickerSheet
+        visible={schemeFor != null}
+        title={`Scheme · ${schemeFor?.exercise.name ?? ''}`}
+        currentId={schemeFor?.we.scheme_id}
+        alwaysLabel={schemeFor ? `Always use for ${schemeFor.exercise.name}` : undefined}
+        onPick={(scheme, always) => {
+          if (!schemeFor) return;
+          void aw.changeScheme(schemeFor.we.id, scheme.id, always);
+        }}
+        onClose={() => setSchemeFor(null)}
+      />
+      <ActionSheet
+        visible={sideFor != null}
+        title="Weaker side"
+        options={(
+          [
+            ['No weaker side', null],
+            ['Left', 'L'],
+            ['Right', 'R'],
+          ] as const
+        ).map(([label, v]) => ({
+          label,
+          selected: (sideFor?.exercise.weaker_side ?? null) === v,
+          onPress: () => sideFor && void aw.updatePrefs(sideFor.exercise.id, { weaker_side: v }),
+        }))}
+        onClose={() => setSideFor(null)}
+      />
       <RepRangeSheet
         visible={rangeFor != null}
         title={`Rep range · ${rangeFor?.exercise.name ?? ''}`}
@@ -388,8 +465,18 @@ const ExerciseCard = memo(function ExerciseCard({
   onToggle,
   onLabelPress,
   onAddSet,
+  onRemoveSet,
+  showSetTip,
   onMenu,
   onUnitChange,
+  schemeName,
+  onScheme,
+  onEquipment,
+  onWarmups,
+  guided,
+  plates,
+  caution,
+  onDismissCaution,
 }: {
   entry: WorkoutExerciseFull;
   /** This exercise's unit; can differ from the app-wide one (e.g. a kg-only machine). */
@@ -400,14 +487,39 @@ const ExerciseCard = memo(function ExerciseCard({
   onToggle: (setId: string) => void;
   onLabelPress: (setId: string) => void;
   onAddSet: (weId: string) => Promise<void>;
+  onRemoveSet: (setId: string) => Promise<void>;
+  /** First exercise only, until the set menu has been used once. */
+  showSetTip: boolean;
   onMenu: () => void;
+  schemeName: string | null;
+  onScheme: () => void;
+  onEquipment: (exerciseId: string) => void;
+  onWarmups: () => void;
+  guided: boolean;
+  plates: { bar: Record<WeightUnit, number>; plates: Record<WeightUnit, number[]> };
+  /** Show the "to failure on this lift needs safeties" note. */
+  caution: boolean;
+  onDismissCaution: () => void;
 }) {
   const { c } = useTheme();
   const ex = entry.exercise;
-  const labels = setLabels(entry.sets.map((s) => s.type));
+  const labels = setLabels(entry.sets.map((s) => ({ type: s.type, to_failure: s.target_to_failure, rep_max: s.target_rep_max })));
   const prevAligned = alignPrevious(entry.sets, previous);
   const perSide = isUnilateral(ex);
-  const hint = progressionFor(ex, previous, firstRange(entry), unit);
+  const window = failureWindow(ex);
+  const hint = progressionFor(ex, previous, firstRange(entry), unit, window);
+  const guide = guided ? guidedLine(entry.sets, window) : null;
+  const anyFailure = entry.sets.some((s) => s.target_to_failure && !s.completed);
+  const nothingDone = !entry.sets.some((s) => s.completed);
+  const offerWarmups =
+    isCompound(ex) && ex.log_type === 'weight_reps' && nothingDone && !entry.sets.some((s) => s.type === 'warmup');
+  const lastOpen = [...entry.sets].reverse().find((s) => !s.completed);
+  const barbell = ex.equipment === 'barbell' || ex.equipment === 'smith';
+  const usesPlates = barbell && ex.log_type === 'weight_reps';
+  const bar = plates.bar[unit];
+  const plateList = plates.plates[unit];
+  // Stable, so SetRow's memo still skips rows that didn't change.
+  const plateSetup = useMemo(() => (usesPlates ? { bar, plates: plateList } : undefined), [usesPlates, bar, plateList]);
   const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
   const otherUnit: WeightUnit = unit === 'kg' ? 'lb' : 'kg';
   const columns =
@@ -431,6 +543,22 @@ const ExerciseCard = memo(function ExerciseCard({
             {MUSCLE_LABEL[ex.primary_muscle] ?? ex.primary_muscle} · {EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment}
             {perSide ? ' · each side' : ''}
           </T>
+          <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+            <EquipmentChip exerciseId={ex.id} onChange={onEquipment} />
+            {hasWeight ? (
+              <Pressable onPress={onScheme} accessibilityRole="button" accessibilityLabel="Change scheme" testID="scheme-label" hitSlop={6}>
+                <T variant="small" muted>
+                  {schemeName ??
+                    describeSets(
+                      entry.sets
+                        .filter((s) => s.type !== 'warmup')
+                        .map((s) => ({ type: s.type, rep_min: s.target_rep_min, rep_max: s.target_rep_max, to_failure: Boolean(s.target_to_failure), rest_after_s: s.rest_after_s })),
+                    )}{' '}
+                  ▾
+                </T>
+              </Pressable>
+            ) : null}
+          </Row>
         </View>
         <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`${ex.name} options`} style={styles.iconBtn}>
           <T variant="title">⋯</T>
@@ -447,6 +575,24 @@ const ExerciseCard = memo(function ExerciseCard({
       {entry.we.notes ? (
         <T variant="small" muted>
           📝 {entry.we.notes}
+        </T>
+      ) : null}
+      {caution && anyFailure ? (
+        <View style={[styles.hint, { backgroundColor: c.surfaceAlt }]} testID="failure-caution">
+          <T variant="small" style={{ flex: 1 }}>
+            ⚠ Going to failure on {ex.name}: use safety pins or a spotter.
+          </T>
+          <Button title="Got it" variant="ghost" onPress={onDismissCaution} />
+        </View>
+      ) : null}
+      {perSide && ex.weaker_side && nothingDone ? (
+        <T variant="small" muted>
+          Start with your {ex.weaker_side === 'L' ? 'left' : 'right'} (weaker) side, and match its reps on the other.
+        </T>
+      ) : null}
+      {guide ? (
+        <T variant="small" weight="600" color={c.accent} testID="guided-line">
+          {guide}
         </T>
       ) : null}
 
@@ -481,20 +627,47 @@ const ExerciseCard = memo(function ExerciseCard({
         <View style={{ width: COL.check }} />
       </View>
 
-      {entry.sets.map((s, i) => (
-        <SetRow
-          key={s.id}
-          label={labels[i]}
-          set={s}
-          exercise={ex}
-          unit={unit}
-          previous={prevAligned[i]}
-          onPatch={onPatch}
-          onToggle={onToggle}
-          onLabelPress={onLabelPress}
+      {showSetTip ? (
+        <T variant="caption" muted testID="set-menu-tip">
+          Tip: tap a set number (1 ▾) to change its type or delete it. W = warm-up, D = drop set, RP = rest-pause,
+          M = myo-reps mini-set.
+        </T>
+      ) : null}
+      {entry.sets.map((s, i) => {
+        const fb = guided ? failureFeedback(s, window, isFirstFailure(entry.sets, i)) : null;
+        return (
+          <View key={s.id}>
+            <SetRow
+              label={labels[i]}
+              set={s}
+              exercise={ex}
+              unit={unit}
+              previous={prevAligned[i]}
+              plates={plateSetup}
+              onPatch={onPatch}
+              onToggle={onToggle}
+              onLabelPress={onLabelPress}
+            />
+            {fb ? (
+              <T variant="caption" color={fb.kind === 'in' ? c.success : c.warning} style={{ paddingLeft: COL.label + space.xs }} testID="failure-feedback">
+                {fb.message}
+              </T>
+            ) : null}
+          </View>
+        );
+      })}
+      <Row style={{ justifyContent: 'center' }}>
+        <Button title="+ Add set" variant="ghost" onPress={() => void onAddSet(entry.we.id)} testID="add-set" />
+        <Button
+          title="− Remove set"
+          variant="ghost"
+          disabled={!lastOpen}
+          onPress={() => lastOpen && void onRemoveSet(lastOpen.id)}
+          accessibilityLabel="Remove the last set not yet ticked"
+          testID="remove-set"
         />
-      ))}
-      <Button title="+ Add set" variant="ghost" onPress={() => void onAddSet(entry.we.id)} testID="add-set" />
+      </Row>
+      {offerWarmups ? <Button title="+ Warm-up sets" variant="ghost" onPress={onWarmups} testID="add-warmups" /> : null}
     </Card>
   );
 });
@@ -583,6 +756,6 @@ const styles = StyleSheet.create({
   },
   iconBtn: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xxl * 3 },
-  colHeader: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs },
+  colHeader: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, paddingLeft: STRIPE },
   note: { borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xs },
 });

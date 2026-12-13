@@ -137,4 +137,26 @@ describe('SetRow', () => {
     await fireEvent.press(screen.getByLabelText('+5'));
     expect(onPatch).toHaveBeenCalledWith('s1', expect.objectContaining({ weight_input: 105 }));
   });
+
+  it('opens the set menu from the label chip', async () => {
+    const { onLabelPress } = await renderRow();
+    const chip = screen.getByLabelText('Set 1 options');
+    expect(chip.props.accessibilityHint).toBe('Change the set type or delete the set');
+    await fireEvent.press(chip);
+    expect(onLabelPress).toHaveBeenCalledWith('s1');
+  });
+
+  it('shows plates per side while a barbell weight is focused', async () => {
+    const w = set({ weight_kg: toKg(225, 'lb'), weight_input: 225, input_unit: 'lb' });
+    await renderRow({ set: w, plates: { bar: 45, plates: [45, 35, 25, 10, 5, 2.5] } });
+    expect(screen.queryByTestId('plate-calc')).toBeNull();
+    await fireEvent(screen.getByLabelText('Weight (lb)'), 'focus');
+    expect(screen.getByTestId('plate-calc')).toHaveTextContent('2×45 per side');
+  });
+
+  it('has no plate readout without a bar setup', async () => {
+    await renderRow({ set: set({ weight_kg: toKg(225, 'lb'), weight_input: 225, input_unit: 'lb' }) });
+    await fireEvent(screen.getByLabelText('Weight (lb)'), 'focus');
+    expect(screen.queryByTestId('plate-calc')).toBeNull();
+  });
 });

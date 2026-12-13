@@ -1,21 +1,27 @@
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
 import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { GoalsEditor } from '@/components/GoalsEditor';
-import { RepRangePicker } from '@/components/RepRangePicker';
-import { Button, Card, Field, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
+import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerSheet';
+import { ActionSheet } from '@/components/Sheet';
+import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
 import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
+import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, type HealthRecordType } from '@/health/healthConnect';
 import { useHealth } from '@/health/useHealth';
+import { parsePlateList } from '@/lib/plates';
+import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
+import { formatNumber, parseDecimal } from '@/lib/units';
 import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { useSettings } from '@/state/SettingsContext';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export default function Profile() {
   const db = useSQLiteContext();
@@ -128,6 +134,16 @@ export default function Profile() {
       <SectionTitle>Workout defaults</SectionTitle>
       <Card>
         <WorkoutDefaults />
+      </Card>
+
+      <SectionTitle right={<Button title="Which should I use?" variant="ghost" onPress={() => router.push('/scheme/guide')} />}>
+        Set schemes
+      </SectionTitle>
+      <SetSchemes />
+
+      <SectionTitle>Barbell</SectionTitle>
+      <Card>
+        <BarbellSettings />
       </Card>
 
       <SectionTitle>Notifications</SectionTitle>
@@ -253,8 +269,35 @@ function openChannelSettings(channelId: string) {
 const ANDROID_PACKAGE = 'com.dj923.fitnessapp';
 
 function WorkoutDefaults() {
+  const db = useSQLiteContext();
   const { settings, update } = useSettings();
   const [rest, setRest] = useState(String(settings.defaultRestSeconds));
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [picking, setPicking] = useState<'compound' | 'isolation' | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      void listSchemes(db).then(setSchemes);
+    }, [db]),
+  );
+  const nameOf = (id: string) => schemes.find((s) => s.id === id)?.name ?? 'Straight sets';
+  const defaultRow = (kind: 'compound' | 'isolation', label: string, help: string) => {
+    const id = kind === 'compound' ? settings.compoundSchemeId : settings.isolationSchemeId;
+    return (
+      <Pressable onPress={() => setPicking(kind)} accessibilityRole="button" accessibilityLabel={`${label}: ${nameOf(id)}`} testID={`default-${kind}`}>
+        <T variant="small" muted weight="600">
+          {label}
+        </T>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T weight="600">{nameOf(id)}</T>
+          <T color={c.accent}>Change ▾</T>
+        </Row>
+        <T variant="caption" muted>
+          {help}
+        </T>
+      </Pressable>
+    );
+  };
+  const { c } = useTheme();
 
   const saveRest = () => {
     const r = Number(rest);
@@ -265,13 +308,25 @@ function WorkoutDefaults() {
   return (
     <View style={{ gap: space.md }}>
       <Field label="Rest timer (seconds)" keyboardType="number-pad" value={rest} onChangeText={setRest} onEndEditing={saveRest} />
-      <T variant="small" muted weight="600">
-        Rep range for new exercises
-      </T>
-      <T variant="caption" muted>
-        Shown as the target in each reps field during a workout.
-      </T>
-      <RepRangePicker min={settings.repMin} max={settings.repMax} onChange={(repMin, repMax) => update({ repMin, repMax })} />
+      {defaultRow('compound', 'Compound default', 'Big multi-joint lifts: squats, presses, rows.')}
+      {defaultRow('isolation', 'Isolation default', 'Everything else. An exercise set to “always use” keeps its own.')}
+      <View style={{ gap: space.xs }}>
+        <T weight="600">Guided mode</T>
+        <T variant="caption" muted>
+          A coaching line above your next set (“Set 2 of 3: aim for 8–12 reps, stop with 1–2 left”), and feedback after sets
+          taken to failure.
+        </T>
+        <View testID="guided-mode">
+          <Segmented options={[...ON_OFF]} value={settings.guidedMode ? 'on' : 'off'} onChange={(v) => update({ guidedMode: v === 'on' })} />
+        </View>
+      </View>
+      <SchemePickerSheet
+        visible={picking != null}
+        title={picking === 'compound' ? 'Compound default' : 'Isolation default'}
+        currentId={picking === 'compound' ? settings.compoundSchemeId : settings.isolationSchemeId}
+        onPick={(s) => update(picking === 'compound' ? { compoundSchemeId: s.id } : { isolationSchemeId: s.id })}
+        onClose={() => setPicking(null)}
+      />
       <T variant="small" muted weight="600">
         How long have you been lifting?
       </T>
@@ -338,3 +393,102 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
   );
 }
 
+
+/** Built-ins (read-only, can be duplicated) and the user's own schemes (edit, duplicate, delete). */
+function SetSchemes() {
+  const db = useSQLiteContext();
+  const { settings, update } = useSettings();
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [menu, setMenu] = useState<Scheme | null>(null);
+  const load = useCallback(() => void listSchemes(db).then(setSchemes), [db]);
+  useFocusEffect(load);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      load();
+    } catch (e) {
+      Dialog.alert('Something went wrong', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const confirmDelete = (s: Scheme) =>
+    Dialog.alert(`Delete “${s.name}”?`, 'Workouts and routines already planned with it keep their sets.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          run(async () => {
+            await deleteScheme(db, s.id);
+            // A deleted default falls back to the built-in default.
+            if (settings.compoundSchemeId === s.id) await update({ compoundSchemeId: 'builtin:heavy' });
+            if (settings.isolationSchemeId === s.id) await update({ isolationSchemeId: 'builtin:straight' });
+          }),
+      },
+    ]);
+
+  return (
+    <Card style={{ gap: 0 }}>
+      {schemes.map((s) => (
+        <ListItem
+          key={s.id}
+          title={s.builtin ? s.name : `${s.name} · yours`}
+          subtitle={`${describeSets(s.sets)} · ~${timeCostMinutes(s.sets)} min`}
+          onPress={() => setMenu(s)}
+        />
+      ))}
+      <Button title="+ New scheme" variant="ghost" onPress={() => router.push('/scheme/new')} testID="new-scheme" />
+      <ActionSheet
+        visible={menu != null}
+        title={menu?.name}
+        options={
+          menu
+            ? [
+                { label: 'About this scheme', onPress: () => showSchemeInfo(menu) },
+                ...(menu.builtin ? [] : [{ label: 'Edit', onPress: () => router.push(`/scheme/${menu.id}`) }]),
+                { label: 'Duplicate', onPress: () => run(() => duplicateScheme(db, menu.id)) },
+                ...(menu.builtin ? [] : [{ label: 'Delete', destructive: true, onPress: () => confirmDelete(menu) }]),
+              ]
+            : []
+        }
+        onClose={() => setMenu(null)}
+      />
+    </Card>
+  );
+}
+
+/** Bar weight and available plates for the current unit (plate calculator and warm-ups). */
+function BarbellSettings() {
+  const { settings, update } = useSettings();
+  const unit = settings.unit;
+  const [bar, setBar] = useState(formatNumber(settings.barWeight[unit]));
+  const [plates, setPlates] = useState(settings.plates[unit].map((p) => formatNumber(p)).join(', '));
+  const [shownUnit, setShownUnit] = useState(unit);
+  if (shownUnit !== unit) {
+    setShownUnit(unit);
+    setBar(formatNumber(settings.barWeight[unit]));
+    setPlates(settings.plates[unit].map((p) => formatNumber(p)).join(', '));
+  }
+
+  const saveBar = () => {
+    const v = parseDecimal(bar);
+    if (v == null || v < 0 || v > 100) return Dialog.alert(`Bar weight must be 0–100 ${unit}.`);
+    update({ barWeight: { ...settings.barWeight, [unit]: v } });
+  };
+  const savePlates = () => {
+    const list = parsePlateList(plates);
+    if (!list) return Dialog.alert('List your plates as numbers, e.g. 45, 35, 25, 10, 5, 2.5');
+    update({ plates: { ...settings.plates, [unit]: list } });
+  };
+
+  return (
+    <View style={{ gap: space.md }}>
+      <Field label={`Bar weight (${unit})`} keyboardType="decimal-pad" value={bar} onChangeText={setBar} onEndEditing={saveBar} testID="bar-weight" />
+      <Field label={`Plates you have (${unit}, one side)`} value={plates} onChangeText={setPlates} onEndEditing={savePlates} testID="plates" />
+      <T variant="caption" muted>
+        Used to show the plates per side when you type a barbell or Smith machine weight, and for warm-up sets.
+      </T>
+    </View>
+  );
+}

@@ -18,8 +18,9 @@ import {
 } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
+import { getExercise, updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
 import { startFromRoutine } from '@/db/routines';
+import { getScheme, listSchemes } from '@/db/schemes';
 import type { SetType } from '@/db/types';
 import * as repo from '@/db/workouts';
 import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
@@ -33,12 +34,14 @@ import {
   setUpWorkoutNotifications,
   showOngoing,
 } from '@/lib/workoutNotifications';
+import { expandScheme, resolveScheme } from '@/lib/schemes';
 import { reexpressWeights, type WeightUnit } from '@/lib/units';
+import type { WarmupStep } from '@/lib/warmup';
 import { useSettings } from '@/state/SettingsContext';
 
 const WRITE_DELAY_MS = 300;
 
-/** Until set schemes arrive (stage 2b), every new exercise gets the Profile defaults. */
+/** Plain working sets from a rep range: the fallback when there's no scheme. */
 export function defaultPlan(s: { repMin: number; repMax: number; defaultRestSeconds: number }, count = 3): PlannedSet[] {
   return Array.from({ length: count }, () => ({
     type: 'working' as SetType,
@@ -77,6 +80,12 @@ interface ActiveWorkoutValue {
   /** New rep range for an exercise's working sets that aren't ticked yet. */
   setRepRange: (weId: string, min: number, max: number) => Promise<void>;
   addExercises: (exerciseIds: string[]) => Promise<void>;
+  /** Swaps an exercise for another, keeping its unticked sets (see repo.replaceExercise). */
+  replaceExercise: (weId: string, exerciseId: string) => Promise<void>;
+  /** Replaces the sets not yet done with a scheme's; `always` also makes it the exercise's default. */
+  changeScheme: (weId: string, schemeId: string, always: boolean) => Promise<void>;
+  /** Puts warm-up sets in front of an exercise, weights in `unit`. */
+  addWarmups: (weId: string, steps: WarmupStep[], unit: WeightUnit) => Promise<void>;
   patchSet: (setId: string, patch: SetPatch) => void;
   /** Logs one exercise in kg or lb (e.g. a kg-only machine), converting weights already filled in. */
   setExerciseUnit: (weId: string, unit: WeightUnit) => void;
@@ -262,10 +271,39 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     async (ids: string[]) => {
       if (!workoutId) throw new NoActiveWorkoutError('This workout has ended, so nothing was added.');
       await flush();
-      for (const id of ids) await repo.addExercise(db, workoutId, id, defaultPlan(settings), settings.unit);
+      const schemes = await listSchemes(db);
+      for (const id of ids) {
+        const ex = await getExercise(db, id);
+        const scheme = ex ? resolveScheme(ex, settings, schemes) : null;
+        const plan = scheme ? expandScheme(scheme.sets) : defaultPlan(settings);
+        await repo.addExercise(db, workoutId, id, plan, settings.unit, scheme?.id ?? null);
+      }
       await reload();
     },
     [db, flush, reload, settings, workoutId],
+  );
+
+  const replaceExercise = useCallback(
+    async (weId: string, exerciseId: string) => {
+      if (!workoutId) throw new NoActiveWorkoutError('This workout has ended, so nothing was changed.');
+      await flush();
+      await repo.replaceExercise(db, weId, exerciseId, settings.unit);
+      await reload();
+    },
+    [db, flush, reload, settings.unit, workoutId],
+  );
+
+  const changeScheme = useCallback(
+    async (weId: string, schemeId: string, always: boolean) => {
+      await flush();
+      const scheme = await getScheme(db, schemeId);
+      if (!scheme) return;
+      await repo.applyScheme(db, weId, expandScheme(scheme.sets), scheme.id, settings.unit);
+      const entry = fullRef.current?.exercises.find((e) => e.we.id === weId);
+      if (always && entry) await updateExercisePrefs(db, entry.exercise.id, { default_scheme_id: scheme.id });
+      await reload();
+    },
+    [db, flush, reload, settings.unit],
   );
 
   const patchSet = useCallback(
@@ -390,6 +428,9 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       startRoutine,
       setRepRange: (weId, min, max) => structural(() => repo.setRepRange(db, weId, min, max)),
       addExercises,
+      replaceExercise,
+      changeScheme,
+      addWarmups: (weId, steps, unit) => structural(() => repo.addWarmups(db, weId, steps, unit)),
       patchSet,
       setExerciseUnit: (weId, unit) => {
         const entry = fullRef.current?.exercises.find((e) => e.we.id === weId);
@@ -450,6 +491,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       start,
       startRoutine,
       addExercises,
+      replaceExercise,
+      changeScheme,
       patchSet,
       toggleSet,
       submitBodyweight,
