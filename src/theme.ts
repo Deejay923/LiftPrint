@@ -1,5 +1,12 @@
 import { useColorScheme } from 'react-native';
 
+import type { Appearance } from '@/db/settings';
+
+/** The override for RN's Appearance.setColorScheme: 'auto' follows the phone. */
+export function colorSchemeOverride(appearance: Appearance): 'light' | 'dark' | 'auto' {
+  return appearance === 'system' ? 'auto' : appearance;
+}
+
 export interface Palette {
   bg: string;
   surface: string;
@@ -79,6 +86,10 @@ export interface Theme {
   c: Palette;
 }
 
+/**
+ * Follows useColorScheme(), which reflects the Profile → Appearance override (SettingsProvider
+ * applies it natively with Appearance.setColorScheme, so the status bar and keyboard match too).
+ */
 export function useTheme(): Theme {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';

@@ -16,9 +16,21 @@ import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import type { RestAlert } from '@/db/settings';
 import { formatClockTime } from '@/lib/dates';
 
-const REST_CHANNEL = 'rest-timer';
+/**
+ * Android won't let an app change a channel's sound or vibration once it exists (only the user
+ * can, in system settings), so each rest-alert choice has its own channel.
+ */
+export const REST_CHANNELS = { sound: 'rest-sound', vibrate: 'rest-vibrate' } as const;
+/** The single channel used before the sound/vibrate choice; deleted on upgrade. */
+const OLD_REST_CHANNEL = 'rest-timer';
+
+/** The channel a rest alert goes to, or null when the alert is off. */
+export function restChannelFor(alert: RestAlert): string | null {
+  return alert === 'off' ? null : REST_CHANNELS[alert];
+}
 const WORKOUT_CHANNEL = 'workout';
 export const REST_ID = 'rest-timer';
 const WORKOUT_URL = 'fitnessapp://workout/active';
@@ -51,10 +63,20 @@ export async function setUpWorkoutNotifications(): Promise<void> {
     }),
   });
   /* eslint-disable import/namespace -- AndroidImportance is a declared enum behind `export *`, which the import plugin can't follow. */
-  await Notifications.setNotificationChannelAsync(REST_CHANNEL, {
-    name: 'Rest timer',
-    description: 'Tells you when your rest between sets is over.',
+  await Notifications.deleteNotificationChannelAsync(OLD_REST_CHANNEL).catch(() => {});
+  await Notifications.setNotificationChannelAsync(REST_CHANNELS.sound, {
+    name: 'Rest timer: sound',
+    description: 'Rings and vibrates when your rest between sets is over.',
     importance: Notifications.AndroidImportance.HIGH,
+    enableVibrate: true,
+    vibrationPattern: [0, 300, 150, 300],
+  });
+  await Notifications.setNotificationChannelAsync(REST_CHANNELS.vibrate, {
+    name: 'Rest timer: vibrate only',
+    description: 'Vibrates, without sound, when your rest between sets is over.',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    enableVibrate: true,
     vibrationPattern: [0, 300, 150, 300],
   });
   await Notifications.setNotificationChannelAsync(WORKOUT_CHANNEL, {
@@ -116,8 +138,8 @@ export function hideOngoing(): void {
   Native.hide();
 }
 
-/** Replaces any pending rest notification. */
-export async function scheduleRestEnd(restUntil: string, exerciseName?: string): Promise<void> {
+/** Replaces any pending rest notification. `channelId` picks sound or vibrate-only. */
+export async function scheduleRestEnd(restUntil: string, channelId: string, exerciseName?: string): Promise<void> {
   await cancelRestEnd();
   const seconds = Math.round((new Date(restUntil).getTime() - Date.now()) / 1000);
   if (seconds < 1) return;
@@ -131,7 +153,7 @@ export async function scheduleRestEnd(restUntil: string, exerciseName?: string):
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds,
-      channelId: REST_CHANNEL,
+      channelId,
     },
   });
 }

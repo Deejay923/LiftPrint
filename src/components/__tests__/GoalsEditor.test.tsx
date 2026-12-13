@@ -152,8 +152,57 @@ describe('GoalsEditor', () => {
     await fireEvent.press(button('Female'));
     await fireEvent.press(button('Lose fat'));
     await fireEvent.press(button('Calculate from my details'));
-    const expected = suggestGoals({ sex: 'female', age: 25, heightCm: 175, weightKg: 70, activity: 'moderate', goal: 'lose' });
+    // kg users get kg rows: the default "Steady" is 0.5 kg/wk.
+    const expected = suggestGoals({ sex: 'female', age: 25, heightCm: 175, weightKg: 70, activity: 'moderate', goal: 'lose' }, -0.5);
     expect(field('Calories (kcal)').props.value).toBe(String(expected.kcal));
+  });
+
+  describe('pace', () => {
+    // 5'11" and 176 lb, so the profile round-trips exactly through the ft/in and lb fields.
+    const lose = { sex: 'male' as const, age: 30, heightCm: 71 * 2.54, weightKg: toKg(176, 'lb'), activity: 'moderate' as const, goal: 'lose' as const };
+
+    it('shows maintenance and a pace table with Steady picked by default', async () => {
+      await setup({ profile: lose });
+      expect(screen.getByTestId('maintenance')).toHaveTextContent('Maintenance: 2,760 kcal/day');
+      expect(screen.getByTestId('pace-steady')).toBeSelected();
+      expect(screen.getByTestId('pace-fast')).toHaveTextContent(/Fast: 1.5 lb\/wk.*2,010 kcal \(73%\)/);
+    });
+
+    it('picking a row updates the goals and is saved', async () => {
+      const { onSubmit } = await setup({ profile: lose });
+      await fireEvent.press(screen.getByTestId('pace-fast'));
+      expect(field('Calories (kcal)').props.value).toBe(String(suggestGoals(lose, -1.5 * 0.45359237).kcal));
+      await fireEvent.press(button('Save'));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ goalPaceKgPerWeek: -1.5 * 0.45359237 }));
+    });
+
+    it('shows a capped row with its real pace', async () => {
+      await setup({ profile: { ...lose, activity: 'sedentary' } });
+      expect(screen.getByTestId('pace-aggressive')).toHaveTextContent(/Capped at 1,780 kcal/);
+    });
+
+    it('has no table for recomp or maintain', async () => {
+      await setup({ profile: { ...lose, goal: 'recomp' } });
+      expect(screen.queryByTestId('pace-steady')).toBeNull();
+      expect(screen.getByText(/fixed small deficit/)).toBeOnTheScreen();
+      await fireEvent.press(button('Maintain weight'));
+      expect(screen.queryByText(/fixed small deficit/)).toBeNull();
+      expect(screen.getByTestId('maintenance')).toBeOnTheScreen();
+    });
+
+    it('estimates when a goal weight is reached', async () => {
+      await setup({ profile: lose });
+      await fireEvent.changeText(screen.getByTestId('goals-goal-weight'), '170');
+      expect(screen.getByTestId('goal-eta')).toHaveTextContent(/At 1 lb\/wk you'd reach 170 lb around/);
+    });
+
+    it('saves experience and tailors the recomp note', async () => {
+      const { onSubmit } = await setup({ profile: { ...lose, goal: 'recomp' } });
+      await fireEvent.press(button('New'));
+      expect(screen.getByText(/great fit/)).toBeOnTheScreen();
+      await fireEvent.press(button('Save'));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ experience: 'new', goalPaceKgPerWeek: null }));
+    });
   });
 
   it('rejects an unrealistic height', async () => {
@@ -188,13 +237,9 @@ describe('GoalsEditor', () => {
     await fireEvent.changeText(field('Carbs (g)'), '250');
     await fireEvent.changeText(field('Fat (g)'), '70');
     await fireEvent.press(button('Save'));
-    expect(onSubmit).toHaveBeenCalledWith({
-      profile: null,
-      kcalGoal: 2451,
-      proteinGoal: 180,
-      carbsGoal: 250,
-      fatGoal: 70,
-    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ profile: null, kcalGoal: 2451, proteinGoal: 180, carbsGoal: 250, fatGoal: 70 }),
+    );
   });
 
   it('saves the profile when one was entered', async () => {

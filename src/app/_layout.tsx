@@ -45,6 +45,8 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
               <Stack.Screen name="workout/active" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
               <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="routine/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
             </Stack>
             <DialogHost />
             <NotificationTaps />

@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -19,6 +19,7 @@ import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { matchesSearch } from '@/lib/search';
 import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { pickerResult } from '@/state/pickerResult';
 import { radius, space, touch, useTheme } from '@/theme';
 
 const GROUPS: MuscleGroup[] = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio'];
@@ -43,6 +44,8 @@ export default function ExercisePicker() {
   const db = useSQLiteContext();
   const { c } = useTheme();
   const aw = useActiveWorkout();
+  /** "routine": hand the selection to the routine builder instead of the workout. */
+  const { for: target } = useLocalSearchParams<{ for?: string }>();
   const [all, setAll] = useState<ExerciseRow[]>([]);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
@@ -69,6 +72,11 @@ export default function ExercisePicker() {
   const [adding, setAdding] = useState(false);
   const add = async () => {
     if (adding) return;
+    if (target === 'routine') {
+      pickerResult.set(selected);
+      router.back();
+      return;
+    }
     setAdding(true);
     try {
       await aw.addExercises(selected);

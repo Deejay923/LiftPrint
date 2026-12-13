@@ -1,9 +1,10 @@
 import { SEED_EXERCISES, SEED_VERSION, seedExerciseId, seedFlags } from '@/data/exercises';
 import { nowIso } from '@/lib/dates';
+import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/tdee';
 
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -273,6 +274,12 @@ CREATE INDEX IF NOT EXISTS idx_re_routine ON routine_exercises(routine_id);
 CREATE INDEX IF NOT EXISTS idx_rs_re ON routine_sets(routine_exercise_id);
 `;
 
+/** Routine folders (null = "My routines"; starter programs use the program name). */
+const V3 = `
+ALTER TABLE routines ADD COLUMN folder TEXT;
+CREATE INDEX IF NOT EXISTS idx_workouts_routine ON workouts(routine_id);
+`;
+
 /** Runs on every launch (SQLiteProvider onInit). Idempotent. */
 export async function migrateDb(db: Db): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -297,10 +304,66 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 2;
   }
-  // Future: if (version < 3) { ... version = 3; }
+  if (version < 3) {
+    await db.withTransactionAsync(async () => {
+      // ALTER TABLE isn't idempotent: skip it if a launch that crashed before user_version was
+      // written already added the column, or every later launch would fail on it.
+      const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(routines)`);
+      if (!cols.some((c) => c.name === 'folder')) await db.execAsync(V3);
+      else await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_workouts_routine ON workouts(routine_id);`);
+      await migrateGoalPace(db);
+      await db.execAsync(`PRAGMA user_version = 3`);
+    });
+    version = 3;
+  }
+  // Future: if (version < 4) { ... version = 4; }
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await seedExercises(db);
+}
+
+/**
+ * V3 settings step: goals gained an explicit pace. Users on "lose" keep their numbers (the old
+ * −500 kcal is about 1 lb/wk). Users on "gain" move from +300 kcal to a lean 0.25 lb/wk, but
+ * only if their calorie goal is still the one the app suggested; hand-typed goals are left
+ * alone. When numbers change, a one-time note on Today says so.
+ */
+export async function migrateGoalPace(db: Db): Promise<void> {
+  const get = async (key: string) => {
+    const r = await db.getFirstAsync<{ value: string }>(`SELECT value FROM settings WHERE key = ?`, key);
+    try {
+      return r ? JSON.parse(r.value) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const put = (key: string, value: unknown) =>
+    db.runAsync(
+      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      key,
+      JSON.stringify(value),
+      nowIso(),
+    );
+  const profile = (await get('profile')) as BodyProfile | null | undefined;
+  if (!profile || (await get('goalPaceKgPerWeek')) != null) return;
+  if (profile.goal === 'lose') {
+    await put('goalPaceKgPerWeek', -0.45);
+    return;
+  }
+  if (profile.goal !== 'gain') return;
+  const unit = (await get('unit')) === 'kg' ? 'kg' : 'lb';
+  const pace = defaultPaceKg('gain', unit)!;
+  await put('goalPaceKgPerWeek', pace);
+  const oldKcal = Math.round(Math.max(tdee(profile) + 300, bmr(profile)) / 5) * 5;
+  const kcal = Number(await get('kcalGoal'));
+  if (Math.abs(kcal - oldKcal) > 5) return;
+  const g = suggestGoals(profile, pace);
+  await put('kcalGoal', g.kcal);
+  await put('proteinGoal', g.protein);
+  await put('carbsGoal', g.carbs);
+  await put('fatGoal', g.fat);
+  await put('gainPaceNotice', true);
 }
 
 /**

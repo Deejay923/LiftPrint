@@ -19,6 +19,7 @@ import {
 import { AppState, Platform } from 'react-native';
 
 import { updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
+import { startFromRoutine } from '@/db/routines';
 import type { SetType } from '@/db/types';
 import * as repo from '@/db/workouts';
 import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
@@ -27,6 +28,7 @@ import {
   cancelRestEnd,
   ensureNotificationPermission,
   hideOngoing,
+  restChannelFor,
   scheduleRestEnd,
   setUpWorkoutNotifications,
   showOngoing,
@@ -70,6 +72,10 @@ interface ActiveWorkoutValue {
   /** A set waiting for the user's body weight before it can be ticked. */
   bodyweightNeeded: boolean;
   start: () => Promise<void>;
+  /** Starts a workout from a routine (ActiveWorkoutExistsError if one is in progress). */
+  startRoutine: (routineId: string) => Promise<void>;
+  /** New rep range for an exercise's working sets that aren't ticked yet. */
+  setRepRange: (weId: string, min: number, max: number) => Promise<void>;
   addExercises: (exerciseIds: string[]) => Promise<void>;
   patchSet: (setId: string, patch: SetPatch) => void;
   /** Logs one exercise in kg or lb (e.g. a kg-only machine), converting weights already filled in. */
@@ -189,16 +195,27 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   const workoutId = full?.workout.id;
 
-  const start = useCallback(async () => {
-    await repo.startWorkout(db);
-    await reload();
-    // Ask on start: the "workout in progress" notification needs it from the first moment.
-    if (Platform.OS === 'android' && (settings.workoutNotification || settings.restNotification)) {
-      const ok = await ensureNotificationPermission().catch(() => false);
-      setNotificationsOff(!ok);
-      setPermissionAsked((n) => n + 1);
-    }
-  }, [db, reload, settings.workoutNotification, settings.restNotification]);
+  const restChannel = restChannelFor(settings.restAlert);
+  const restNotificationOn = restChannel != null;
+
+  const begin = useCallback(
+    async (create: () => Promise<unknown>) => {
+      await create();
+      await reload();
+      // Ask on start: the "workout in progress" notification needs it from the first moment.
+      if (Platform.OS === 'android' && (settings.workoutNotification || restNotificationOn)) {
+        const ok = await ensureNotificationPermission().catch(() => false);
+        setNotificationsOff(!ok);
+        setPermissionAsked((n) => n + 1);
+      }
+    },
+    [reload, settings.workoutNotification, restNotificationOn],
+  );
+  const start = useCallback(() => begin(() => repo.startWorkout(db)), [begin, db]);
+  const startRoutine = useCallback(
+    (routineId: string) => begin(() => startFromRoutine(db, routineId, new Date(), settings.unit)),
+    [begin, db, settings.unit],
+  );
 
   // Keep the ongoing notification in step with the workout. Keyed on what it shows, so
   // typing weights doesn't re-post it.
@@ -228,17 +245,24 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [ongoingKey, loading, permissionAsked, workoutNotificationOn]);
 
-  // Turning the rest alert off mid-rest cancels the one already scheduled.
-  const restNotificationOn = settings.restNotification;
+  // Changing the rest alert mid-rest: off cancels the one already scheduled; sound ↔ vibrate
+  // moves it to the new channel (a scheduled notification keeps the channel it was posted to).
   useEffect(() => {
-    if (!restNotificationOn) cancelRestEnd().catch(() => {});
-  }, [restNotificationOn]);
+    if (!restChannel) {
+      cancelRestEnd().catch(() => {});
+      return;
+    }
+    const until = fullRef.current?.workout.rest_until;
+    if (Platform.OS !== 'web' && until && new Date(until).getTime() > Date.now()) {
+      scheduleRestEnd(until, restChannel, restExercise.current).catch(() => {});
+    }
+  }, [restChannel]);
 
   const addExercises = useCallback(
     async (ids: string[]) => {
       if (!workoutId) throw new NoActiveWorkoutError('This workout has ended, so nothing was added.');
       await flush();
-      for (const id of ids) await repo.addExercise(db, workoutId, id, defaultPlan(settings));
+      for (const id of ids) await repo.addExercise(db, workoutId, id, defaultPlan(settings), settings.unit);
       await reload();
     },
     [db, flush, reload, settings, workoutId],
@@ -264,18 +288,18 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   const startRest = useCallback(
     async (restUntil: string | null, exerciseName: string) => {
-      if (!restUntil || !restNotificationOn) return cancelRestEnd().catch(() => {});
+      if (!restUntil || !restChannel) return cancelRestEnd().catch(() => {});
       if (Platform.OS === 'web') return;
       try {
         restExercise.current = exerciseName;
         const ok = await ensureNotificationPermission();
         setNotificationsOff(!ok);
-        if (ok) await scheduleRestEnd(restUntil, exerciseName);
+        if (ok) await scheduleRestEnd(restUntil, restChannel, exerciseName);
       } catch {
         setNotificationsOff(true);
       }
     },
-    [restNotificationOn],
+    [restChannel],
   );
 
   const tickNow = useCallback(
@@ -349,10 +373,10 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       if (!workoutId) return;
       await repo.setRestUntil(db, workoutId, restUntil);
       setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
-      if (restUntil && !notificationsOff && restNotificationOn) await scheduleRestEnd(restUntil, restExercise.current).catch(() => {});
+      if (restUntil && !notificationsOff && restChannel) await scheduleRestEnd(restUntil, restChannel, restExercise.current).catch(() => {});
       else await cancelRestEnd().catch(() => {});
     },
-    [db, notificationsOff, restNotificationOn, workoutId],
+    [db, notificationsOff, restChannel, workoutId],
   );
 
   const value = useMemo<ActiveWorkoutValue>(
@@ -363,6 +387,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       notificationsOff,
       bodyweightNeeded: pendingTick != null,
       start,
+      startRoutine,
+      setRepRange: (weId, min, max) => structural(() => repo.setRepRange(db, weId, min, max)),
       addExercises,
       patchSet,
       setExerciseUnit: (weId, unit) => {
@@ -422,6 +448,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       notificationsOff,
       pendingTick,
       start,
+      startRoutine,
       addExercises,
       patchSet,
       toggleSet,

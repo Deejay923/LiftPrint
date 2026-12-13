@@ -1,5 +1,5 @@
 import { nowIso } from '@/lib/dates';
-import type { BodyProfile } from '@/lib/tdee';
+import type { BodyProfile, Experience } from '@/lib/tdee';
 import type { WeightUnit } from '@/lib/units';
 
 import type { Db } from './types';
@@ -19,10 +19,23 @@ export interface Settings {
   weekStart: number;
   /** The ongoing "workout in progress" notification with the live timer. */
   workoutNotification: boolean;
-  /** The "rest is over" alert when the app is in the background. */
-  restNotification: boolean;
+  /** The "rest is over" alert when the app is in the background. Each choice has its own channel. */
+  restAlert: RestAlert;
+  /** System follows the phone; light/dark force one palette. */
+  appearance: Appearance;
+  /** How long the user has been lifting; null = not answered. Tailors wording, never calories. */
+  experience: Experience | null;
+  /** Signed kg/week for lose/gain (null = the default pace). */
+  goalPaceKgPerWeek: number | null;
+  /** Optional goal weight, for the "you'd reach it around…" estimate. */
+  goalWeightKg: number | null;
+  /** One-time Today note after the gain default moved to a lean 0.25 lb/wk. */
+  gainPaceNotice: boolean;
   profile: BodyProfile | null;
 }
+
+export type RestAlert = 'sound' | 'vibrate' | 'off';
+export type Appearance = 'system' | 'light' | 'dark';
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
@@ -37,7 +50,12 @@ export const DEFAULT_SETTINGS: Settings = {
   repMax: 12,
   weekStart: 1,
   workoutNotification: true,
-  restNotification: true,
+  restAlert: 'sound',
+  appearance: 'system',
+  experience: null,
+  goalPaceKgPerWeek: null,
+  goalWeightKg: null,
+  gainPaceNotice: false,
   profile: null,
 };
 
@@ -48,6 +66,11 @@ export async function loadSettings(db: Db): Promise<Settings> {
     'SELECT key, value FROM settings',
   );
   const result: Settings = { ...DEFAULT_SETTINGS };
+  // Before restAlert there was an on/off restNotification (also in old backups).
+  const legacy = rows.find((r) => r.key === 'restNotification');
+  if (legacy && !rows.some((r) => r.key === 'restAlert')) {
+    result.restAlert = legacy.value === 'false' ? 'off' : 'sound';
+  }
   for (const { key, value } of rows) {
     if (!(KEYS as string[]).includes(key)) continue;
     try {

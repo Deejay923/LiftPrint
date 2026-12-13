@@ -4,7 +4,7 @@
 import { SEED_EXERCISES, seedExerciseId } from '@/data/exercises';
 import { createTestDb } from '@/test/nodeDb';
 
-import { migrateDb, seedExercises, V1 } from '../schema';
+import { migrateDb, SCHEMA_VERSION, seedExercises, V1 } from '../schema';
 
 const T = '2026-01-01T00:00:00.000Z';
 
@@ -41,7 +41,7 @@ describe('migration v1 → v2', () => {
     const db = await v1Db();
     await migrateDb(db);
 
-    expect(await version(db)).toBe(2);
+    expect(await version(db)).toBe(SCHEMA_VERSION);
     expect(await db.getFirstAsync(`SELECT value FROM settings WHERE key = 'kcalGoal'`)).toEqual({ value: '2500' });
     expect(await db.getFirstAsync(`SELECT weight_kg FROM body_weights WHERE id = 'bw'`)).toEqual({ weight_kg: 82.5 });
     const custom = await db.getFirstAsync<{ name: string; load_type: string; is_compound: number }>(

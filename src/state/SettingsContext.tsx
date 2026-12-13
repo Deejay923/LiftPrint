@@ -1,7 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Appearance } from 'react-native';
 
 import { loadSettings, saveSettings, type Settings } from '@/db/settings';
+import { colorSchemeOverride } from '@/theme';
 
 interface SettingsContextValue {
   settings: Settings;
@@ -36,6 +38,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     },
     [db],
   );
+
+  const appearance = settings?.appearance ?? 'system';
+  useEffect(() => {
+    Appearance.setColorScheme(colorSchemeOverride(appearance));
+  }, [appearance]);
 
   if (!settings) return null; // DB reads take a few ms; the splash screen covers this.
 

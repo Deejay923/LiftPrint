@@ -1,24 +1,33 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { formatHealthWeight } from '@/components/HealthCard';
 import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import type { Settings } from '@/db/settings';
 import type { LatestWeight } from '@/health/healthConnect';
 import {
   ACTIVITY_LABEL,
+  closestPace,
+  fastPaceNote,
   flagsFromGoal,
+  goalDate,
   goalFromFlags,
   GOAL_NOTE,
+  paceRows,
+  recompNote,
   suggestGoals,
+  tdee,
   type ActivityLevel,
   type BodyProfile,
+  type Experience,
   type GoalType,
   type NutritionGoals,
+  type PaceRow,
 } from '@/lib/tdee';
 import { CM_PER_IN, formatNumber, fromKg, parseDecimal, toKg, type WeightUnit } from '@/lib/units';
-import { space, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 const ACTIVITIES = Object.keys(ACTIVITY_LABEL) as ActivityLevel[];
 
@@ -46,6 +55,119 @@ function draftFrom(profile: BodyProfile | null, unit: WeightUnit): Draft {
     goal: profile?.goal ?? 'maintain',
   };
 }
+
+/**
+ * Maintenance plus, for lose/gain, a table of paces to pick from (calories and % of maintenance),
+ * with the floor and fast-pace warnings spelled out.
+ */
+function PaceCard({
+  profile,
+  unit,
+  experience,
+  selectedKey,
+  onPick,
+  goalWeight,
+  onGoalWeight,
+}: {
+  profile: BodyProfile;
+  unit: WeightUnit;
+  experience: Experience | null;
+  selectedKey: string | null;
+  onPick: (row: PaceRow) => void;
+  goalWeight: string;
+  onGoalWeight: (t: string) => void;
+}) {
+  const { c } = useTheme();
+  const maintenance = Math.round(tdee(profile) / 5) * 5;
+  const rows = paceRows(profile, unit);
+  const selected = rows.find((r) => r.option.key === selectedKey) ?? null;
+  const perWeek = (kg: number) => `${formatNumber(Math.abs(fromKg(kg, unit)), 2)} ${unit}/wk`;
+  const gw = parseDecimal(goalWeight);
+  const eta = selected && gw ? goalDate(profile.weightKg, toKg(gw, unit), selected.realKgPerWeek) : null;
+
+  return (
+    <Card>
+      <T variant="title" testID="maintenance">
+        Maintenance: {maintenance.toLocaleString()} kcal/day
+      </T>
+      <T variant="caption" muted>
+        Assumes: {ACTIVITY_LABEL[profile.activity].toLowerCase()}.
+      </T>
+      {profile.goal === 'recomp' ? (
+        <T variant="small" muted>
+          Recomp uses a fixed small deficit (about 250 kcal), so there&apos;s no pace to pick.
+        </T>
+      ) : null}
+      {rows.length > 0 ? (
+        <>
+          <T variant="small" muted weight="600">
+            {profile.goal === 'lose' ? 'How fast to lose' : 'How fast to gain'}
+          </T>
+          <View style={{ gap: space.xs }}>
+            {rows.map((r) => {
+              const on = r.option.key === selectedKey;
+              return (
+                <Pressable
+                  key={r.option.key}
+                  onPress={() => onPick(r)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  testID={`pace-${r.option.key}`}
+                  style={[styles.paceRow, { borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accentSoft : 'transparent' }]}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
+                    <T weight={on ? '700' : '500'}>
+                      {r.option.label}: {formatNumber(r.option.amount, 2)} {unit}/wk
+                    </T>
+                    <T weight={on ? '700' : '500'}>
+                      {r.kcal.toLocaleString()} kcal ({r.pct}%)
+                    </T>
+                  </View>
+                  {r.capped ? (
+                    <T variant="caption" color={c.warning}>
+                      Capped at {r.kcal.toLocaleString()} kcal, the lowest this app suggests ≈ {perWeek(r.realKgPerWeek)}
+                    </T>
+                  ) : null}
+                  {r.fast ? (
+                    <T variant="caption" color={c.warning}>
+                      {fastPaceNote(experience)}
+                    </T>
+                  ) : null}
+                  {r.option.flag ? (
+                    <T variant="caption" color={c.warning}>
+                      {r.option.flag}
+                    </T>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          <Field
+            testID="goals-goal-weight"
+            label={`Goal weight (${unit}, optional)`}
+            keyboardType="decimal-pad"
+            value={goalWeight}
+            onChangeText={onGoalWeight}
+          />
+          {eta && selected ? (
+            <T variant="small" testID="goal-eta">
+              At {perWeek(selected.realKgPerWeek)} you&apos;d reach {goalWeight} {unit} around{' '}
+              {eta.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: eta.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}. An estimate, not a promise.
+            </T>
+          ) : null}
+          <T variant="caption" muted>
+            These are estimates. Maintenance is a formula guess (±10–15%), and weight loss slows as you get lighter.
+            Weigh in a few times a week and adjust after 2–3 weeks. Calories from exercise aren&apos;t added to your budget.
+          </T>
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  paceRow: { borderWidth: 1, borderRadius: radius.md, padding: space.sm, gap: 2 },
+});
 
 /** Check-circle on toggles that can be combined, so they read as multi-select. */
 function CheckIcon({ on }: { on: boolean }) {
@@ -98,8 +220,31 @@ export function GoalsEditor({
   // Result of "Calculate from my details", shown between the button and the fields it changes.
   const [suggestion, setSuggestion] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pace, setPace] = useState<number | null>(settings.goalPaceKgPerWeek);
+  // Experience is also editable in Profile → Workout defaults while this editor is open, so
+  // follow the saved value until the user picks here, and only save it when they did.
+  const [pickedExperience, setExperience] = useState<Experience | null | undefined>(undefined);
+  const experience = pickedExperience === undefined ? settings.experience : pickedExperience;
+  const [goalWeight, setGoalWeight] = useState(
+    settings.goalWeightKg != null ? formatNumber(fromKg(settings.goalWeightKg, unit), 1) : '',
+  );
 
   const flags = flagsFromGoal(draft.goal);
+  const profile = toProfile(draft, unit, heightUnit);
+  const valid = typeof profile === 'string' ? null : profile;
+  const selectedPace = closestPace(draft.goal, unit, pace);
+  const paceKg = selectedPace?.kgPerWeek ?? null;
+
+  const applySuggestion = (p: BodyProfile, kgPerWeek: number | null) => {
+    const g = suggestGoals(p, kgPerWeek);
+    setGoals({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) });
+    setSuggestion({ ok: true, text: 'Updated the goals below from your details. Adjust any number if you like.' });
+  };
+
+  const pickPace = (row: PaceRow) => {
+    setPace(row.option.kgPerWeek);
+    if (valid) applySuggestion(valid, row.option.kgPerWeek);
+  };
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -107,14 +252,8 @@ export function GoalsEditor({
   };
 
   const calculate = () => {
-    const p = toProfile(draft, unit, heightUnit);
-    if (typeof p === 'string') return setSuggestion({ ok: false, text: `${p} (in About you, above)` });
-    const g = suggestGoals(p);
-    setGoals({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) });
-    setSuggestion({
-      ok: true,
-      text: 'Updated the goals below from your details. Adjust any number if you like.',
-    });
+    if (typeof profile === 'string') return setSuggestion({ ok: false, text: `${profile} (in About you, above)` });
+    applySuggestion(profile, paceKg);
   };
 
   const submit = async () => {
@@ -124,12 +263,16 @@ export function GoalsEditor({
     const fat = parseDecimal(goals.fat);
     if (!kcal || kcal < 800 || kcal > 8000) return setError('Calorie goal should be between 800 and 8000.');
     if (protein == null || carbs == null || fat == null) return setError('Fill in all macro goals.');
-    const p = toProfile(draft, unit, heightUnit);
+    const gw = parseDecimal(goalWeight);
     setError(null);
     setSaving(true);
     try {
       await onSubmit({
-        profile: typeof p === 'string' ? settings.profile : p,
+        profile: valid ?? settings.profile,
+        goalPaceKgPerWeek: paceKg,
+        goalWeightKg: gw && gw > 0 ? toKg(gw, unit) : null,
+        ...(pickedExperience !== undefined ? { experience: pickedExperience } : {}),
+        gainPaceNotice: false,
         kcalGoal: Math.round(kcal),
         proteinGoal: Math.round(protein),
         carbsGoal: Math.round(carbs),
@@ -186,6 +329,10 @@ export function GoalsEditor({
           </Row>
         )}
         <T variant="small" muted weight="600">
+          How long have you been lifting?
+        </T>
+        <ExperiencePicker value={experience} onChange={setExperience} />
+        <T variant="small" muted weight="600">
           Activity
         </T>
         <View style={{ gap: space.xs }}>
@@ -234,9 +381,27 @@ export function GoalsEditor({
           />
         </Row>
         <T variant="caption" muted testID="goal-note">
-          {GOAL_NOTE[draft.goal]}
+          {draft.goal === 'recomp' ? recompNote(experience) : GOAL_NOTE[draft.goal]}
         </T>
       </Card>
+
+      {valid ? (
+        <PaceCard
+          profile={valid}
+          unit={unit}
+          experience={experience}
+          selectedKey={selectedPace?.key ?? null}
+          onPick={pickPace}
+          goalWeight={goalWeight}
+          onGoalWeight={setGoalWeight}
+        />
+      ) : draft.goal === 'lose' || draft.goal === 'gain' ? (
+        <Card>
+          <T variant="small" muted>
+            Fill in About you to see your maintenance calories and pick a pace.
+          </T>
+        </Card>
+      ) : null}
 
       <Card>
         <T variant="title">Daily goals</T>

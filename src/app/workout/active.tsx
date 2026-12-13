@@ -1,15 +1,26 @@
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
+import { useSQLiteContext } from 'expo-sqlite';
 import { memo, useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { RepRangeSheet } from '@/components/RepRangeSheet';
 import { RestBar } from '@/components/RestBar';
 import { COL, SetRow } from '@/components/SetRow';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
+import {
+  describeDiff,
+  diffHasChanges,
+  getRoutine,
+  routineDiff,
+  routineFromWorkout,
+  updateRoutineFromShape,
+  workoutShape,
+} from '@/db/routines';
 import { SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useNow } from '@/hooks/useNow';
@@ -17,9 +28,20 @@ import { formatDuration } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
 import { countsAsWork, setVolumeKg } from '@/lib/load';
 import { alignPrevious } from '@/lib/previous';
+import { bumpedWeight, progressionFor } from '@/lib/progression';
 import { setLabels } from '@/lib/setFormat';
-import { distanceUnitFor, exerciseUnit, formatWeight, makeStoredWeight, parseDecimal, type WeightUnit } from '@/lib/units';
+import {
+  displayWeight,
+  distanceUnitFor,
+  exerciseUnit,
+  formatNumber,
+  formatWeight,
+  makeStoredWeight,
+  parseDecimal,
+  type WeightUnit,
+} from '@/lib/units';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { routineEvents } from '@/state/routineEvents';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, useTheme } from '@/theme';
 
@@ -30,6 +52,7 @@ type Prompt =
 
 export default function ActiveWorkout() {
   useKeepAwake();
+  const db = useSQLiteContext();
   const { c } = useTheme();
   const { settings } = useSettings();
   const aw = useActiveWorkout();
@@ -37,6 +60,7 @@ export default function ActiveWorkout() {
   const [exMenu, setExMenu] = useState<{ entry: WorkoutExerciseFull; index: number } | null>(null);
   const [workoutMenu, setWorkoutMenu] = useState(false);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const [rangeFor, setRangeFor] = useState<WorkoutExerciseFull | null>(null);
   const now = useNow(1000, aw.full != null);
 
   // Stable across renders, so typing in one set doesn't redraw every row.
@@ -89,17 +113,68 @@ export default function ActiveWorkout() {
             );
             // Same rule as History: warm-ups don't count as sets.
             const done = exercises.reduce((n, e) => n + e.sets.filter(countsAsWork).length, 0);
+            const summary = `${done} ${done === 1 ? 'set' : 'sets'} in ${formatDuration(elapsed)}${volume > 0 ? ` · ${formatWeight(volume, settings.unit)} lifted` : ''}.`;
+            // The routine prompt compares what the user set up (sets added or deleted, exercises
+            // added or removed), not what got ticked, so skipping a set at the gym doesn't nag.
+            const routineId = workout.routine_id;
+            const shape = routineId ? await workoutShape(db, workout.id) : null;
             router.back();
             await aw.finish();
-            Dialog.alert(
-              'Workout saved',
-              `${done} ${done === 1 ? 'set' : 'sets'} in ${formatDuration(elapsed)}${volume > 0 ? ` · ${formatWeight(volume, settings.unit)} lifted` : ''}.`,
-            );
+            await afterFinish(workout.id, routineId, shape, summary);
           },
         },
       ],
     );
   };
+
+  async function afterFinish(
+    workoutId: string,
+    routineId: string | null,
+    shape: Awaited<ReturnType<typeof workoutShape>> | null,
+    summary: string,
+  ) {
+    const routine = routineId ? await getRoutine(db, routineId) : null;
+    if (routine && shape) {
+      const names = new Map(exercises.map((e) => [e.exercise.id, e.exercise.name]));
+      for (const e of routine.exercises) names.set(e.exercise.id, e.exercise.name);
+      const diff = routineDiff(routine, shape, names);
+      if (!diffHasChanges(diff)) return Dialog.alert('Workout saved', summary);
+      return Dialog.alert('Workout saved', `${summary}\n\nUpdate “${routine.routine.name}” with today's changes? ${describeDiff(diff)}`, [
+        { text: 'Keep routine', style: 'cancel' },
+        {
+          text: 'Update routine',
+          onPress: async () => {
+            try {
+              await updateRoutineFromShape(db, routine.routine.id, shape);
+              routineEvents.emit();
+            } catch (e) {
+              Dialog.alert("Couldn't update the routine", e instanceof Error ? e.message : String(e));
+            }
+          },
+        },
+      ]);
+    }
+    Dialog.alert('Workout saved', summary, [
+      { text: 'Done', style: 'cancel' },
+      {
+        text: 'Save as routine',
+        onPress: () =>
+          Dialog.prompt('Save as routine', {
+            message: 'Saves the exercises and sets you did (not the weights; those come from your history).',
+            placeholder: 'e.g. Push',
+            validate: (t) => (t.trim() ? null : 'Give the routine a name.'),
+            onSubmit: async (name) => {
+              try {
+                await routineFromWorkout(db, workoutId, name.trim());
+                routineEvents.emit();
+              } catch (e) {
+                Dialog.alert("Couldn't save the routine", e instanceof Error ? e.message : String(e));
+              }
+            },
+          }),
+      },
+    ]);
+  }
 
   async function discardNow() {
     router.back();
@@ -154,6 +229,7 @@ export default function ActiveWorkout() {
       },
     ];
     if (ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps') {
+      opts.push({ label: 'Rep range…', onPress: () => setRangeFor(entry) });
       opts.push({
         label: isUnilateral(ex) ? 'Log both sides together' : 'Log left and right separately',
         onPress: () => void aw.setPerSide(ex.id, !isUnilateral(ex)),
@@ -256,8 +332,31 @@ export default function ActiveWorkout() {
         onClose={() => setPrompt(null)}
       />
       <BodyweightPrompt unit={settings.unit} />
+      <RepRangeSheet
+        visible={rangeFor != null}
+        title={`Rep range · ${rangeFor?.exercise.name ?? ''}`}
+        note="Changes the sets you haven't ticked yet."
+        min={firstRange(rangeFor)?.min ?? settings.repMin}
+        max={firstRange(rangeFor)?.max ?? settings.repMax}
+        onChange={(min, max) => {
+          if (!rangeFor) return;
+          void aw.setRepRange(rangeFor.we.id, min, max);
+          setRangeFor((r) =>
+            r ? { ...r, sets: r.sets.map((s) => (s.type === 'working' && !s.completed ? { ...s, target_rep_min: min, target_rep_max: max } : s)) } : r,
+          );
+        }}
+        onClose={() => setRangeFor(null)}
+      />
     </SafeAreaView>
   );
+}
+
+/** The rep range of the first working set that has one (unticked first). */
+function firstRange(entry: WorkoutExerciseFull | null): { min: number; max: number } | null {
+  if (!entry) return null;
+  const work = entry.sets.filter((s) => s.type === 'working' && s.target_rep_min != null && s.target_rep_max != null);
+  const s = work.find((x) => !x.completed) ?? work[0];
+  return s ? { min: s.target_rep_min!, max: s.target_rep_max! } : null;
 }
 
 function BodyweightPrompt({ unit }: { unit: WeightUnit }) {
@@ -308,6 +407,7 @@ const ExerciseCard = memo(function ExerciseCard({
   const labels = setLabels(entry.sets.map((s) => s.type));
   const prevAligned = alignPrevious(entry.sets, previous);
   const perSide = isUnilateral(ex);
+  const hint = progressionFor(ex, previous, firstRange(entry), unit);
   const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
   const otherUnit: WeightUnit = unit === 'kg' ? 'lb' : 'kg';
   const columns =
@@ -336,6 +436,9 @@ const ExerciseCard = memo(function ExerciseCard({
           <T variant="title">⋯</T>
         </Pressable>
       </Row>
+      {hint ? (
+        <ProgressionHint hint={hint} entry={entry} prevAligned={prevAligned} onPatch={onPatch} />
+      ) : null}
       {ex.setup_note ? (
         <View style={[styles.note, { backgroundColor: c.surfaceAlt }]}>
           <T variant="small">⚙ {ex.setup_note}</T>
@@ -396,7 +499,79 @@ const ExerciseCard = memo(function ExerciseCard({
   );
 });
 
+/**
+ * One line of double-progression advice under the exercise name. After "add weight" the working
+ * sets are already pre-filled heavier; "Keep" puts last time's weight back (and "Add" re-applies it).
+ */
+function ProgressionHint({
+  hint,
+  entry,
+  prevAligned,
+  onPatch,
+}: {
+  hint: NonNullable<ReturnType<typeof progressionFor>>;
+  entry: WorkoutExerciseFull;
+  prevAligned: (SetData | undefined)[];
+  onPatch: (setId: string, patch: Parameters<ReturnType<typeof useActiveWorkout>['patchSet']>[1]) => void;
+}) {
+  const { c } = useTheme();
+  const { unit, increment, lastWeight } = hint;
+  const load = entry.exercise.load_type;
+  const open = entry.sets
+    .map((s, i) => ({ s, p: prevAligned[i] }))
+    .filter((x): x is { s: SetData; p: SetData } => x.s.type === 'working' && !x.s.completed && x.p != null);
+  const shown = (w: { weight_kg: number | null; weight_input: number | null; input_unit: WeightUnit | null }) => displayWeight(w, unit);
+  const bumped = open.some(({ s, p }) => bumpedWeight(p, load, unit) === shown(s));
+  const atLast = open.length > 0 && open.every(({ s, p }) => shown(s) === shown(p));
+
+  const restore = () => {
+    for (const { s, p } of open) {
+      onPatch(s.id, {
+        weight_kg: p.weight_kg,
+        weight_input: p.weight_input,
+        input_unit: p.input_unit,
+        right_weight_kg: p.right_weight_kg,
+        right_weight_input: p.right_weight_input,
+      });
+    }
+  };
+  const bump = () => {
+    for (const { s, p } of open) {
+      const next = bumpedWeight(p, load, unit);
+      if (next == null) continue;
+      // Per-side sets bump the right side too, the same as the pre-fill in insertExercise.
+      const right =
+        p.right_weight_kg != null
+          ? bumpedWeight({ weight_kg: p.right_weight_kg, weight_input: p.right_weight_input, input_unit: p.input_unit }, load, unit)
+          : null;
+      onPatch(s.id, {
+        ...makeStoredWeight(next, unit),
+        ...(right != null ? { right_weight_kg: makeStoredWeight(right, unit).weight_kg, right_weight_input: right } : {}),
+      });
+    }
+  };
+
+  const action =
+    hint.kind !== 'add_weight' || lastWeight == null
+      ? null
+      : bumped
+        ? { title: `Keep ${formatNumber(lastWeight)} ${unit}`, onPress: restore }
+        : atLast
+          ? { title: `${load === 'assisted' ? '−' : '+'}${formatNumber(increment)} ${unit}`, onPress: bump }
+          : null;
+
+  return (
+    <View style={[styles.hint, { backgroundColor: hint.kind === 'add_weight' ? c.accentSoft : c.surfaceAlt }]} testID="progression-hint">
+      <T variant="small" style={{ flex: 1 }} color={hint.kind === 'stay' ? c.textMuted : c.text}>
+        {hint.message}
+      </T>
+      {action ? <Button title={action.title} variant="ghost" onPress={action.onPress} testID="progression-action" /> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  hint: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.sm, paddingLeft: space.sm, minHeight: 36 },
   unitToggle: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, paddingVertical: 2 },
   header: {
     flexDirection: 'row',

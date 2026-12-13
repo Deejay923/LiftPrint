@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useState, useSyncExternalStore } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, T } from '@/components/ui';
+import { Button, Field, T } from '@/components/ui';
 import { radius, space, useTheme } from '@/theme';
 
 export interface DialogButton {
@@ -11,11 +11,22 @@ export interface DialogButton {
   onPress?: () => void | Promise<void>;
 }
 
+export interface PromptOptions {
+  message?: string;
+  initial?: string;
+  placeholder?: string;
+  submitLabel?: string;
+  /** Returns an error message, or null when the text is acceptable. */
+  validate?: (text: string) => string | null;
+  onSubmit: (text: string) => void | Promise<void>;
+}
+
 interface DialogRequest {
   id: number;
   title: string;
   message?: string;
   buttons: DialogButton[];
+  prompt?: PromptOptions;
 }
 
 let nextId = 1;
@@ -43,6 +54,10 @@ const shift = () => emit(queue.slice(1));
 export const Dialog = {
   alert(title: string, message?: string, buttons?: DialogButton[]) {
     push({ id: nextId++, title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] });
+  },
+  /** One text field with Cancel and a submit button; queues like alert. */
+  prompt(title: string, options: PromptOptions) {
+    push({ id: nextId++, title, message: options.message, buttons: [{ text: 'Cancel', style: 'cancel' }], prompt: options });
   },
 };
 
@@ -84,7 +99,9 @@ export function DialogHost() {
       statusBarTranslucent
       navigationBarTranslucent
     >
-      {current ? (
+      {current?.prompt ? (
+        <PromptBody key={current.id} title={current.title} options={current.prompt} onDone={shift} />
+      ) : current ? (
         <Pressable style={styles.backdrop} onPress={dismiss} accessibilityLabel={dismissable ? 'Close dialog' : undefined}>
           <Pressable
             key={current.id}
@@ -117,6 +134,51 @@ export function DialogHost() {
         </Pressable>
       ) : null}
     </Modal>
+  );
+}
+
+function PromptBody({ title, options, onDone }: { title: string; options: PromptOptions; onDone: () => void }) {
+  const { c } = useTheme();
+  const [text, setText] = useState(options.initial ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const submit = () => {
+    const e = options.validate?.(text) ?? null;
+    if (e) return setError(e);
+    onDone();
+    void options.onSubmit(text);
+  };
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <Pressable style={styles.backdrop} onPress={onDone} accessibilityLabel="Close dialog">
+        <Pressable testID="dialog" accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.surface, borderColor: c.border }]} onPress={() => {}}>
+          <T variant="title" testID="dialog-title">
+            {title}
+          </T>
+          {options.message ? (
+            <T muted testID="dialog-message">
+              {options.message}
+            </T>
+          ) : null}
+          <Field
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              setError(null);
+            }}
+            autoFocus
+            placeholder={options.placeholder}
+            error={error}
+            accessibilityLabel={title}
+            testID="dialog-input"
+            onSubmitEditing={submit}
+          />
+          <View style={styles.row}>
+            <Button title="Cancel" variant="secondary" testID="dialog-cancel" onPress={onDone} style={{ flex: 1 }} />
+            <Button title={options.submitLabel ?? 'Save'} testID="dialog-default" onPress={submit} style={{ flex: 1 }} />
+          </View>
+        </Pressable>
+      </Pressable>
+    </KeyboardAvoidingView>
   );
 }
 

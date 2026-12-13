@@ -1,8 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
+import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { GoalsEditor } from '@/components/GoalsEditor';
 import { RepRangePicker } from '@/components/RepRangePicker';
 import { Button, Card, Field, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
@@ -11,6 +12,7 @@ import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, type HealthRecordType } from '@/health/healthConnect';
 import { useHealth } from '@/health/useHealth';
+import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { useSettings } from '@/state/SettingsContext';
 import { space } from '@/theme';
@@ -133,6 +135,24 @@ export default function Profile() {
         <NotificationSettings />
       </Card>
 
+      <SectionTitle>Appearance</SectionTitle>
+      <Card>
+        <View testID="appearance">
+          <Segmented
+            options={[
+              { label: 'System', value: 'system' },
+              { label: 'Light', value: 'light' },
+              { label: 'Dark', value: 'dark' },
+            ]}
+            value={settings.appearance}
+            onChange={(appearance) => update({ appearance })}
+          />
+        </View>
+        <T variant="caption" muted>
+          System follows your phone&apos;s dark mode setting.
+        </T>
+      </Card>
+
       <SectionTitle>Health Connect</SectionTitle>
       <HealthConnectSection health={health} />
 
@@ -189,19 +209,48 @@ function NotificationSettings() {
         (on) => update({ workoutNotification: on }),
         'notify-workout',
       )}
-      {row(
-        'Rest is over',
-        'Alerts you when your rest ends while the app is in the background or the screen is off.',
-        settings.restNotification,
-        (on) => update({ restNotification: on }),
-        'notify-rest',
-      )}
+      <View style={{ gap: space.xs }}>
+        <T weight="600">Rest is over</T>
+        <T variant="caption" muted>
+          Alerts you when your rest ends while the app is in the background or the screen is off. Your phone&apos;s
+          ringer still wins: on silent, vibrate or Do Not Disturb, Sound won&apos;t ring.
+        </T>
+        <View testID="notify-rest">
+          <Segmented
+            options={[
+              { label: 'Sound', value: 'sound' },
+              { label: 'Vibrate', value: 'vibrate' },
+              { label: 'Off', value: 'off' },
+            ]}
+            value={settings.restAlert}
+            onChange={(restAlert) => update({ restAlert })}
+          />
+        </View>
+        {Platform.OS === 'android' && settings.restAlert !== 'off' ? (
+          <Button
+            title="More sound options"
+            variant="ghost"
+            testID="rest-sound-options"
+            onPress={() => openChannelSettings(REST_CHANNELS[settings.restAlert as 'sound' | 'vibrate'])}
+          />
+        ) : null}
+      </View>
       <T variant="caption" muted>
         If nothing shows, check that notifications are allowed for LiftPrint in Android settings.
       </T>
     </View>
   );
 }
+
+/** Opens Android's settings page for one notification channel (custom tone, vibration). */
+function openChannelSettings(channelId: string) {
+  Linking.sendIntent('android.settings.CHANNEL_NOTIFICATION_SETTINGS', [
+    { key: 'android.provider.extra.APP_PACKAGE', value: ANDROID_PACKAGE },
+    { key: 'android.provider.extra.CHANNEL_ID', value: channelId },
+  ]).catch(() => Linking.openSettings());
+}
+
+const ANDROID_PACKAGE = 'com.dj923.fitnessapp';
 
 function WorkoutDefaults() {
   const { settings, update } = useSettings();
@@ -223,6 +272,10 @@ function WorkoutDefaults() {
         Shown as the target in each reps field during a workout.
       </T>
       <RepRangePicker min={settings.repMin} max={settings.repMax} onChange={(repMin, repMax) => update({ repMin, repMax })} />
+      <T variant="small" muted weight="600">
+        How long have you been lifting?
+      </T>
+      <ExperiencePicker value={settings.experience} onChange={(experience) => update({ experience })} />
     </View>
   );
 }
@@ -284,3 +337,4 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
     </Card>
   );
 }
+

@@ -1,0 +1,71 @@
+# Build a routine, start it, log one set, finish, and get the "update routine?" prompt.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- tapOn:
+    id: "new-routine"
+- tapOn:
+    id: "routine-name"
+- inputText: "Push"
+- hideKeyboard
+- tapOn:
+    id: "routine-add-exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "bench barbell"
+- tapOn: "Bench Press \\(Barbell\\)"
+- tapOn:
+    id: "add-selected"
+- assertVisible: "Bench Press \\(Barbell\\)"
+- scrollUntilVisible:
+    element:
+      id: "routine-add-exercise"
+- tapOn:
+    id: "routine-add-exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "lateral raise dumbbell"
+- tapOn: "Lateral Raise \\(Dumbbell\\)"
+- tapOn:
+    id: "add-selected"
+- scrollUntilVisible:
+    element:
+      text: "Lateral Raise \\(Dumbbell\\)"
+- tapOn:
+    id: "routine-save"
+
+# Back on the Workout tab: the card lists both exercises and 6 sets.
+- assertVisible: "Push"
+- assertVisible: "2 exercises · 6 sets"
+- tapOn:
+    id: "start-routine-Push"
+- tapOn:
+    text: "Allow"
+    optional: true
+- assertVisible: "Bench Press \\(Barbell\\)"
+# Planned sets carry their target into the reps field.
+- assertVisible: "8–12"
+- tapOn:
+    id: "set-weight"
+    index: 0
+- inputText: "135"
+- tapOn:
+    id: "set-reps"
+    index: 0
+- inputText: "10"
+- hideKeyboard
+- tapOn:
+    id: "set-check"
+    index: 0
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- tapOn:
+    id: "finish-workout"
+- tapOn:
+    id: "dialog-default"
+# Only 1 of 6 sets was ticked, so the routine's structure changed.
+- assertVisible: ".*Update “Push” with today's changes\\?.*"
+- tapOn: "Keep routine"
+- assertVisible: "2 exercises · 6 sets"

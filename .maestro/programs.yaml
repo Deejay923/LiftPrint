@@ -1,0 +1,48 @@
+# Add the PPL starter program, start Push, finish, and see Pull as "Up next".
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- tapOn:
+    id: "starter-programs"
+- scrollUntilVisible:
+    element:
+      id: "add-program-ppl"
+- tapOn:
+    id: "add-program-ppl"
+- assertVisible: "Program added"
+- tapOn:
+    id: "dialog-default"
+- assertVisible: ".*Push / Pull / Legs.*"
+- assertVisible: "Push"
+- assertVisible: "Pull"
+- assertVisible: "Legs"
+- tapOn:
+    id: "start-routine-Push"
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    id: "set-weight"
+    index: 0
+- inputText: "135"
+- tapOn:
+    id: "set-reps"
+    index: 0
+- inputText: "8"
+- hideKeyboard
+- tapOn:
+    id: "set-check"
+    index: 0
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- tapOn:
+    id: "finish-workout"
+- tapOn:
+    id: "dialog-default"
+- assertVisible: "Workout saved"
+- tapOn: "Keep routine"
+- assertVisible:
+    id: "up-next"
+    text: "Pull · .*"

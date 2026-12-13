@@ -3,13 +3,13 @@ import { RefreshControl } from 'react-native';
 
 import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
-import { Card, Screen, T } from '@/components/ui';
+import { Button, Card, Screen, T } from '@/components/ui';
 import { useHealth } from '@/health/useHealth';
 import { useSettings } from '@/state/SettingsContext';
 import { useTheme } from '@/theme';
 
 export default function Today() {
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const { c } = useTheme();
   const health = useHealth();
   const [refreshing, setRefreshing] = useState(false);
@@ -30,6 +30,15 @@ export default function Today() {
       </T>
       <T variant="heading">Today</T>
       <ResumeBanner />
+      {settings.gainPaceNotice ? (
+        <Card style={{ borderColor: c.accent }}>
+          <T testID="gain-pace-notice">
+            Your gain target is now a lean {settings.unit === 'kg' ? '0.1 kg' : '0.25 lb'}/wk, so early weight gain is
+            mostly muscle, not fat. Change it in Profile → Goals.
+          </T>
+          <Button title="Got it" variant="ghost" onPress={() => update({ gainPaceNotice: false })} />
+        </Card>
+      ) : null}
       <Card>
         <T variant="title">Daily goal: {settings.kcalGoal} kcal</T>
         <T muted>
