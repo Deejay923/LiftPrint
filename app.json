@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "LiftPrint",
-    "slug": "fitness-app",
+    "slug": "liftprint",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
