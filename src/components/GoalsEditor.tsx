@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -5,6 +6,9 @@ import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import type { Settings } from '@/db/settings';
 import {
   ACTIVITY_LABEL,
+  flagsFromGoal,
+  goalFromFlags,
+  GOAL_NOTE,
   suggestGoals,
   type ActivityLevel,
   type BodyProfile,
@@ -39,6 +43,12 @@ function draftFrom(profile: BodyProfile | null, unit: WeightUnit): Draft {
     activity: profile?.activity ?? 'moderate',
     goal: profile?.goal ?? 'maintain',
   };
+}
+
+/** Check-circle on toggles that can be combined, so they read as multi-select. */
+function CheckIcon({ on }: { on: boolean }) {
+  const { c } = useTheme();
+  return <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={on ? c.accentText : c.textMuted} />;
 }
 
 /** Builds a profile from the draft, or returns an error message. */
@@ -80,16 +90,26 @@ export function GoalsEditor({
     fat: String(settings.fatGoal),
   });
   const [error, setError] = useState<string | null>(null);
+  // Result of "Calculate from my details", shown between the button and the fields it changes.
+  const [suggestion, setSuggestion] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const flags = flagsFromGoal(draft.goal);
+
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
+    setDraft((d) => ({ ...d, [k]: v }));
+    setSuggestion(null); // details changed, so the goals below are no longer "updated from your details"
+  };
 
   const calculate = () => {
     const p = toProfile(draft, unit, heightUnit);
-    if (typeof p === 'string') return setError(p);
-    setError(null);
+    if (typeof p === 'string') return setSuggestion({ ok: false, text: `${p} (in About you, above)` });
     const g = suggestGoals(p);
     setGoals({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) });
+    setSuggestion({
+      ok: true,
+      text: 'Updated the goals below from your details. Adjust any number if you like.',
+    });
   };
 
   const submit = async () => {
@@ -134,8 +154,9 @@ export function GoalsEditor({
           onChange={(v) => set('sex', v)}
         />
         <Row gap={space.md}>
-          <Field label="Age" keyboardType="number-pad" value={draft.age} onChangeText={(v) => set('age', v)} style={{ flex: 1 }} />
+          <Field testID="goals-age" label="Age" keyboardType="number-pad" value={draft.age} onChangeText={(v) => set('age', v)} style={{ flex: 1 }} />
           <Field
+            testID="goals-weight"
             label={`Weight (${unit})`}
             keyboardType="decimal-pad"
             value={draft.weight}
@@ -144,11 +165,11 @@ export function GoalsEditor({
           />
         </Row>
         {heightUnit === 'cm' ? (
-          <Field label="Height (cm)" keyboardType="number-pad" value={draft.heightCm} onChangeText={(v) => set('heightCm', v)} />
+          <Field testID="goals-height-cm" label="Height (cm)" keyboardType="number-pad" value={draft.heightCm} onChangeText={(v) => set('heightCm', v)} />
         ) : (
           <Row gap={space.md}>
-            <Field label="Height (ft)" keyboardType="number-pad" value={draft.heightFt} onChangeText={(v) => set('heightFt', v)} style={{ flex: 1 }} />
-            <Field label="(in)" keyboardType="number-pad" value={draft.heightIn} onChangeText={(v) => set('heightIn', v)} style={{ flex: 1 }} />
+            <Field testID="goals-height-ft" label="Height (ft)" keyboardType="number-pad" value={draft.heightFt} onChangeText={(v) => set('heightFt', v)} style={{ flex: 1 }} />
+            <Field testID="goals-height-in" label="(in)" keyboardType="number-pad" value={draft.heightIn} onChangeText={(v) => set('heightIn', v)} style={{ flex: 1 }} />
           </Row>
         )}
         <T variant="small" muted weight="600">
@@ -160,32 +181,60 @@ export function GoalsEditor({
               key={a}
               title={ACTIVITY_LABEL[a]}
               variant={draft.activity === a ? 'primary' : 'secondary'}
+              selected={draft.activity === a}
               onPress={() => set('activity', a)}
             />
           ))}
         </View>
         <T variant="small" muted weight="600">
-          Goal
+          Goal (pick one or both)
         </T>
-        <Segmented
-          options={[
-            { label: 'Lose fat', value: 'lose' },
-            { label: 'Maintain', value: 'maintain' },
-            { label: 'Build', value: 'gain' },
-          ]}
-          value={draft.goal}
-          onChange={(v) => set('goal', v)}
-        />
-        <Button title="Suggest my goals" variant="secondary" onPress={calculate} />
+        <Row gap={space.sm}>
+          <Button
+            title="Lose fat"
+            testID="goal-lose-fat"
+            icon={<CheckIcon on={flags.loseFat} />}
+            variant={flags.loseFat ? 'primary' : 'secondary'}
+            selected={flags.loseFat}
+            onPress={() => set('goal', goalFromFlags(!flags.loseFat, flags.buildMuscle))}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Build muscle"
+            testID="goal-build-muscle"
+            icon={<CheckIcon on={flags.buildMuscle} />}
+            variant={flags.buildMuscle ? 'primary' : 'secondary'}
+            selected={flags.buildMuscle}
+            onPress={() => set('goal', goalFromFlags(flags.loseFat, !flags.buildMuscle))}
+            style={{ flex: 1 }}
+          />
+        </Row>
+        <T variant="caption" muted testID="goal-note">
+          {GOAL_NOTE[draft.goal]}
+        </T>
       </Card>
 
       <Card>
         <T variant="title">Daily goals</T>
-        <Field label="Calories (kcal)" keyboardType="number-pad" value={goals.kcal} onChangeText={(v) => setGoals((g) => ({ ...g, kcal: v }))} />
+        <T variant="small" muted>
+          Calculate them from the details above, or type your own.
+        </T>
+        <Button
+          title="Calculate from my details"
+          variant="secondary"
+          icon={<Ionicons name="calculator-outline" size={18} color={c.text} />}
+          onPress={calculate}
+        />
+        {suggestion ? (
+          <T testID="goal-suggestion" variant="small" color={suggestion.ok ? c.success : c.danger}>
+            {suggestion.text}
+          </T>
+        ) : null}
+        <Field testID="goals-kcal" label="Calories (kcal)" keyboardType="number-pad" value={goals.kcal} onChangeText={(v) => setGoals((g) => ({ ...g, kcal: v }))} />
         <Row gap={space.md}>
-          <Field label="Protein (g)" keyboardType="number-pad" value={goals.protein} onChangeText={(v) => setGoals((g) => ({ ...g, protein: v }))} style={{ flex: 1 }} />
-          <Field label="Carbs (g)" keyboardType="number-pad" value={goals.carbs} onChangeText={(v) => setGoals((g) => ({ ...g, carbs: v }))} style={{ flex: 1 }} />
-          <Field label="Fat (g)" keyboardType="number-pad" value={goals.fat} onChangeText={(v) => setGoals((g) => ({ ...g, fat: v }))} style={{ flex: 1 }} />
+          <Field testID="goals-protein" label="Protein (g)" keyboardType="number-pad" value={goals.protein} onChangeText={(v) => setGoals((g) => ({ ...g, protein: v }))} style={{ flex: 1 }} />
+          <Field testID="goals-carbs" label="Carbs (g)" keyboardType="number-pad" value={goals.carbs} onChangeText={(v) => setGoals((g) => ({ ...g, carbs: v }))} style={{ flex: 1 }} />
+          <Field testID="goals-fat" label="Fat (g)" keyboardType="number-pad" value={goals.fat} onChangeText={(v) => setGoals((g) => ({ ...g, fat: v }))} style={{ flex: 1 }} />
         </Row>
         <T variant="caption" muted>
           Macros add up to {Math.round(macroKcal)} kcal.

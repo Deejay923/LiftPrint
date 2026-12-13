@@ -78,6 +78,7 @@ export function T({
   style,
   numberOfLines,
   center,
+  testID,
 }: {
   children: ReactNode;
   variant?: TextVariant;
@@ -87,12 +88,14 @@ export function T({
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   center?: boolean;
+  testID?: string;
 }) {
   const { c } = useTheme();
   const defaultWeight: TextStyle['fontWeight'] =
     variant === 'display' || variant === 'heading' ? '700' : variant === 'title' ? '600' : '400';
   return (
     <Text
+      testID={testID}
       numberOfLines={numberOfLines}
       style={[
         {
@@ -134,6 +137,8 @@ export function Button({
   icon,
   style,
   accessibilityLabel,
+  selected,
+  testID,
 }: {
   title: string;
   onPress: () => void;
@@ -144,6 +149,9 @@ export function Button({
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /** Set for toggle-style buttons so screen readers (and tests) know the state. */
+  selected?: boolean;
+  testID?: string;
 }) {
   const { c } = useTheme();
   const bg =
@@ -160,6 +168,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      testID={testID}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [

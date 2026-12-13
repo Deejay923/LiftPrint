@@ -1,0 +1,3 @@
+# Maestro workspace config. Run all flows:  npm run e2e
+flows:
+  - "*.yaml"

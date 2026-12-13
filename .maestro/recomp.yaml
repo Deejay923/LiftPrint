@@ -1,0 +1,38 @@
+# Picking both goals = recomp: explains who it suits and suggests a small deficit.
+appId: com.dj923.fitnessapp
+---
+- launchApp:
+    clearState: true
+- tapOn: "Next"
+- tapOn:
+    id: "goals-age"
+- inputText: "34"
+- tapOn:
+    id: "goals-weight"
+- inputText: "185"
+- tapOn:
+    id: "goals-height-ft"
+- inputText: "5"
+- tapOn:
+    id: "goals-height-in"
+- inputText: "10"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "goal-build-muscle"
+- tapOn:
+    id: "goal-lose-fat"
+- tapOn:
+    id: "goal-build-muscle"
+- assertVisible: "Recomp: a small deficit.*"
+- scrollUntilVisible:
+    element:
+      text: "Calculate from my details"
+- tapOn: "Calculate from my details"
+# 2767 maintenance - 250, protein 2.2 g/kg of 83.9 kg
+- assertVisible:
+    id: "goals-kcal"
+    text: "2515"
+- assertVisible:
+    id: "goals-protein"
+    text: "185"

@@ -1,0 +1,17 @@
+# Bad input in the goals form shows an error instead of saving.
+appId: com.dj923.fitnessapp
+---
+- launchApp:
+    clearState: true
+- tapOn: "Next"
+- tapOn:
+    id: "goals-kcal"
+- eraseText: 6
+- inputText: "300"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Start"
+- tapOn: "Start"
+- assertVisible: "Calorie goal should be between 800 and 8000."
+- assertVisible: "Set your goals"

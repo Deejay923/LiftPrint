@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DEFAULT_SETTINGS, type Settings } from '@/db/settings';
-import { suggestGoals } from '@/lib/tdee';
+import { GOAL_NOTE, suggestGoals } from '@/lib/tdee';
 import { toKg } from '@/lib/units';
 
 import { GoalsEditor } from '../GoalsEditor';
@@ -25,8 +25,8 @@ describe('GoalsEditor', () => {
 
   it('asks for an age before suggesting goals', async () => {
     const { onSubmit } = await setup();
-    await fireEvent.press(button('Suggest my goals'));
-    expect(screen.getByText('Enter an age between 13 and 100.')).toBeOnTheScreen();
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByText('Enter an age between 13 and 100. (in About you, above)')).toBeOnTheScreen();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -36,7 +36,7 @@ describe('GoalsEditor', () => {
     await fireEvent.changeText(field('Weight (lb)'), '176');
     await fireEvent.changeText(field('Height (ft)'), '5');
     await fireEvent.changeText(field('(in)'), '11');
-    await fireEvent.press(button('Suggest my goals'));
+    await fireEvent.press(button('Calculate from my details'));
 
     const expected = suggestGoals({
       sex: 'male',
@@ -52,6 +52,78 @@ describe('GoalsEditor', () => {
     expect(expected.kcal).toBeLessThan(3500);
   });
 
+  it('confirms that the goal fields were updated', async () => {
+    await setup({ unit: 'kg', heightUnit: 'cm' });
+    await fireEvent.changeText(field('Age'), '30');
+    await fireEvent.changeText(field('Weight (kg)'), '80');
+    await fireEvent.changeText(field('Height (cm)'), '180');
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent('Updated the goals below from your details. Adjust any number if you like.');
+  });
+
+  it('clears the "updated" message once the details change again', async () => {
+    await setup({ unit: 'kg', heightUnit: 'cm' });
+    await fireEvent.changeText(field('Age'), '30');
+    await fireEvent.changeText(field('Weight (kg)'), '80');
+    await fireEvent.changeText(field('Height (cm)'), '180');
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByTestId('goal-suggestion')).toBeOnTheScreen();
+    await fireEvent.press(button('Build muscle'));
+    expect(screen.queryByTestId('goal-suggestion')).toBeNull();
+  });
+
+  it('shows profile errors next to the Calculate button, pointing at About you', async () => {
+    await setup();
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent('Enter an age between 13 and 100. (in About you, above)');
+  });
+
+  describe('goal toggles', () => {
+    it('starts at maintain with neither toggle on', async () => {
+      await setup();
+      expect(button('Lose fat')).not.toBeSelected();
+      expect(button('Build muscle')).not.toBeSelected();
+      expect(screen.getByText(GOAL_NOTE.maintain)).toBeOnTheScreen();
+    });
+
+    it('combines lose fat + build muscle into a recomp and explains who it suits', async () => {
+      await setup();
+      await fireEvent.press(button('Lose fat'));
+      await fireEvent.press(button('Build muscle'));
+      expect(button('Lose fat')).toBeSelected();
+      expect(button('Build muscle')).toBeSelected();
+      expect(screen.getByText(GOAL_NOTE.recomp)).toBeOnTheScreen();
+    });
+
+    it('turning one off leaves the other goal', async () => {
+      await setup();
+      await fireEvent.press(button('Lose fat'));
+      await fireEvent.press(button('Build muscle'));
+      await fireEvent.press(button('Lose fat'));
+      expect(screen.getByText(GOAL_NOTE.gain)).toBeOnTheScreen();
+    });
+
+    it('saves recomp in the profile and uses it for suggestions', async () => {
+      const { onSubmit } = await setup({ unit: 'kg', heightUnit: 'cm' });
+      await fireEvent.changeText(field('Age'), '30');
+      await fireEvent.changeText(field('Weight (kg)'), '80');
+      await fireEvent.changeText(field('Height (cm)'), '180');
+      await fireEvent.press(button('Lose fat'));
+      await fireEvent.press(button('Build muscle'));
+      await fireEvent.press(button('Calculate from my details'));
+      const g = suggestGoals({ sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'recomp' });
+      expect(field('Calories (kcal)').props.value).toBe(String(g.kcal));
+      await fireEvent.press(button('Save'));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ profile: expect.objectContaining({ goal: 'recomp' }) }));
+    });
+
+    it('restores both toggles from a saved recomp profile', async () => {
+      await setup({ profile: { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'recomp' } });
+      expect(button('Lose fat')).toBeSelected();
+      expect(button('Build muscle')).toBeSelected();
+    });
+  });
+
   it('uses cm when the height unit is cm', async () => {
     await setup({ unit: 'kg', heightUnit: 'cm' });
     expect(screen.queryByLabelText('Height (ft)')).toBeNull();
@@ -60,7 +132,7 @@ describe('GoalsEditor', () => {
     await fireEvent.changeText(field('Height (cm)'), '175');
     await fireEvent.press(button('Female'));
     await fireEvent.press(button('Lose fat'));
-    await fireEvent.press(button('Suggest my goals'));
+    await fireEvent.press(button('Calculate from my details'));
     const expected = suggestGoals({ sex: 'female', age: 25, heightCm: 175, weightKg: 70, activity: 'moderate', goal: 'lose' });
     expect(field('Calories (kcal)').props.value).toBe(String(expected.kcal));
   });
@@ -70,8 +142,8 @@ describe('GoalsEditor', () => {
     await fireEvent.changeText(field('Age'), '30');
     await fireEvent.changeText(field('Weight (kg)'), '80');
     await fireEvent.changeText(field('Height (cm)'), '18');
-    await fireEvent.press(button('Suggest my goals'));
-    expect(screen.getByText('Enter a valid height.')).toBeOnTheScreen();
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByText('Enter a valid height. (in About you, above)')).toBeOnTheScreen();
   });
 
   it('blocks saving a calorie goal outside 800–8000', async () => {

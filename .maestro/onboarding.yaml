@@ -1,0 +1,42 @@
+# First run: units -> goals (suggested from a body profile) -> Today.
+# Needs a build with the JS bundled in (release build), because clearState
+# wipes the dev client's server list.
+appId: com.dj923.fitnessapp
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome"
+- tapOn: "Next"
+
+- assertVisible: "Set your goals"
+- tapOn:
+    id: "goals-age"
+- inputText: "34"
+- tapOn:
+    id: "goals-weight"
+- inputText: "185"
+- tapOn:
+    id: "goals-height-ft"
+- inputText: "5"
+- tapOn:
+    id: "goals-height-in"
+- inputText: "10"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Calculate from my details"
+- tapOn: "Calculate from my details"
+# Mifflin-St Jeor, male, 34y, 185 lb, 5'10", moderate activity, maintain
+- assertVisible:
+    id: "goals-kcal"
+    text: "2765"
+- scrollUntilVisible:
+    element:
+      text: "Start"
+- assertVisible: "Macros add up to.*"
+- tapOn: "Start"
+
+- assertVisible: "Daily goal: 2765 kcal"
+- assertVisible: "Protein 150 g · Carbs 373 g · Fat 75 g"

@@ -1,0 +1,14 @@
+# Goals survive killing the app.
+appId: com.dj923.fitnessapp
+tags:
+  - smoke
+---
+- runFlow: onboarding.yaml
+- stopApp
+- launchApp
+- assertVisible: "Daily goal: 2765 kcal"
+- assertNotVisible: "Welcome"
+- tapOn: "Workout"
+- assertVisible: "ready \\(85 exercises\\)."
+- tapOn: "Profile"
+- assertVisible: "2765"
