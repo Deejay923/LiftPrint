@@ -1,5 +1,4 @@
 import { Card, Screen, T } from '@/components/ui';
-import { formatDateLabel, toLocalDate } from '@/lib/dates';
 import { useSettings } from '@/state/SettingsContext';
 
 export default function Today() {
@@ -7,7 +6,7 @@ export default function Today() {
   return (
     <Screen>
       <T variant="small" muted>
-        {formatDateLabel(toLocalDate())}
+        {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       </T>
       <T variant="heading">Today</T>
       <Card>
