@@ -38,7 +38,8 @@ export function flagsFromGoal(goal: GoalType): { loseFat: boolean; buildMuscle: 
 
 /** Plain-language explanation shown under the goal toggles. */
 export const GOAL_NOTE: Record<GoalType, string> = {
-  maintain: 'Eat at maintenance. Turn on a goal above to cut, bulk, or do both.',
+  maintain:
+    'Eat at maintenance to hold your weight steady, with enough protein to keep (and slowly build) muscle while you train.',
   lose: 'About a 500 kcal daily deficit (roughly 1 lb a week), with extra protein so the weight you lose is fat, not muscle.',
   gain: 'A lean bulk: about 300 kcal over maintenance. Bigger surpluses mostly add fat, not more muscle.',
   recomp:

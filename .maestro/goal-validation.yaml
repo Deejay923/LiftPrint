@@ -1,8 +1,7 @@
 # Bad input in the goals form shows an error instead of saving.
 appId: com.dj923.fitnessapp
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/fresh-launch.yaml
 - tapOn: "Next"
 - scrollUntilVisible:
     element:

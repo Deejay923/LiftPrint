@@ -55,3 +55,19 @@ export function formatDuration(totalSeconds: number): string {
   const sec = s % 60;
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
+
+/** Parses "1:30", "90" (seconds) or "1:02:05"; null for empty or invalid input. */
+export function parseDuration(text: string): number | null {
+  const t = text.trim();
+  if (!t) return null;
+  const parts = t.split(':');
+  if (parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
+  return parts.reduce((total, p) => total * 60 + Number(p), 0);
+}
+
+/** "9:05 AM": a wall-clock time for notifications and banners. */
+export function formatClockTime(d: Date): string {
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+}

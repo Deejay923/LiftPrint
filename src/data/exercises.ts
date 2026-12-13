@@ -1,4 +1,4 @@
-import type { LogType } from '@/db/types';
+import type { LoadType, LogType } from '@/db/types';
 
 /**
  * Built-in exercise library. Bump SEED_VERSION whenever this list changes so existing installs
@@ -7,7 +7,7 @@ import type { LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 export type Muscle =
   | 'chest'
@@ -723,6 +723,18 @@ export const SEED_EXERCISES: SeedExercise[] = [
   { slug: 'step-up', name: 'Step-Up (Dumbbell)', primary: 'quads', secondary: ['glutes'], equipment: 'dumbbell', cues: ['Drive through the top foot', "Don't push off the bottom leg"] },
   { slug: 'lying-leg-curl', name: 'Lying Leg Curl (Machine)', primary: 'hamstrings', equipment: 'machine', cues: ['Hips pressed into the pad', 'Slow lowering'] },
 
+  // ───────────── Single-arm / single-leg ─────────────
+  { slug: 'single-arm-cable-row', name: 'Single-Arm Row (Cable)', primary: 'lats', secondary: ['upper_back', 'biceps'], equipment: 'cable', cues: ['Reach forward for a full stretch', 'Pull your elbow to your hip', "Don't twist your torso to finish"] },
+  { slug: 'single-arm-lat-pulldown', name: 'Single-Arm Lat Pulldown (Cable)', primary: 'lats', secondary: ['biceps'], equipment: 'cable', cues: ['Pull your elbow down to your side', 'Let the shoulder rise at the top for a stretch'] },
+  { slug: 'single-arm-lateral-raise', name: 'Single-Arm Lateral Raise (Dumbbell)', primary: 'shoulders', equipment: 'dumbbell', cues: ['Hold something with your free hand for balance', 'Raise to shoulder height, no swinging'] },
+  { slug: 'single-arm-cable-curl', name: 'Single-Arm Curl (Cable)', primary: 'biceps', equipment: 'cable', cues: ['Elbow stays by your side', 'Squeeze at the top'] },
+  { slug: 'single-arm-pushdown', name: 'Single-Arm Triceps Pushdown (Cable)', primary: 'triceps', equipment: 'cable', cues: ['Elbow pinned to your side', 'Full lockout at the bottom'] },
+  { slug: 'single-leg-extension', name: 'Single-Leg Extension (Machine)', primary: 'quads', equipment: 'machine', cues: ['Same seat setup as two legs', 'Pause at the top'] },
+  { slug: 'single-leg-curl', name: 'Single-Leg Curl (Machine)', primary: 'hamstrings', equipment: 'machine', cues: ['Hips stay down on the pad', 'Slow on the way back'] },
+  { slug: 'single-leg-press', name: 'Single-Leg Press (Machine)', primary: 'quads', secondary: ['glutes'], equipment: 'machine', cues: ['Foot in the middle of the platform', "Don't let your lower back round at the bottom"] },
+  { slug: 'single-leg-rdl', name: 'Single-Leg Romanian Deadlift (Dumbbell)', primary: 'hamstrings', secondary: ['glutes', 'lower_back'], equipment: 'dumbbell', cues: ['Hips stay square to the floor', 'Hold something for balance if needed'] },
+  { slug: 'single-leg-calf-raise', name: 'Single-Leg Calf Raise (Dumbbell)', primary: 'calves', equipment: 'dumbbell', cues: ['Full stretch at the bottom', 'Hold a rail for balance'] },
+
   // ───────────── Core ─────────────
   {
     slug: 'plank',
@@ -785,3 +797,67 @@ export const SEED_EXERCISES: SeedExercise[] = [
   { slug: 'elliptical', name: 'Elliptical', primary: 'cardio', equipment: 'cardio_machine', logType: 'distance_duration' },
   { slug: 'jump-rope', name: 'Jump Rope', primary: 'cardio', secondary: ['calves'], equipment: 'other', logType: 'duration' },
 ];
+
+/* ───────── Training flags ─────────
+ * Kept as lists so they're easy to skim and correct. These are seed-owned: a seed update rewrites
+ * them, but the user's own per-exercise overrides (compound_override, unilateral_override) survive.
+ */
+
+/** Multi-joint lifts. They get the "compound" scheme and failure window by default. */
+export const COMPOUND_SLUGS = new Set<string>([
+  'barbell-bench-press', 'incline-barbell-bench-press', 'dumbbell-bench-press', 'incline-dumbbell-press',
+  'push-up', 'machine-chest-press', 'dips', 'decline-bench-press', 'smith-bench-press', 'close-grip-bench-press',
+  'deadlift', 'rack-pull', 'pull-up', 'chin-up', 'lat-pulldown', 'assisted-pull-up', 'barbell-row', 'dumbbell-row',
+  'seated-cable-row', 't-bar-row', 'chest-supported-row', 'machine-row', 'single-arm-cable-row', 'single-arm-lat-pulldown',
+  'overhead-press', 'seated-dumbbell-press', 'arnold-press', 'machine-shoulder-press',
+  'back-squat', 'front-squat', 'smith-squat', 'hack-squat', 'goblet-squat', 'leg-press', 'single-leg-press',
+  'romanian-deadlift', 'single-leg-rdl', 'sumo-deadlift', 'trap-bar-deadlift', 'good-morning', 'hip-thrust',
+  'bulgarian-split-squat', 'walking-lunge', 'step-up',
+]);
+
+/** One side at a time: logged as separate left and right reps. */
+export const UNILATERAL_SLUGS = new Set<string>([
+  'dumbbell-row', 'concentration-curl', 'cable-lateral-raise', 'bulgarian-split-squat', 'walking-lunge', 'step-up',
+  'single-arm-cable-row', 'single-arm-lat-pulldown', 'single-arm-lateral-raise', 'single-arm-cable-curl',
+  'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
+  'single-leg-calf-raise',
+]);
+
+/** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
+const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
+  // One dumbbell, typed weight is the whole load.
+  'goblet-squat': 'total',
+  'dumbbell-overhead-extension': 'total',
+  'dumbbell-row': 'total',
+  'concentration-curl': 'total',
+  'single-arm-lateral-raise': 'total',
+  'single-leg-rdl': 'total',
+  'single-leg-calf-raise': 'total',
+  // Body weight plus optional added weight (belt, vest, plate).
+  'push-up': 'bodyweight_plus',
+  dips: 'bodyweight_plus',
+  'pull-up': 'bodyweight_plus',
+  'chin-up': 'bodyweight_plus',
+  'bench-dip': 'bodyweight_plus',
+  'back-extension': 'bodyweight_plus',
+  // Assistance is subtracted from body weight.
+  'assisted-pull-up': 'assisted',
+};
+
+export interface SeedFlags {
+  isCompound: boolean;
+  isUnilateral: boolean;
+  loadType: LoadType;
+}
+
+export function seedFlags(ex: SeedExercise): SeedFlags {
+  const byEquipment: LoadType = ex.equipment === 'dumbbell' || ex.equipment === 'kettlebell' ? 'per_hand' : 'total';
+  return {
+    isCompound: COMPOUND_SLUGS.has(ex.slug),
+    isUnilateral: UNILATERAL_SLUGS.has(ex.slug),
+    loadType: LOAD_TYPE_OVERRIDES[ex.slug] ?? byEquipment,
+  };
+}
+
+/** Exported for tests: every slug a flag list mentions must exist. */
+export const FLAGGED_SLUGS = [...COMPOUND_SLUGS, ...UNILATERAL_SLUGS, ...Object.keys(LOAD_TYPE_OVERRIDES)];

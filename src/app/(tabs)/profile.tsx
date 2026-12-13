@@ -1,8 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
+import { Dialog } from '@/components/Dialog';
 import { GoalsEditor } from '@/components/GoalsEditor';
+import { RepRangePicker } from '@/components/RepRangePicker';
 import { Button, Card, Field, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
 import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
@@ -24,7 +26,7 @@ export default function Profile() {
     try {
       await shareBackup(db);
     } catch (e) {
-      Alert.alert('Export failed', e instanceof Error ? e.message : String(e));
+      Dialog.alert('Export failed', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -36,18 +38,18 @@ export default function Profile() {
       const res = await pickAndImportBackup(db, mode);
       if (res) {
         await reload();
-        Alert.alert('Import complete', `${res.rows} records imported.`);
+        Dialog.alert('Import complete', `${res.rows} records imported.`);
       }
     } catch (e) {
       const msg = e instanceof BackupError ? e.message : `Nothing was changed. (${e instanceof Error ? e.message : e})`;
-      Alert.alert('Import failed', msg);
+      Dialog.alert('Import failed', msg);
     } finally {
       setBusy(null);
     }
   };
 
   const confirmImport = () =>
-    Alert.alert('Import backup', 'Replace deletes everything on this phone first. Merge keeps both, newest edit wins.', [
+    Dialog.alert('Import backup', 'Replace deletes everything on this phone first. Merge keeps both, newest edit wins.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Merge', onPress: () => runImport('merge') },
       { text: 'Replace all', style: 'destructive', onPress: () => runImport('replace') },
@@ -120,6 +122,11 @@ export default function Profile() {
         <WorkoutDefaults />
       </Card>
 
+      <SectionTitle>Notifications</SectionTitle>
+      <Card>
+        <NotificationSettings />
+      </Card>
+
       <SectionTitle>Health Connect</SectionTitle>
       <HealthConnectSection health={health} />
 
@@ -149,33 +156,67 @@ function Goal({ label, value }: { label: string; value: string }) {
   );
 }
 
+const ON_OFF = [
+  { label: 'On', value: 'on' },
+  { label: 'Off', value: 'off' },
+] as const;
+
+function NotificationSettings() {
+  const { settings, update } = useSettings();
+  const row = (title: string, detail: string, on: boolean, set: (on: boolean) => void, testID: string) => (
+    <View style={{ gap: space.xs }}>
+      <T weight="600">{title}</T>
+      <T variant="caption" muted>
+        {detail}
+      </T>
+      <View testID={testID}>
+        <Segmented options={[...ON_OFF]} value={on ? 'on' : 'off'} onChange={(v) => set(v === 'on')} />
+      </View>
+    </View>
+  );
+  return (
+    <View style={{ gap: space.lg }}>
+      {row(
+        'Workout in progress',
+        'Stays in your notification shade during a workout, with a live workout clock and rest countdown. Tap it to jump back in.',
+        settings.workoutNotification,
+        (on) => update({ workoutNotification: on }),
+        'notify-workout',
+      )}
+      {row(
+        'Rest is over',
+        'Alerts you when your rest ends while the app is in the background or the screen is off.',
+        settings.restNotification,
+        (on) => update({ restNotification: on }),
+        'notify-rest',
+      )}
+      <T variant="caption" muted>
+        If nothing shows, check that notifications are allowed for LiftPrint in Android settings.
+      </T>
+    </View>
+  );
+}
+
 function WorkoutDefaults() {
   const { settings, update } = useSettings();
   const [rest, setRest] = useState(String(settings.defaultRestSeconds));
-  const [min, setMin] = useState(String(settings.repMin));
-  const [max, setMax] = useState(String(settings.repMax));
 
-  const save = () => {
+  const saveRest = () => {
     const r = Number(rest);
-    const lo = Number(min);
-    const hi = Number(max);
-    if (!Number.isInteger(r) || r < 0 || r > 900) return Alert.alert('Rest must be 0–900 seconds.');
-    if (!Number.isInteger(lo) || !Number.isInteger(hi) || lo < 1 || hi < lo || hi > 100) {
-      return Alert.alert('Rep range must be whole numbers with min ≤ max.');
-    }
-    update({ defaultRestSeconds: r, repMin: lo, repMax: hi });
+    if (!Number.isInteger(r) || r < 0 || r > 900) return Dialog.alert('Rest must be 0–900 seconds.');
+    update({ defaultRestSeconds: r });
   };
 
   return (
     <View style={{ gap: space.md }}>
-      <Field label="Rest timer (seconds)" keyboardType="number-pad" value={rest} onChangeText={setRest} onEndEditing={save} />
-      <Row gap={space.md}>
-        <Field label="Rep range min" keyboardType="number-pad" value={min} onChangeText={setMin} onEndEditing={save} style={{ flex: 1 }} />
-        <Field label="Rep range max" keyboardType="number-pad" value={max} onChangeText={setMax} onEndEditing={save} style={{ flex: 1 }} />
-      </Row>
-      <T variant="caption" muted>
-        Used for progression tips: hit the top of the range on every set and the app suggests adding weight.
+      <Field label="Rest timer (seconds)" keyboardType="number-pad" value={rest} onChangeText={setRest} onEndEditing={saveRest} />
+      <T variant="small" muted weight="600">
+        Rep range for new exercises
       </T>
+      <T variant="caption" muted>
+        Shown as the target in each reps field during a workout.
+      </T>
+      <RepRangePicker min={settings.repMin} max={settings.repMax} onChange={(repMin, repMax) => update({ repMin, repMax })} />
     </View>
   );
 }

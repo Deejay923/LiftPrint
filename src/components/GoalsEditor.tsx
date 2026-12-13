@@ -200,7 +200,18 @@ export function GoalsEditor({
           ))}
         </View>
         <T variant="small" muted weight="600">
-          Goal (pick one or both)
+          Goal
+        </T>
+        <Button
+          title="Maintain weight"
+          testID="goal-maintain"
+          icon={<CheckIcon on={draft.goal === 'maintain'} />}
+          variant={draft.goal === 'maintain' ? 'primary' : 'secondary'}
+          selected={draft.goal === 'maintain'}
+          onPress={() => set('goal', 'maintain')}
+        />
+        <T variant="caption" muted>
+          Or pick one or both:
         </T>
         <Row gap={space.sm}>
           <Button

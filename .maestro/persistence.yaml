@@ -9,6 +9,8 @@ tags:
 - assertVisible: "Daily goal: 2765 kcal"
 - assertNotVisible: "Welcome"
 - tapOn: "Workout"
-- assertVisible: ".*ready \\(85 exercises\\)\\."
+- assertVisible:
+    id: "start-workout"
+- waitForAnimationToEnd
 - tapOn: "Profile"
 - assertVisible: "2765"

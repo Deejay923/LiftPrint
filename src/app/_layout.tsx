@@ -7,12 +7,18 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '@/components/Dialog';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { migrateDb } from '@/db/schema';
+import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
+import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
 import { SettingsProvider } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
 export const DB_NAME = 'fitness.db';
+
+/** Deep links (e.g. tapping the workout notification) open on top of the tabs, so back works. */
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function RootLayout() {
   const { dark, c } = useTheme();
@@ -25,22 +31,34 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb}>
         <SettingsProvider>
-          <StatusBar style={dark ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: c.bg },
-              headerTintColor: c.text,
-              headerShadowVisible: false,
-              contentStyle: { backgroundColor: c.bg },
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-          </Stack>
+          <ActiveWorkoutProvider>
+            <StatusBar style={dark ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: c.bg },
+                headerTintColor: c.text,
+                headerShadowVisible: false,
+                contentStyle: { backgroundColor: c.bg },
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+              <Stack.Screen name="workout/active" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+              <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
+            </Stack>
+            <DialogHost />
+            <NotificationTaps />
+          </ActiveWorkoutProvider>
         </SettingsProvider>
       </SQLiteProvider>
     </SafeAreaProvider>
   );
+}
+
+/** Lives inside ActiveWorkoutProvider so it can tell whether there's a workout to open. */
+function NotificationTaps() {
+  useWorkoutNotificationTaps();
+  return null;
 }
 
 /** Shown instead of a blank screen if anything below the root throws. */

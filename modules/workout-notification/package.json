@@ -1,0 +1,6 @@
+{
+  "name": "workout-notification",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local module: the ongoing 'workout in progress' notification with a live chronometer (Android)."
+}

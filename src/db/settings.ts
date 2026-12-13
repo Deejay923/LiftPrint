@@ -17,6 +17,10 @@ export interface Settings {
   repMax: number;
   /** 0 = Sunday, 1 = Monday */
   weekStart: number;
+  /** The ongoing "workout in progress" notification with the live timer. */
+  workoutNotification: boolean;
+  /** The "rest is over" alert when the app is in the background. */
+  restNotification: boolean;
   profile: BodyProfile | null;
 }
 
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: Settings = {
   repMin: 8,
   repMax: 12,
   weekStart: 1,
+  workoutNotification: true,
+  restNotification: true,
   profile: null,
 };
 

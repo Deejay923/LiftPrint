@@ -1,0 +1,405 @@
+/**
+ * The workout in progress. The database is the source of truth: typed values update memory at
+ * once and are written after a short debounce; ticking a set, and anything that changes the
+ * structure (adding, removing, reordering), writes straight away. Pending writes are flushed when
+ * the app goes to the background, so killing it mid-workout loses nothing.
+ */
+import * as Haptics from 'expo-haptics';
+import { useSQLiteContext } from 'expo-sqlite';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AppState, Platform } from 'react-native';
+
+import { updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
+import type { SetType } from '@/db/types';
+import * as repo from '@/db/workouts';
+import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
+import { needsBodyweight } from '@/lib/load';
+import {
+  cancelRestEnd,
+  ensureNotificationPermission,
+  hideOngoing,
+  scheduleRestEnd,
+  setUpWorkoutNotifications,
+  showOngoing,
+} from '@/lib/workoutNotifications';
+import { reexpressWeights, type WeightUnit } from '@/lib/units';
+import { useSettings } from '@/state/SettingsContext';
+
+const WRITE_DELAY_MS = 300;
+
+/** Until set schemes arrive (stage 2b), every new exercise gets the Profile defaults. */
+export function defaultPlan(s: { repMin: number; repMax: number; defaultRestSeconds: number }, count = 3): PlannedSet[] {
+  return Array.from({ length: count }, () => ({
+    type: 'working' as SetType,
+    target_rep_min: s.repMin,
+    target_rep_max: s.repMax,
+    target_to_failure: false,
+    target_rir: null,
+    rest_after_s: s.defaultRestSeconds,
+  }));
+}
+
+export function applySetPatch(full: WorkoutFull, setId: string, patch: Partial<SetRow>): WorkoutFull {
+  return {
+    ...full,
+    exercises: full.exercises.map((e) =>
+      e.sets.some((s) => s.id === setId)
+        ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
+        : e,
+    ),
+  };
+}
+
+interface ActiveWorkoutValue {
+  /** null when no workout is in progress. */
+  full: WorkoutFull | null;
+  loading: boolean;
+  /** Last session's completed sets, per exercise id. */
+  previous: Record<string, SetRow[]>;
+  /** Set when notification permission was refused: the timer then only runs in the app. */
+  notificationsOff: boolean;
+  /** A set waiting for the user's body weight before it can be ticked. */
+  bodyweightNeeded: boolean;
+  start: () => Promise<void>;
+  addExercises: (exerciseIds: string[]) => Promise<void>;
+  patchSet: (setId: string, patch: SetPatch) => void;
+  /** Logs one exercise in kg or lb (e.g. a kg-only machine), converting weights already filled in. */
+  setExerciseUnit: (weId: string, unit: WeightUnit) => void;
+  toggleSet: (setId: string) => Promise<void>;
+  submitBodyweight: (kg: number, input: number) => Promise<void>;
+  cancelBodyweight: () => void;
+  addSet: (weId: string) => Promise<void>;
+  deleteSet: (setId: string) => Promise<void>;
+  removeExercise: (weId: string) => Promise<void>;
+  moveExercise: (weId: string, direction: -1 | 1) => Promise<void>;
+  setExerciseNotes: (weId: string, notes: string) => Promise<void>;
+  updatePrefs: (exerciseId: string, prefs: ExercisePrefs) => Promise<void>;
+  adjustRest: (deltaSeconds: number) => Promise<void>;
+  skipRest: () => Promise<void>;
+  rename: (name: string) => Promise<void>;
+  finish: () => Promise<repo.FinishResult | null>;
+  discard: () => Promise<void>;
+  completedCount: () => number;
+}
+
+const Ctx = createContext<ActiveWorkoutValue | null>(null);
+
+export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
+  const db = useSQLiteContext();
+  const { settings } = useSettings();
+  const [full, setFull] = useState<WorkoutFull | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [previous, setPrevious] = useState<Record<string, SetRow[]>>({});
+  const [notificationsOff, setNotificationsOff] = useState(false);
+  const [pendingTick, setPendingTick] = useState<string | null>(null);
+  /** Bumped after a permission prompt, so the ongoing notification is posted once allowed. */
+  const [permissionAsked, setPermissionAsked] = useState(0);
+
+  const fullRef = useRef<WorkoutFull | null>(null);
+  useEffect(() => {
+    fullRef.current = full;
+  }, [full]);
+  const pending = useRef(new Map<string, SetPatch>());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const writes = [...pending.current.entries()];
+    pending.current.clear();
+    for (const [id, patch] of writes) await repo.updateSet(db, id, patch);
+  }, [db]);
+
+  const loadPrevious = useCallback(
+    async (f: WorkoutFull | null) => {
+      if (!f) return setPrevious({});
+      const entries = await Promise.all(
+        f.exercises.map(async (e) => [e.exercise.id, await repo.getPreviousSets(db, e.exercise.id, f.workout.id)] as const),
+      );
+      setPrevious(Object.fromEntries(entries));
+    },
+    [db],
+  );
+
+  const reload = useCallback(async () => {
+    await flush();
+    const active = await repo.getActiveWorkout(db);
+    const f = active ? await repo.loadWorkout(db, active.id) : null;
+    setFull(f);
+    await loadPrevious(f);
+    return f;
+  }, [db, flush, loadPrevious]);
+
+  useEffect(() => {
+    let alive = true;
+    setUpWorkoutNotifications().catch(() => {});
+    Promise.resolve()
+      .then(reload)
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reload]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void flush();
+    });
+    return () => sub.remove();
+  }, [flush]);
+
+  const workoutId = full?.workout.id;
+
+  const start = useCallback(async () => {
+    await repo.startWorkout(db);
+    await reload();
+    // Ask on start: the "workout in progress" notification needs it from the first moment.
+    if (Platform.OS === 'android' && (settings.workoutNotification || settings.restNotification)) {
+      const ok = await ensureNotificationPermission().catch(() => false);
+      setNotificationsOff(!ok);
+      setPermissionAsked((n) => n + 1);
+    }
+  }, [db, reload, settings.workoutNotification, settings.restNotification]);
+
+  // Keep the ongoing notification in step with the workout. Keyed on what it shows, so
+  // typing weights doesn't re-post it.
+  const ongoing = full
+    ? {
+        name: full.workout.name,
+        startedAt: full.workout.started_at,
+        setsDone: full.exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0),
+        restUntil: full.workout.rest_until,
+      }
+    : null;
+  const ongoingKey = ongoing ? JSON.stringify(ongoing) : null;
+  const workoutNotificationOn = settings.workoutNotification;
+  useEffect(() => {
+    if (loading || Platform.OS !== 'android') return;
+    const state = ongoingKey ? (JSON.parse(ongoingKey) as NonNullable<typeof ongoing>) : null;
+    if (!state || !workoutNotificationOn) {
+      hideOngoing();
+      return;
+    }
+    showOngoing(state);
+    // When the rest ends, switch from the countdown back to the workout clock. (If the app is
+    // asleep then, the countdown runs past zero until the app wakes; that still reads right.)
+    const left = state.restUntil ? new Date(state.restUntil).getTime() - Date.now() : 0;
+    if (left <= 0) return;
+    const t = setTimeout(() => showOngoing(state), left + 500);
+    return () => clearTimeout(t);
+  }, [ongoingKey, loading, permissionAsked, workoutNotificationOn]);
+
+  // Turning the rest alert off mid-rest cancels the one already scheduled.
+  const restNotificationOn = settings.restNotification;
+  useEffect(() => {
+    if (!restNotificationOn) cancelRestEnd().catch(() => {});
+  }, [restNotificationOn]);
+
+  const addExercises = useCallback(
+    async (ids: string[]) => {
+      if (!workoutId) return;
+      await flush();
+      for (const id of ids) await repo.addExercise(db, workoutId, id, defaultPlan(settings));
+      await reload();
+    },
+    [db, flush, reload, settings, workoutId],
+  );
+
+  const patchSet = useCallback(
+    (setId: string, patch: SetPatch) => {
+      setFull((f) => (f ? applySetPatch(f, setId, patch) : f));
+      pending.current.set(setId, { ...pending.current.get(setId), ...patch });
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void flush(), WRITE_DELAY_MS);
+    },
+    [flush],
+  );
+
+  const findSet = (setId: string) => {
+    for (const e of fullRef.current?.exercises ?? []) {
+      const s = e.sets.find((x) => x.id === setId);
+      if (s) return { entry: e, set: s };
+    }
+    return null;
+  };
+
+  const startRest = useCallback(
+    async (restUntil: string | null, exerciseName: string) => {
+      if (!restUntil || !restNotificationOn) return cancelRestEnd().catch(() => {});
+      if (Platform.OS === 'web') return;
+      try {
+        const ok = await ensureNotificationPermission();
+        setNotificationsOff(!ok);
+        if (ok) await scheduleRestEnd(restUntil, exerciseName);
+      } catch {
+        setNotificationsOff(true);
+      }
+    },
+    [restNotificationOn],
+  );
+
+  const tick = useCallback(
+    async (setId: string, bodyweightKg?: number) => {
+      const found = findSet(setId);
+      if (!found) return;
+      const { entry, set } = found;
+      const completing = !set.completed;
+      if (completing && needsBodyweight(entry.exercise.load_type) && set.bodyweight_kg == null) {
+        const bw = bodyweightKg ?? (await resolveBodyweight(db));
+        if (bw == null) {
+          setPendingTick(setId);
+          return;
+        }
+        patchSet(setId, { bodyweight_kg: bw });
+      }
+      await flush();
+      const now = new Date();
+      setFull((f) =>
+        f ? applySetPatch(f, setId, { completed: completing ? 1 : 0, completed_at: completing ? now.toISOString() : null }) : f,
+      );
+      const { restUntil } = await repo.completeSet(db, setId, completing, now);
+      if (completing) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
+        await startRest(restUntil, entry.exercise.name);
+      }
+    },
+    // findSet reads a ref, so it never goes stale.
+    [db, flush, patchSet, startRest],
+  );
+
+  const toggleSet = useCallback((setId: string) => tick(setId), [tick]);
+
+  const submitBodyweight = useCallback(
+    async (kg: number, input: number) => {
+      await repo.saveBodyweight(db, kg, input, settings.unit);
+      const id = pendingTick;
+      setPendingTick(null);
+      if (id) await tick(id, kg);
+    },
+    [db, pendingTick, settings.unit, tick],
+  );
+
+  const structural = useCallback(
+    async (fn: () => Promise<unknown>) => {
+      await flush();
+      await fn();
+      await reload();
+    },
+    [flush, reload],
+  );
+
+  const setRest = useCallback(
+    async (restUntil: string | null) => {
+      if (!workoutId) return;
+      await repo.setRestUntil(db, workoutId, restUntil);
+      setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
+      if (restUntil && !notificationsOff && restNotificationOn) await scheduleRestEnd(restUntil).catch(() => {});
+      else await cancelRestEnd().catch(() => {});
+    },
+    [db, notificationsOff, restNotificationOn, workoutId],
+  );
+
+  const value = useMemo<ActiveWorkoutValue>(
+    () => ({
+      full,
+      loading,
+      previous,
+      notificationsOff,
+      bodyweightNeeded: pendingTick != null,
+      start,
+      addExercises,
+      patchSet,
+      setExerciseUnit: (weId, unit) => {
+        const entry = fullRef.current?.exercises.find((e) => e.we.id === weId);
+        for (const set of entry?.sets ?? []) patchSet(set.id, reexpressWeights(set, unit));
+      },
+      toggleSet,
+      submitBodyweight,
+      cancelBodyweight: () => setPendingTick(null),
+      addSet: (weId) => structural(() => repo.addSet(db, weId)),
+      deleteSet: (setId) => structural(() => repo.deleteSet(db, setId)),
+      removeExercise: (weId) => structural(() => repo.removeExercise(db, weId)),
+      moveExercise: (weId, dir) => structural(() => repo.moveExercise(db, weId, dir)),
+      setExerciseNotes: (weId, notes) => structural(() => repo.setExerciseNotes(db, weId, notes)),
+      updatePrefs: (exerciseId, prefs) => structural(() => updateExercisePrefs(db, exerciseId, prefs)),
+      adjustRest: async (delta) => {
+        const until = full?.workout.rest_until;
+        if (!until) return;
+        const next = new Date(new Date(until).getTime() + delta * 1000);
+        await setRest(next.getTime() <= Date.now() ? null : next.toISOString());
+      },
+      skipRest: () => setRest(null),
+      rename: (name) => structural(() => repo.renameWorkout(db, workoutId!, name)),
+      finish: async () => {
+        if (!workoutId) return null;
+        await flush();
+        const result = await repo.finishWorkout(db, workoutId);
+        await cancelRestEnd().catch(() => {});
+        await reload();
+        return result;
+      },
+      discard: async () => {
+        if (!workoutId) return;
+        pending.current.clear();
+        await repo.discardWorkout(db, workoutId);
+        await cancelRestEnd().catch(() => {});
+        await reload();
+      },
+      completedCount: () =>
+        (fullRef.current?.exercises ?? []).reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0),
+    }),
+    [
+      full,
+      loading,
+      previous,
+      notificationsOff,
+      pendingTick,
+      start,
+      addExercises,
+      patchSet,
+      toggleSet,
+      submitBodyweight,
+      structural,
+      db,
+      setRest,
+      workoutId,
+      flush,
+      reload,
+    ],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Latest weigh-in from the app, else Health Connect's; null means ask the user. */
+async function resolveBodyweight(db: Parameters<typeof repo.latestBodyweightKg>[0]): Promise<number | null> {
+  const local = await repo.latestBodyweightKg(db);
+  if (local != null) return local;
+  if (Platform.OS !== 'android') return null;
+  try {
+    // Loaded lazily: the native module only exists in the Android build.
+    const { readLatestWeight } = await import('@/health/healthConnect');
+    return (await readLatestWeight())?.kg ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function useActiveWorkout(): ActiveWorkoutValue {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useActiveWorkout must be used inside ActiveWorkoutProvider');
+  return ctx;
+}
+

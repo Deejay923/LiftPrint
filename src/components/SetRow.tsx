@@ -1,0 +1,289 @@
+import { memo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { T } from '@/components/ui';
+import type { ExerciseRow } from '@/db/exercises';
+import type { SetPatch, SetRow as SetData } from '@/db/workouts';
+import { formatDuration, parseDuration } from '@/lib/dates';
+import { isUnilateral } from '@/lib/exercise';
+import { copyFromPrevious, formatPrevious, repTarget } from '@/lib/setFormat';
+import {
+  displayWeight,
+  distanceUnitFor,
+  formatNumber,
+  makeStoredWeight,
+  metresFrom,
+  metresTo,
+  parseDecimal,
+  WEIGHT_INCREMENT,
+  type WeightUnit,
+} from '@/lib/units';
+import { radius, space, touch, useTheme } from '@/theme';
+
+type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance';
+
+/** Column widths shared with the header row in the exercise card. */
+export const COL = { label: 36, check: 48 } as const;
+
+/**
+ * A text field that keeps what the user is typing ("102." stays "102.") but follows the stored
+ * value when it really changes from outside (copying last time's set, a stepper tap).
+ */
+function useFieldText(value: string, parse: (t: string) => number | null = parseDecimal): [string, (t: string) => void] {
+  const [text, setText] = useState(value);
+  const [prev, setPrev] = useState(value);
+  // Adjusting state while rendering when a prop changes (React's recommended pattern).
+  if (value !== prev) {
+    setPrev(value);
+    if (parse(text) !== parse(value)) setText(value);
+  }
+  return [text, setText];
+}
+
+const int = (t: string): number | null => {
+  const n = parseDecimal(t);
+  return n == null ? null : Math.max(0, Math.round(n));
+};
+
+export interface SetRowProps {
+  label: string;
+  set: SetData;
+  exercise: ExerciseRow;
+  unit: WeightUnit;
+  previous?: SetData;
+  onPatch: (setId: string, patch: SetPatch) => void;
+  onToggle: (setId: string) => void;
+  onLabelPress: (setId: string) => void;
+}
+
+export const SetRow = memo(function SetRow({ label, set, exercise, unit, previous, onPatch, onToggle, onLabelPress }: SetRowProps) {
+  const { c } = useTheme();
+  const [focused, setFocused] = useState<FieldKey | null>(null);
+  const perSide = isUnilateral(exercise);
+  const log = exercise.log_type;
+  const du = distanceUnitFor(unit);
+  const done = Boolean(set.completed);
+
+  const weightStr = (() => {
+    const w = displayWeight(set, unit);
+    return w == null ? '' : formatNumber(w);
+  })();
+  const rightStr = (() => {
+    const w = displayWeight(
+      { weight_kg: set.right_weight_kg, weight_input: set.right_weight_input, input_unit: set.input_unit },
+      unit,
+    );
+    return w == null ? '' : formatNumber(w);
+  })();
+
+  const [weight, setWeight] = useFieldText(weightStr);
+  const [rightWeight, setRightWeight] = useFieldText(rightStr);
+  const [reps, setReps] = useFieldText(set.reps == null ? '' : String(set.reps));
+  const [left, setLeft] = useFieldText(set.reps_left == null ? '' : String(set.reps_left));
+  const [right, setRight] = useFieldText(set.reps_right == null ? '' : String(set.reps_right));
+  const [duration, setDuration] = useFieldText(set.duration_s == null ? '' : formatDuration(set.duration_s), parseDuration);
+  const [distance, setDistance] = useFieldText(set.distance_m == null ? '' : formatNumber(metresTo(set.distance_m, du), 2));
+
+  const patch = (p: SetPatch) => onPatch(set.id, p);
+
+  const setWeightValue = (v: number | null) => {
+    const sw = makeStoredWeight(v, unit);
+    patch({ weight_kg: sw.weight_kg, weight_input: sw.weight_input, input_unit: v == null ? set.input_unit : unit });
+  };
+  const setRightValue = (v: number | null) => {
+    const sw = makeStoredWeight(v, unit);
+    // Both sides share input_unit; typing a right weight in the current unit re-expresses the left too.
+    const leftW = displayWeight(set, unit);
+    patch({
+      right_weight_kg: sw.weight_kg,
+      right_weight_input: sw.weight_input,
+      ...(v != null && set.input_unit !== unit && leftW != null
+        ? { ...makeStoredWeight(leftW, unit) }
+        : {}),
+      input_unit: v != null ? unit : set.input_unit,
+    });
+  };
+
+  const showRightWeight = perSide && set.right_weight_kg != null;
+  const weightLabel =
+    exercise.load_type === 'assisted' ? `assist ${unit}` : log === 'bodyweight_reps' || exercise.load_type === 'bodyweight_plus' ? `+${unit}` : unit;
+  const target = repTarget(set);
+
+  const input = (
+    key: FieldKey,
+    value: string,
+    onText: (t: string) => void,
+    placeholder: string,
+    a11y: string,
+    flex = 1,
+    keyboard: 'decimal-pad' | 'number-pad' | 'numbers-and-punctuation' = 'decimal-pad',
+  ) => (
+    <TextInput
+      value={value}
+      onChangeText={onText}
+      onFocus={() => setFocused(key)}
+      onBlur={() => setFocused((f) => (f === key ? null : f))}
+      keyboardType={keyboard}
+      selectTextOnFocus
+      placeholder={placeholder}
+      placeholderTextColor={c.textMuted}
+      accessibilityLabel={a11y}
+      testID={`set-${key}`}
+      style={[
+        styles.input,
+        {
+          flex,
+          color: c.text,
+          backgroundColor: done ? 'transparent' : c.surfaceAlt,
+          borderColor: focused === key ? c.accent : 'transparent',
+        },
+      ]}
+    />
+  );
+
+  const step = (key: FieldKey, delta: number) => {
+    const inc = WEIGHT_INCREMENT[unit];
+    if (key === 'weight') setWeightValue(Math.max(0, (displayWeight(set, unit) ?? 0) + delta * inc));
+    if (key === 'rightWeight')
+      setRightValue(
+        Math.max(
+          0,
+          (displayWeight({ weight_kg: set.right_weight_kg, weight_input: set.right_weight_input, input_unit: set.input_unit }, unit) ??
+            displayWeight(set, unit) ??
+            0) + delta * inc,
+        ),
+      );
+    if (key === 'reps') patch({ reps: Math.max(0, (set.reps ?? 0) + delta) });
+    if (key === 'left') patch({ reps_left: Math.max(0, (set.reps_left ?? 0) + delta) });
+    if (key === 'right') patch({ reps_right: Math.max(0, (set.reps_right ?? 0) + delta) });
+    if (key === 'duration') patch({ duration_s: Math.max(0, (set.duration_s ?? 0) + delta * 15) });
+  };
+
+  const stepLabels = (key: FieldKey): [string, string] => {
+    if (key === 'weight' || key === 'rightWeight') return [`−${WEIGHT_INCREMENT[unit]}`, `+${WEIGHT_INCREMENT[unit]}`];
+    if (key === 'duration') return ['−15s', '+15s'];
+    return ['−1', '+1'];
+  };
+
+  const weightField = (key: 'weight' | 'rightWeight', value: string, setText: (t: string) => void, apply: (v: number | null) => void, ph: string) =>
+    input(
+      key,
+      value,
+      (t) => {
+        setText(t);
+        apply(parseDecimal(t));
+      },
+      ph,
+      key === 'weight' ? `Weight (${weightLabel})` : `Right side weight (${unit})`,
+    );
+
+  return (
+    <View>
+      <View
+        style={[styles.row, { backgroundColor: done ? c.accentSoft : 'transparent' }]}
+        testID={done ? 'set-row-done' : 'set-row'}
+      >
+        <Pressable
+          onPress={() => onLabelPress(set.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`Set ${label} options`}
+          style={[styles.label, { width: COL.label }]}
+        >
+          <T weight="700" color={set.type === 'working' ? c.text : c.warning}>
+            {label}
+          </T>
+        </Pressable>
+
+        <Pressable
+          style={styles.previous}
+          disabled={!previous}
+          onPress={() => previous && patch(copyFromPrevious(previous))}
+          accessibilityRole="button"
+          accessibilityLabel={previous ? `Copy last time: ${formatPrevious(previous, exercise, unit)}` : 'No previous set'}
+        >
+          <T variant="small" muted numberOfLines={1}>
+            {formatPrevious(previous, exercise, unit)}
+          </T>
+        </Pressable>
+
+        {log === 'duration' ? (
+          input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1.4, 'numbers-and-punctuation')
+        ) : log === 'distance_duration' ? (
+          <>
+            {input('distance', distance, (t) => { setDistance(t); const v = parseDecimal(t); patch({ distance_m: v == null ? null : metresFrom(v, du) }); }, du, `Distance (${du})`)}
+            {input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1, 'numbers-and-punctuation')}
+          </>
+        ) : (
+          <>
+            {weightField('weight', weight, setWeight, setWeightValue, weightLabel)}
+            {perSide ? (
+              <>
+                {input('left', left, (t) => { setLeft(t); patch({ reps_left: int(t) }); }, target ? `L ${target}` : 'L', 'Left reps', 0.9, 'number-pad')}
+                {input('right', right, (t) => { setRight(t); patch({ reps_right: int(t) }); }, target ? `R ${target}` : 'R', 'Right reps', 0.9, 'number-pad')}
+              </>
+            ) : (
+              input('reps', reps, (t) => { setReps(t); patch({ reps: int(t) }); }, target || 'reps', 'Reps', 1, 'number-pad')
+            )}
+          </>
+        )}
+
+        <Pressable
+          onPress={() => onToggle(set.id)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: done }}
+          accessibilityLabel={`Set ${label} done`}
+          testID="set-check"
+          style={[styles.check, { width: COL.check, backgroundColor: done ? c.success : c.surfaceAlt }]}
+        >
+          <T weight="700" color={done ? '#FFFFFF' : c.textMuted}>
+            ✓
+          </T>
+        </Pressable>
+      </View>
+
+      {showRightWeight ? (
+        <View style={[styles.row, { paddingLeft: COL.label + space.xs }]}>
+          <T variant="small" muted style={{ flex: 1 }}>
+            Right side weight
+          </T>
+          {weightField('rightWeight', rightWeight, setRightWeight, setRightValue, unit)}
+          <View style={{ width: COL.check }} />
+        </View>
+      ) : null}
+
+      {focused && focused !== 'distance' ? (
+        <View style={[styles.stepper, { paddingLeft: COL.label + space.xs }]}>
+          {stepLabels(focused).map((l, i) => (
+            <Pressable
+              key={l}
+              onPress={() => step(focused, i === 0 ? -1 : 1)}
+              accessibilityRole="button"
+              accessibilityLabel={l}
+              style={({ pressed }) => [styles.stepBtn, { backgroundColor: pressed ? c.border : c.surfaceAlt }]}
+            >
+              <T weight="600">{l}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min + 4, borderRadius: radius.sm, paddingVertical: 2 },
+  label: { alignItems: 'center', justifyContent: 'center', minHeight: touch.min },
+  previous: { flex: 1.3, minHeight: touch.min, justifyContent: 'center' },
+  input: {
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    textAlign: 'center',
+    fontSize: 17,
+    fontWeight: '600',
+    paddingHorizontal: 4,
+  },
+  check: { minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  stepper: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
+  stepBtn: { flex: 1, minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+});

@@ -1,27 +1,78 @@
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { Card, EmptyState, Screen, T } from '@/components/ui';
+import { Dialog } from '@/components/Dialog';
+import { ResumeBanner } from '@/components/ResumeBanner';
+import { Button, Card, EmptyState, ListItem, Screen, SectionTitle, T } from '@/components/ui';
+import { recentWorkouts, type WorkoutSummary } from '@/db/workouts';
+import { formatDateLabel, formatDuration } from '@/lib/dates';
+import { formatWeight } from '@/lib/units';
+import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { useSettings } from '@/state/SettingsContext';
 
 export default function Workout() {
   const db = useSQLiteContext();
-  const [count, setCount] = useState<number | null>(null);
+  const { settings } = useSettings();
+  const aw = useActiveWorkout();
+  const [recent, setRecent] = useState<WorkoutSummary[] | null>(null);
+  const activeId = aw.full?.workout.id;
 
-  useEffect(() => {
-    db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE archived = 0').then((r) =>
-      setCount(r?.n ?? 0),
-    );
+  const refresh = useCallback(() => {
+    recentWorkouts(db, 15).then(setRecent);
   }, [db]);
+  useFocusEffect(refresh);
+  // Also refresh when a workout finishes or is discarded while this tab is showing.
+  useEffect(() => {
+    refresh();
+  }, [refresh, activeId]);
+
+  const start = async () => {
+    try {
+      await aw.start();
+      router.push('/workout/active');
+    } catch (e) {
+      Dialog.alert("Couldn't start a workout", e instanceof Error ? e.message : String(e));
+    }
+  };
 
   return (
     <Screen>
       <T variant="heading">Workout</T>
-      <Card>
-        <EmptyState
-          title="Workout logging is next"
-          message={`Stage 2 adds live workouts. The exercise library is ready${count != null ? ` (${count} exercises)` : ''}.`}
-        />
-      </Card>
+      {aw.full ? (
+        <ResumeBanner />
+      ) : (
+        <Button title="Start empty workout" large onPress={start} testID="start-workout" />
+      )}
+
+      <SectionTitle>History</SectionTitle>
+      {recent && recent.length === 0 ? (
+        <Card>
+          <EmptyState title="No workouts yet" message="Finished workouts show up here." />
+        </Card>
+      ) : null}
+      {recent && recent.length > 0 ? (
+        <Card style={{ paddingVertical: 0 }}>
+          {recent.map(({ workout, exerciseNames, setCount, volumeKg }) => {
+            const mins =
+              workout.ended_at != null
+                ? formatDuration((new Date(workout.ended_at).getTime() - new Date(workout.started_at).getTime()) / 1000)
+                : '';
+            const stats = [
+              `${setCount} ${setCount === 1 ? 'set' : 'sets'}`,
+              mins,
+              volumeKg > 0 ? formatWeight(volumeKg, settings.unit) : '',
+            ].filter(Boolean);
+            return (
+              <ListItem
+                key={workout.id}
+                title={`${workout.name} · ${formatDateLabel(workout.local_date)}`}
+                subtitle={`${stats.join(' · ')}\n${exerciseNames.join(', ')}`}
+              />
+            );
+          })}
+        </Card>
+      ) : null}
     </Screen>
   );
 }

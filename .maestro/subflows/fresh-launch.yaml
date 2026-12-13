@@ -1,0 +1,13 @@
+# Start every test from a known screen: wiped app, nothing covering it.
+# Home closes the notification shade, the recents screen and other apps,
+# any of which would hide the app and make every flow fail at step one.
+# Use only as a flow's first step. It wipes all data: for relaunches that
+# must keep state (kill -> resume, persistence), use plain stopApp/launchApp.
+appId: com.dj923.fitnessapp
+---
+- pressKey: Home
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Welcome"
+    label: "App is in front after a fresh launch (if this fails, something is covering the app: shade, dialog or another app)"

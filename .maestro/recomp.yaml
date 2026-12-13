@@ -1,8 +1,7 @@
 # Picking both goals = recomp: explains who it suits and suggests a small deficit.
 appId: com.dj923.fitnessapp
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/fresh-launch.yaml
 - tapOn: "Next"
 - tapOn:
     id: "goals-age"

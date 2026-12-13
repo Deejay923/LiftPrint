@@ -1,0 +1,33 @@
+# From the Workout tab: start an empty workout, add barbell bench, log 135 × 10 and tick it.
+appId: com.dj923.fitnessapp
+---
+- tapOn:
+    id: "start-workout"
+# Android 13+ asks for notification permission when the first workout starts.
+- tapOn:
+    text: "Allow"
+    optional: true
+- assertVisible: "Add your first exercise"
+- tapOn:
+    id: "add-exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "bench barbell"
+- tapOn: "Bench Press \\(Barbell\\)"
+- tapOn:
+    id: "add-selected"
+- assertVisible: "Bench Press \\(Barbell\\)"
+- tapOn:
+    id: "set-weight"
+    index: 0
+- inputText: "135"
+- tapOn:
+    id: "set-reps"
+    index: 0
+- inputText: "10"
+- hideKeyboard
+- tapOn:
+    id: "set-check"
+    index: 0
+- assertVisible:
+    id: "set-row-done"

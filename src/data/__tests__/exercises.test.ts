@@ -1,9 +1,12 @@
 import {
+  COMPOUND_SLUGS,
   EQUIPMENT_LABEL,
+  FLAGGED_SLUGS,
   MUSCLE_GROUP,
   MUSCLE_LABEL,
   SEED_EXERCISES,
   seedExerciseId,
+  seedFlags,
   type Muscle,
 } from '../exercises';
 
@@ -81,5 +84,35 @@ describe('built-in exercise library', () => {
     for (const s of ['back-squat', 'barbell-bench-press', 'deadlift', 'overhead-press', 'barbell-row', 'pull-up']) {
       expect(slugs).toContain(s);
     }
+  });
+
+  it('only flags slugs that exist', () => {
+    const slugs = new Set(SEED_EXERCISES.map((e) => e.slug));
+    for (const s of FLAGGED_SLUGS) expect(slugs).toContain(s);
+  });
+
+  it('marks the big lifts as compound and never cardio or core', () => {
+    for (const s of ['back-squat', 'barbell-bench-press', 'deadlift', 'overhead-press', 'barbell-row', 'pull-up']) {
+      expect(COMPOUND_SLUGS).toContain(s);
+    }
+    for (const e of SEED_EXERCISES.filter((x) => ['Cardio', 'Core'].includes(MUSCLE_GROUP[x.primary]))) {
+      expect(seedFlags(e).isCompound).toBe(false);
+    }
+  });
+
+  it('gives sensible load types', () => {
+    const flags = (slug: string) => seedFlags(SEED_EXERCISES.find((e) => e.slug === slug)!);
+    expect(flags('dumbbell-bench-press').loadType).toBe('per_hand');
+    expect(flags('goblet-squat').loadType).toBe('total'); // one dumbbell
+    expect(flags('dumbbell-row').loadType).toBe('total'); // one dumbbell, one arm
+    expect(flags('pull-up').loadType).toBe('bodyweight_plus');
+    expect(flags('assisted-pull-up').loadType).toBe('assisted');
+    expect(flags('back-squat').loadType).toBe('total');
+  });
+
+  it('includes single-arm and single-leg accessories, logged per side', () => {
+    const unilateral = SEED_EXERCISES.filter((e) => seedFlags(e).isUnilateral);
+    expect(unilateral.length).toBeGreaterThanOrEqual(12);
+    for (const e of unilateral) expect(e.logType ?? 'weight_reps').toBe('weight_reps');
   });
 });

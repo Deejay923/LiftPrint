@@ -1,16 +1,18 @@
-import { SEED_EXERCISES, SEED_VERSION, seedExerciseId } from '@/data/exercises';
+import { SEED_EXERCISES, SEED_VERSION, seedExerciseId, seedFlags } from '@/data/exercises';
 import { nowIso } from '@/lib/dates';
 
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
   'settings',
+  'set_schemes',
   'exercises',
   'routines',
   'routine_exercises',
+  'routine_sets',
   'workouts',
   'workout_exercises',
   'sets',
@@ -22,7 +24,8 @@ export type TableName = (typeof TABLES)[number];
 
 const TS = `created_at TEXT NOT NULL, updated_at TEXT NOT NULL`;
 
-const V1 = `
+/** Exported only so tests can build a v1 database and upgrade it. */
+export const V1 = `
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT NOT NULL,
@@ -158,6 +161,118 @@ CREATE INDEX IF NOT EXISTS idx_foods_barcode ON foods(barcode);
 CREATE INDEX IF NOT EXISTS idx_foods_last_used ON foods(last_used_at);
 `;
 
+/** Workout and routine tables that V2 rebuilds. V1 had no UI that wrote to them. */
+const V2_REBUILT = ['sets', 'workout_exercises', 'workouts', 'routine_exercises'] as const;
+
+const V2 = `
+CREATE TABLE IF NOT EXISTS set_schemes (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT,
+  sets TEXT NOT NULL DEFAULT '[]',
+  is_builtin INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL DEFAULT 0,
+  ${TS}
+);
+
+ALTER TABLE exercises ADD COLUMN is_compound INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE exercises ADD COLUMN load_type TEXT NOT NULL DEFAULT 'total';
+ALTER TABLE exercises ADD COLUMN is_unilateral INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE exercises ADD COLUMN compound_override INTEGER;
+ALTER TABLE exercises ADD COLUMN unilateral_override INTEGER;
+ALTER TABLE exercises ADD COLUMN setup_note TEXT;
+ALTER TABLE exercises ADD COLUMN weaker_side TEXT;
+ALTER TABLE exercises ADD COLUMN default_scheme_id TEXT REFERENCES set_schemes(id) ON DELETE SET NULL;
+
+DROP TABLE sets;
+DROP TABLE workout_exercises;
+DROP TABLE workouts;
+DROP TABLE routine_exercises;
+
+CREATE TABLE routine_exercises (
+  id TEXT PRIMARY KEY NOT NULL,
+  routine_id TEXT NOT NULL REFERENCES routines(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL REFERENCES exercises(id),
+  position INTEGER NOT NULL,
+  superset_group INTEGER,
+  scheme_id TEXT REFERENCES set_schemes(id) ON DELETE SET NULL,
+  notes TEXT,
+  ${TS}
+);
+
+CREATE TABLE routine_sets (
+  id TEXT PRIMARY KEY NOT NULL,
+  routine_exercise_id TEXT NOT NULL REFERENCES routine_exercises(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL DEFAULT 'working',
+  rep_min INTEGER,
+  rep_max INTEGER,
+  to_failure INTEGER NOT NULL DEFAULT 0,
+  rir INTEGER,
+  rest_after_s INTEGER,
+  ${TS}
+);
+
+CREATE TABLE workouts (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  routine_id TEXT REFERENCES routines(id) ON DELETE SET NULL,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
+  local_date TEXT NOT NULL,
+  notes TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  rest_until TEXT,
+  ${TS}
+);
+
+CREATE TABLE workout_exercises (
+  id TEXT PRIMARY KEY NOT NULL,
+  workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL REFERENCES exercises(id),
+  position INTEGER NOT NULL,
+  superset_group INTEGER,
+  scheme_id TEXT REFERENCES set_schemes(id) ON DELETE SET NULL,
+  notes TEXT,
+  ${TS}
+);
+
+CREATE TABLE sets (
+  id TEXT PRIMARY KEY NOT NULL,
+  workout_exercise_id TEXT NOT NULL REFERENCES workout_exercises(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL DEFAULT 'working',
+  weight_kg REAL,
+  weight_input REAL,
+  input_unit TEXT,
+  right_weight_kg REAL,
+  right_weight_input REAL,
+  reps INTEGER,
+  reps_left INTEGER,
+  reps_right INTEGER,
+  bodyweight_kg REAL,
+  duration_s INTEGER,
+  distance_m REAL,
+  target_rep_min INTEGER,
+  target_rep_max INTEGER,
+  target_to_failure INTEGER NOT NULL DEFAULT 0,
+  target_rir INTEGER,
+  rest_after_s INTEGER,
+  completed INTEGER NOT NULL DEFAULT 0,
+  completed_at TEXT,
+  ${TS}
+);
+
+CREATE INDEX IF NOT EXISTS idx_sets_we ON sets(workout_exercise_id);
+CREATE INDEX IF NOT EXISTS idx_we_exercise ON workout_exercises(exercise_id);
+CREATE INDEX IF NOT EXISTS idx_we_workout ON workout_exercises(workout_id);
+CREATE INDEX IF NOT EXISTS idx_workouts_started ON workouts(started_at);
+CREATE INDEX IF NOT EXISTS idx_workouts_status ON workouts(status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workouts_one_active ON workouts(status) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_re_routine ON routine_exercises(routine_id);
+CREATE INDEX IF NOT EXISTS idx_rs_re ON routine_sets(routine_exercise_id);
+`;
+
 /** Runs on every launch (SQLiteProvider onInit). Idempotent. */
 export async function migrateDb(db: Db): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -171,7 +286,18 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 1;
   }
-  // Future: if (version < 2) { ... version = 2; }
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      // V2 drops and recreates the workout tables. Refuse if anything wrote to them, rather than lose it.
+      for (const t of V2_REBUILT) {
+        const r = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`);
+        if ((r?.n ?? 0) > 0) throw new Error(`Migration to v2 stopped: ${t} has data. Export a backup and report this.`);
+      }
+      await db.execAsync(V2);
+    });
+    version = 2;
+  }
+  // Future: if (version < 3) { ... version = 3; }
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await seedExercises(db);
@@ -190,15 +316,20 @@ export async function seedExercises(db: Db): Promise<void> {
   const now = nowIso();
   await db.withTransactionAsync(async () => {
     for (const ex of SEED_EXERCISES) {
+      const flags = seedFlags(ex);
+      // Only seed-owned columns are updated on conflict. User-owned ones (archived, *_override,
+      // setup_note, weaker_side, default_scheme_id) are never touched by a seed update.
       await db.runAsync(
         `INSERT INTO exercises (id, name, primary_muscle, secondary_muscles, equipment, log_type,
-           steps, cues, mistakes, is_custom, archived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+           steps, cues, mistakes, is_compound, load_type, is_unilateral, is_custom, archived, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, primary_muscle = excluded.primary_muscle,
            secondary_muscles = excluded.secondary_muscles, equipment = excluded.equipment,
            log_type = excluded.log_type, steps = excluded.steps, cues = excluded.cues,
-           mistakes = excluded.mistakes, updated_at = excluded.updated_at`,
+           mistakes = excluded.mistakes, is_compound = excluded.is_compound,
+           load_type = excluded.load_type, is_unilateral = excluded.is_unilateral,
+           updated_at = excluded.updated_at`,
         seedExerciseId(ex.slug),
         ex.name,
         ex.primary,
@@ -208,6 +339,9 @@ export async function seedExercises(db: Db): Promise<void> {
         JSON.stringify(ex.steps ?? []),
         JSON.stringify(ex.cues ?? []),
         JSON.stringify(ex.mistakes ?? []),
+        flags.isCompound ? 1 : 0,
+        flags.loadType,
+        flags.isUnilateral ? 1 : 0,
         now,
         now,
       );

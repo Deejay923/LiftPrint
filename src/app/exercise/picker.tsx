@@ -1,0 +1,345 @@
+import { router, Stack } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, Field, Row, Segmented, T } from '@/components/ui';
+import {
+  EQUIPMENT_LABEL,
+  MUSCLE_GROUP,
+  MUSCLE_LABEL,
+  type Equipment,
+  type Muscle,
+  type MuscleGroup,
+} from '@/data/exercises';
+import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/exercises';
+import type { LoadType, LogType } from '@/db/types';
+import { isUnilateral } from '@/lib/exercise';
+import { matchesSearch } from '@/lib/search';
+import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { radius, space, touch, useTheme } from '@/theme';
+
+const GROUPS: MuscleGroup[] = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio'];
+
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[styles.chip, { backgroundColor: active ? c.accent : c.surfaceAlt }]}
+    >
+      <T variant="small" weight="600" color={active ? c.accentText : c.text}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+export default function ExercisePicker() {
+  const db = useSQLiteContext();
+  const { c } = useTheme();
+  const aw = useActiveWorkout();
+  const [all, setAll] = useState<ExerciseRow[]>([]);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
+
+  const load = () => listExercises(db).then(setAll);
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db]);
+
+  const shown = useMemo(
+    () =>
+      all.filter(
+        (e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesSearch(e.name, query)),
+      ),
+    [all, group, query],
+  );
+
+  const toggle = (id: string) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const add = async () => {
+    await aw.addExercises(selected);
+    router.back();
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {/* Android is edge-to-edge, so without this the Add button sits behind the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <View style={styles.top}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
+            <T variant="title">Add exercises</T>
+            <Button title="New" variant="ghost" onPress={() => setCreating(true)} accessibilityLabel="Create custom exercise" />
+          </Row>
+          <Field value={query} onChangeText={setQuery} placeholder="Search, e.g. db row" accessibilityLabel="Search exercises" autoCorrect={false} testID="exercise-search" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
+            <Chip label="All" active={group == null} onPress={() => setGroup(null)} />
+            {GROUPS.map((g) => (
+              <Chip key={g} label={g} active={group === g} onPress={() => setGroup(group === g ? null : g)} />
+            ))}
+          </ScrollView>
+        </View>
+
+        <FlatList
+          data={shown}
+          keyExtractor={(e) => e.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 3 }}
+          ListEmptyComponent={
+            <View style={{ paddingVertical: space.xl, gap: space.md, alignItems: 'center' }}>
+              <T muted center>
+                No match for “{query}”.
+              </T>
+              <Button title="Create it as a custom exercise" variant="secondary" onPress={() => setCreating(true)} />
+            </View>
+          }
+          renderItem={({ item }) => {
+            const order = selected.indexOf(item.id);
+            return (
+              <Pressable
+                onPress={() => toggle(item.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: order >= 0 }}
+                accessibilityLabel={item.name}
+                style={({ pressed }) => [
+                  styles.item,
+                  { borderBottomColor: c.border, backgroundColor: order >= 0 ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <T weight="500">{item.name}</T>
+                  <T variant="small" muted>
+                    {MUSCLE_LABEL[item.primary_muscle] ?? item.primary_muscle} · {EQUIPMENT_LABEL[item.equipment] ?? item.equipment}
+                    {isUnilateral(item) ? ' · one side at a time' : ''}
+                    {item.is_custom ? ' · custom' : ''}
+                  </T>
+                </View>
+                {order >= 0 ? (
+                  <View style={[styles.badge, { backgroundColor: c.accent }]}>
+                    <T variant="small" weight="700" color={c.accentText}>
+                      {order + 1}
+                    </T>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          }}
+        />
+
+        {selected.length > 0 ? (
+          <View style={[styles.footer, { backgroundColor: c.bg, borderTopColor: c.border }]}>
+            <Button
+              title={`Add ${selected.length} ${selected.length === 1 ? 'exercise' : 'exercises'}`}
+              large
+              onPress={add}
+              testID="add-selected"
+            />
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+
+      <CustomExerciseForm
+        visible={creating}
+        initialName={query}
+        onClose={() => setCreating(false)}
+        onCreate={async (input) => {
+          const ex = await createCustomExercise(db, input);
+          await load();
+          setQuery('');
+          setSelected((s) => [...s, ex.id]);
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const MUSCLES = Object.keys(MUSCLE_LABEL) as Muscle[];
+const EQUIPMENT = Object.keys(EQUIPMENT_LABEL) as Equipment[];
+
+const LOG_OPTIONS: { label: string; value: LogType }[] = [
+  { label: 'Weight', value: 'weight_reps' },
+  { label: 'Bodyweight', value: 'bodyweight_reps' },
+  { label: 'Time', value: 'duration' },
+  { label: 'Distance', value: 'distance_duration' },
+];
+
+const LOAD_HELP: Record<LoadType, string> = {
+  total: 'The number you type is the whole weight (barbell, machine, cable, one dumbbell).',
+  per_hand: 'You hold two: type the weight of one dumbbell or kettlebell.',
+  bodyweight_plus: 'Your body weight plus anything you add (belt, vest). Leave blank for none.',
+  assisted: 'The machine helps: type the assistance. Lower is harder.',
+};
+
+interface FormProps {
+  visible: boolean;
+  initialName: string;
+  onClose: () => void;
+  onCreate: (input: Parameters<typeof createCustomExercise>[1]) => Promise<void>;
+}
+
+/** The form's fields reset each time it opens, because the body only mounts while visible. */
+function CustomExerciseForm(props: FormProps) {
+  return (
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
+      {props.visible ? <CustomExerciseBody {...props} /> : null}
+    </Modal>
+  );
+}
+
+function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
+  const { c } = useTheme();
+  const [name, setName] = useState(initialName.trim());
+  const [muscle, setMuscle] = useState<Muscle>('chest');
+  const [equipment, setEquipment] = useState<Equipment>('barbell');
+  const [logType, setLogType] = useState<LogType>('weight_reps');
+  const [loadType, setLoadType] = useState<LoadType>('total');
+  const [compound, setCompound] = useState(false);
+  const [oneSide, setOneSide] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const pickEquipment = (e: Equipment) => {
+    setEquipment(e);
+    if (e === 'dumbbell' || e === 'kettlebell') setLoadType('per_hand');
+    else if (e === 'bodyweight') {
+      setLoadType('bodyweight_plus');
+      setLogType('bodyweight_reps');
+    } else setLoadType('total');
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onCreate({
+        name,
+        primary_muscle: muscle,
+        equipment,
+        log_type: logType,
+        load_type: loadType,
+        is_compound: compound,
+        is_unilateral: oneSide,
+      });
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const weighted = logType === 'weight_reps' || logType === 'bodyweight_reps';
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <Row style={{ justifyContent: 'space-between', paddingHorizontal: space.lg }}>
+            <Button title="Cancel" variant="ghost" onPress={onClose} />
+            <T variant="title">New exercise</T>
+            <Button title="Save" variant="ghost" onPress={save} loading={saving} />
+          </Row>
+          <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 }} keyboardShouldPersistTaps="handled">
+            <Field label="Name" value={name} onChangeText={(t) => { setName(t); setError(null); }} error={error} placeholder="e.g. Landmine Press" />
+
+            <T variant="small" muted weight="600">Main muscle</T>
+            <View style={styles.wrap}>
+              {MUSCLES.map((m) => (
+                <Chip key={m} label={MUSCLE_LABEL[m]} active={muscle === m} onPress={() => setMuscle(m)} />
+              ))}
+            </View>
+
+            <T variant="small" muted weight="600">Equipment</T>
+            <View style={styles.wrap}>
+              {EQUIPMENT.map((e) => (
+                <Chip key={e} label={EQUIPMENT_LABEL[e]} active={equipment === e} onPress={() => pickEquipment(e)} />
+              ))}
+            </View>
+
+            <T variant="small" muted weight="600">What you log</T>
+            <Segmented options={LOG_OPTIONS} value={logType} onChange={setLogType} />
+
+            {weighted ? (
+              <>
+                <T variant="small" muted weight="600">The weight you type is…</T>
+                <Segmented
+                  options={[
+                    { label: 'Total', value: 'total' as LoadType },
+                    { label: 'Per hand', value: 'per_hand' as LoadType },
+                    { label: 'BW +', value: 'bodyweight_plus' as LoadType },
+                    { label: 'Assisted', value: 'assisted' as LoadType },
+                  ]}
+                  value={loadType}
+                  onChange={setLoadType}
+                />
+                <T variant="caption" muted>{LOAD_HELP[loadType]}</T>
+
+                <Toggle
+                  label="Compound lift"
+                  hint="Moves more than one joint, like a squat, press or row. Used for default rep ranges."
+                  value={compound}
+                  onChange={setCompound}
+                />
+                <Toggle
+                  label="One side at a time"
+                  hint="Single-arm or single-leg: you log left and right reps separately."
+                  value={oneSide}
+                  onChange={setOneSide}
+                />
+              </>
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      style={[styles.toggle, { borderColor: c.border }]}
+    >
+      <View style={{ flex: 1 }}>
+        <T weight="500">{label}</T>
+        <T variant="caption" muted>{hint}</T>
+      </View>
+      <View style={[styles.switch, { backgroundColor: value ? c.accent : c.surfaceAlt }]}>
+        <View style={[styles.knob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { paddingHorizontal: space.lg, gap: space.sm, paddingBottom: space.sm },
+  chip: { borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, justifyContent: 'center' },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.large,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.sm,
+  },
+  badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  footer: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  switch: { width: 48, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
+});

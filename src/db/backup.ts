@@ -15,9 +15,11 @@ export type ImportMode = 'replace' | 'merge';
 /** Conflict target per table for merge mode. */
 const CONFLICT_KEY: Record<TableName, string> = {
   settings: 'key',
+  set_schemes: 'id',
   exercises: 'id',
   routines: 'id',
   routine_exercises: 'id',
+  routine_sets: 'id',
   workouts: 'id',
   workout_exercises: 'id',
   sets: 'id',

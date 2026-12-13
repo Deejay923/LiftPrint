@@ -1,4 +1,4 @@
-import { addDays, daysBetween, formatDuration, startOfWeek, toLocalDate } from '../dates';
+import { addDays, daysBetween, formatClockTime, formatDuration, parseDuration, startOfWeek, toLocalDate } from '../dates';
 
 describe('dates', () => {
   it('uses the local calendar date, not UTC', () => {
@@ -29,5 +29,29 @@ describe('dates', () => {
     expect(formatDuration(65)).toBe('1:05');
     expect(formatDuration(3725)).toBe('1:02:05');
     expect(formatDuration(-5)).toBe('0:00');
+  });
+});
+
+describe('parseDuration', () => {
+  it('reads seconds, m:ss and h:mm:ss', () => {
+    expect(parseDuration('90')).toBe(90);
+    expect(parseDuration('1:30')).toBe(90);
+    expect(parseDuration('1:02:05')).toBe(3725);
+  });
+  it('rejects junk', () => {
+    expect(parseDuration('')).toBeNull();
+    expect(parseDuration('1:x')).toBeNull();
+    expect(parseDuration('1:2:3:4')).toBeNull();
+  });
+});
+
+describe('formatClockTime', () => {
+  it.each([
+    [0, 5, '12:05 AM'],
+    [9, 0, '9:00 AM'],
+    [12, 30, '12:30 PM'],
+    [22, 42, '10:42 PM'],
+  ])('%s:%s → %s', (h, m, expected) => {
+    expect(formatClockTime(new Date(2026, 11, 13, h, m))).toBe(expected);
   });
 });

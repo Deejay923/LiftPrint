@@ -45,6 +45,36 @@ export function displayWeight(w: StoredWeight, displayUnit: WeightUnit): number 
   return roundTo(fromKg(w.weight_kg, displayUnit), DISPLAY_STEP[displayUnit]);
 }
 
+/**
+ * The unit one exercise is logged in: whatever its sets in this workout use, else what it
+ * was logged in last time (so a kg-only machine stays kg), else the app-wide unit.
+ */
+export function exerciseUnit(
+  sets: readonly { input_unit: WeightUnit | null }[],
+  previous: readonly { input_unit: WeightUnit | null }[],
+  fallback: WeightUnit,
+): WeightUnit {
+  return sets.find((s) => s.input_unit)?.input_unit ?? previous.find((s) => s.input_unit)?.input_unit ?? fallback;
+}
+
+/**
+ * Re-expresses a set's weights in another unit without changing the actual load:
+ * weight_kg stays exact, the typed numbers become the converted values.
+ */
+export function reexpressWeights(
+  set: StoredWeight & { right_weight_kg: number | null; right_weight_input: number | null },
+  unit: WeightUnit,
+): { weight_input: number | null; right_weight_input: number | null; input_unit: WeightUnit } {
+  return {
+    weight_input: displayWeight(set, unit),
+    right_weight_input: displayWeight(
+      { weight_kg: set.right_weight_kg, weight_input: set.right_weight_input, input_unit: set.input_unit },
+      unit,
+    ),
+    input_unit: unit,
+  };
+}
+
 /** Converts a raw kg value (e.g. a computed e1RM) for display. */
 export function kgForDisplay(kg: number, unit: WeightUnit): number {
   return roundTo(fromKg(kg, unit), DISPLAY_STEP[unit]);
@@ -70,3 +100,19 @@ export function parseDecimal(text: string): number | null {
 }
 
 export const CM_PER_IN = 2.54;
+
+/** Distance follows the weight unit: kg → km, lb → miles. */
+export type DistanceUnit = 'km' | 'mi';
+export const M_PER_MI = 1609.344;
+
+export function distanceUnitFor(unit: WeightUnit): DistanceUnit {
+  return unit === 'kg' ? 'km' : 'mi';
+}
+
+export function metresFrom(value: number, unit: DistanceUnit): number {
+  return unit === 'km' ? value * 1000 : value * M_PER_MI;
+}
+
+export function metresTo(m: number, unit: DistanceUnit): number {
+  return unit === 'km' ? m / 1000 : m / M_PER_MI;
+}

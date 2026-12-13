@@ -1,0 +1,86 @@
+import type { SetRow } from '@/db/workouts';
+
+import { copyFromPrevious, formatPrevious, repTarget, setLabels } from '../setFormat';
+
+const set = (p: Partial<SetRow>): SetRow => ({
+  id: 's',
+  workout_exercise_id: 'we',
+  position: 0,
+  type: 'working',
+  weight_kg: null,
+  weight_input: null,
+  input_unit: null,
+  right_weight_kg: null,
+  right_weight_input: null,
+  reps: null,
+  reps_left: null,
+  reps_right: null,
+  bodyweight_kg: null,
+  duration_s: null,
+  distance_m: null,
+  target_rep_min: null,
+  target_rep_max: null,
+  target_to_failure: 0,
+  target_rir: null,
+  rest_after_s: null,
+  completed: 1,
+  completed_at: null,
+  ...p,
+});
+
+const lift = { log_type: 'weight_reps' as const, load_type: 'total' as const };
+
+describe('set labels', () => {
+  it('numbers working sets and tags the rest', () => {
+    expect(setLabels(['warmup', 'warmup', 'working', 'working', 'rest_pause', 'drop'])).toEqual(['W', 'W', '1', '2', 'RP', 'D']);
+  });
+});
+
+describe('previous column', () => {
+  it('shows weight × reps exactly as typed', () => {
+    expect(formatPrevious(set({ weight_kg: 102.06, weight_input: 225, input_unit: 'lb', reps: 5 }), lift, 'lb')).toBe('225 × 5');
+  });
+
+  it('converts when shown in the other unit', () => {
+    expect(formatPrevious(set({ weight_kg: 100, weight_input: 100, input_unit: 'kg', reps: 5 }), lift, 'lb')).toBe('220.5 × 5');
+  });
+
+  it('shows both sides of a per-side set', () => {
+    expect(formatPrevious(set({ weight_kg: 20, weight_input: 20, input_unit: 'kg', reps_left: 10, reps_right: 9 }), lift, 'kg')).toBe('20 × 10/9');
+  });
+
+  it('shows added weight or BW for bodyweight moves, and assistance as a minus', () => {
+    const pullUp = { log_type: 'bodyweight_reps' as const, load_type: 'bodyweight_plus' as const };
+    expect(formatPrevious(set({ weight_kg: 10, weight_input: 10, input_unit: 'kg', reps: 8 }), pullUp, 'kg')).toBe('+10 × 8');
+    expect(formatPrevious(set({ reps: 8 }), pullUp, 'kg')).toBe('BW × 8');
+    const assisted = { log_type: 'weight_reps' as const, load_type: 'assisted' as const };
+    expect(formatPrevious(set({ weight_kg: 30, weight_input: 30, input_unit: 'kg', reps: 8 }), assisted, 'kg')).toBe('−30 × 8');
+  });
+
+  it('shows time and distance for cardio', () => {
+    expect(formatPrevious(set({ duration_s: 60 }), { log_type: 'duration', load_type: 'total' }, 'kg')).toBe('1:00');
+    expect(formatPrevious(set({ distance_m: 5000, duration_s: 1500 }), { log_type: 'distance_duration', load_type: 'total' }, 'kg')).toBe('5 km · 25:00');
+  });
+
+  it('is a dash when there was no previous set', () => {
+    expect(formatPrevious(undefined, lift, 'kg')).toBe('–');
+  });
+});
+
+describe('copy from previous', () => {
+  it('copies what was done, not the targets', () => {
+    const patch = copyFromPrevious(set({ weight_kg: 50, reps: 9, target_rep_max: 12, type: 'drop' }));
+    expect(patch).toMatchObject({ weight_kg: 50, reps: 9 });
+    expect(patch).not.toHaveProperty('type');
+    expect(patch).not.toHaveProperty('target_rep_max');
+  });
+});
+
+describe('rep target', () => {
+  it('formats ranges and failure', () => {
+    expect(repTarget({ target_rep_min: 8, target_rep_max: 12, target_to_failure: 0 })).toBe('8–12');
+    expect(repTarget({ target_rep_min: 5, target_rep_max: 5, target_to_failure: 0 })).toBe('5');
+    expect(repTarget({ target_rep_min: 8, target_rep_max: 12, target_to_failure: 1 })).toBe('F');
+    expect(repTarget({ target_rep_min: null, target_rep_max: null, target_to_failure: 0 })).toBe('');
+  });
+});

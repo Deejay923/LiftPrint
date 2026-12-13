@@ -1,10 +1,12 @@
 import {
   displayWeight,
+  exerciseUnit,
   formatNumber,
   fromKg,
   kgForDisplay,
   makeStoredWeight,
   parseDecimal,
+  reexpressWeights,
   toKg,
 } from '../units';
 
@@ -48,5 +50,36 @@ describe('units', () => {
     expect(parseDecimal(' 80 ')).toBe(80);
     expect(parseDecimal('')).toBeNull();
     expect(parseDecimal('abc')).toBeNull();
+  });
+});
+
+describe('distance', () => {
+  it('round-trips km and miles through metres', () => {
+    const { metresFrom, metresTo, distanceUnitFor } = jest.requireActual('../units');
+    expect(distanceUnitFor('kg')).toBe('km');
+    expect(metresFrom(5, 'km')).toBe(5000);
+    expect(metresTo(metresFrom(3.1, 'mi'), 'mi')).toBeCloseTo(3.1, 10);
+  });
+});
+
+describe('per-exercise unit', () => {
+  it('uses this workout, then last time, then the app-wide unit', () => {
+    expect(exerciseUnit([{ input_unit: null }, { input_unit: 'kg' }], [{ input_unit: 'lb' }], 'lb')).toBe('kg');
+    expect(exerciseUnit([{ input_unit: null }], [{ input_unit: 'kg' }], 'lb')).toBe('kg');
+    expect(exerciseUnit([], [], 'lb')).toBe('lb');
+  });
+
+  it('re-expresses weights without changing the load', () => {
+    const set = { ...makeStoredWeight(135, 'lb'), right_weight_kg: null, right_weight_input: null };
+    const r = reexpressWeights(set, 'kg');
+    expect(r.input_unit).toBe('kg');
+    expect(r.weight_input).toBe(61.25);
+    expect(r.right_weight_input).toBeNull();
+    expect(reexpressWeights({ ...set, ...r }, 'lb').weight_input).toBe(135);
+  });
+
+  it('keeps an empty weight empty', () => {
+    const r = reexpressWeights({ weight_kg: null, weight_input: null, input_unit: null, right_weight_kg: null, right_weight_input: null }, 'kg');
+    expect(r).toEqual({ weight_input: null, right_weight_input: null, input_unit: 'kg' });
   });
 });

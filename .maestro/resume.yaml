@@ -1,0 +1,27 @@
+# Killing the app mid-workout loses nothing: the Today tab offers to resume, and the set is still ticked.
+appId: com.dj923.fitnessapp
+tags:
+  - smoke
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- runFlow: subflows/start-bench.yaml
+- stopApp
+- launchApp
+- assertVisible:
+    id: "resume-banner"
+- tapOn: "Resume"
+- assertVisible:
+    id: "set-row-done"
+- assertVisible: "135"
+- tapOn: "Workout options"
+- tapOn: "Discard workout"
+- tapOn:
+    id: "dialog-destructive"
+# Discarding returns to where the workout was resumed from (Today).
+- assertNotVisible:
+    id: "resume-banner"
+- tapOn: "Workout"
+- assertVisible:
+    id: "start-workout"
+- assertVisible: "No workouts yet"

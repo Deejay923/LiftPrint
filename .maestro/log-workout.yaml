@@ -1,0 +1,27 @@
+# Log a set, see the rest timer, finish, and find the workout in history.
+appId: com.dj923.fitnessapp
+tags:
+  - smoke
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- runFlow: subflows/start-bench.yaml
+- assertVisible:
+    id: "rest-bar"
+- tapOn: "Skip rest"
+- assertNotVisible:
+    id: "rest-bar"
+- tapOn:
+    id: "finish-workout"
+- assertVisible: "Finish workout\\?"
+# Unticked sets get removed. Dialogs are the app's own (testIDs by button style).
+- assertVisible: "2 unticked sets will be removed\\."
+- tapOn:
+    id: "dialog-default"
+- assertVisible: "Workout saved"
+- tapOn:
+    id: "dialog-default"
+- assertVisible:
+    id: "start-workout"
+- assertVisible: ".*1 set.*"
+- assertVisible: ".*Bench Press \\(Barbell\\).*"

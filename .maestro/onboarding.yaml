@@ -5,9 +5,7 @@ appId: com.dj923.fitnessapp
 tags:
   - smoke
 ---
-- launchApp:
-    clearState: true
-- assertVisible: "Welcome"
+- runFlow: subflows/fresh-launch.yaml
 - tapOn: "Next"
 
 - assertVisible: "Set your goals"

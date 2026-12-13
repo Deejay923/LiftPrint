@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { HealthCard } from '@/components/HealthCard';
+import { ResumeBanner } from '@/components/ResumeBanner';
 import { Card, Screen, T } from '@/components/ui';
 import { useHealth } from '@/health/useHealth';
 import { useSettings } from '@/state/SettingsContext';
@@ -28,6 +29,7 @@ export default function Today() {
         {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       </T>
       <T variant="heading">Today</T>
+      <ResumeBanner />
       <Card>
         <T variant="title">Daily goal: {settings.kcalGoal} kcal</T>
         <T muted>

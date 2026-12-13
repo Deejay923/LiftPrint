@@ -81,9 +81,28 @@ describe('GoalsEditor', () => {
   describe('goal toggles', () => {
     it('starts at maintain with neither toggle on', async () => {
       await setup();
+      expect(button('Maintain weight')).toBeSelected();
       expect(button('Lose fat')).not.toBeSelected();
       expect(button('Build muscle')).not.toBeSelected();
       expect(screen.getByText(GOAL_NOTE.maintain)).toBeOnTheScreen();
+    });
+
+    it('picking a goal turns Maintain off', async () => {
+      await setup();
+      await fireEvent.press(button('Lose fat'));
+      expect(button('Maintain weight')).not.toBeSelected();
+      expect(screen.getByText(GOAL_NOTE.lose)).toBeOnTheScreen();
+    });
+
+    it('Maintain clears lose fat and build muscle', async () => {
+      const { onSubmit } = await setup({ profile: { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'recomp' } });
+      await fireEvent.press(button('Maintain weight'));
+      expect(button('Maintain weight')).toBeSelected();
+      expect(button('Lose fat')).not.toBeSelected();
+      expect(button('Build muscle')).not.toBeSelected();
+      expect(screen.getByText(GOAL_NOTE.maintain)).toBeOnTheScreen();
+      await fireEvent.press(button('Save'));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ profile: expect.objectContaining({ goal: 'maintain' }) }));
     });
 
     it('combines lose fat + build muscle into a recomp and explains who it suits', async () => {
