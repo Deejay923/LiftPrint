@@ -1,0 +1,67 @@
+import * as Clipboard from 'expo-clipboard';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { Button, Card, Screen, T } from '@/components/ui';
+import { migrateDb } from '@/db/schema';
+import { SettingsProvider } from '@/state/SettingsContext';
+import { space, useTheme } from '@/theme';
+
+export const DB_NAME = 'fitness.db';
+
+export default function RootLayout() {
+  const { dark, c } = useTheme();
+  return (
+    <SafeAreaProvider>
+      <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb}>
+        <SettingsProvider>
+          <StatusBar style={dark ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: c.bg },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: c.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+          </Stack>
+        </SettingsProvider>
+      </SQLiteProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** Shown instead of a blank screen if anything below the root throws. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const details = `${error.name}: ${error.message}\n\n${error.stack ?? ''}`;
+  return (
+    <SafeAreaProvider>
+      <Screen edges={['top', 'bottom']}>
+        <T variant="heading">Something went wrong</T>
+        <T muted>
+          Your data is safe on the device. Try again, and if it keeps happening, copy the details
+          below so the bug can be fixed.
+        </T>
+        <Card>
+          <T variant="caption" muted numberOfLines={12}>
+            {details}
+          </T>
+        </Card>
+        <View style={{ gap: space.sm }}>
+          <Button title="Try again" large onPress={retry} />
+          <Button
+            title="Copy details"
+            variant="secondary"
+            large
+            onPress={() => Clipboard.setStringAsync(details)}
+          />
+        </View>
+      </Screen>
+    </SafeAreaProvider>
+  );
+}

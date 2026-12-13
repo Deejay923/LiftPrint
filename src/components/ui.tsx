@@ -1,0 +1,352 @@
+import type { ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+
+import { font, radius, space, touch, useTheme } from '@/theme';
+
+/* ───────── Layout ───────── */
+
+export function Screen({
+  children,
+  scroll = true,
+  edges = ['top'],
+  contentStyle,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  edges?: Edge[];
+  contentStyle?: StyleProp<ViewStyle>;
+}) {
+  const { c } = useTheme();
+  const inner = [styles.screenContent, contentStyle];
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
+      {scroll ? (
+        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[{ flex: 1 }, inner]}>{children}</View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function Row({
+  children,
+  style,
+  gap = space.sm,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  gap?: number;
+}) {
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+/* ───────── Text ───────── */
+
+type TextVariant = 'display' | 'heading' | 'title' | 'body' | 'small' | 'caption';
+
+export function T({
+  children,
+  variant = 'body',
+  muted,
+  color,
+  weight,
+  style,
+  numberOfLines,
+  center,
+}: {
+  children: ReactNode;
+  variant?: TextVariant;
+  muted?: boolean;
+  color?: string;
+  weight?: TextStyle['fontWeight'];
+  style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
+  center?: boolean;
+}) {
+  const { c } = useTheme();
+  const defaultWeight: TextStyle['fontWeight'] =
+    variant === 'display' || variant === 'heading' ? '700' : variant === 'title' ? '600' : '400';
+  return (
+    <Text
+      numberOfLines={numberOfLines}
+      style={[
+        {
+          fontSize: font[variant],
+          color: color ?? (muted ? c.textMuted : c.text),
+          fontWeight: weight ?? defaultWeight,
+          textAlign: center ? 'center' : undefined,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}>
+      <T variant="small" muted weight="600" style={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>
+        {children}
+      </T>
+      {right}
+    </Row>
+  );
+}
+
+/* ───────── Buttons ───────── */
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  large,
+  disabled,
+  loading,
+  icon,
+  style,
+  accessibilityLabel,
+}: {
+  title: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  large?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+}) {
+  const { c } = useTheme();
+  const bg =
+    variant === 'primary'
+      ? c.accent
+      : variant === 'secondary'
+        ? c.surfaceAlt
+        : variant === 'danger'
+          ? c.danger
+          : 'transparent';
+  const fg =
+    variant === 'primary' ? c.accentText : variant === 'danger' ? '#FFFFFF' : variant === 'ghost' ? c.accent : c.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      disabled={disabled || loading}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: bg,
+          minHeight: large ? touch.large : touch.min,
+          opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
+        },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <Row gap={space.sm}>
+          {icon}
+          <T weight="600" color={fg} variant={large ? 'body' : 'small'}>
+            {title}
+          </T>
+        </Row>
+      )}
+    </Pressable>
+  );
+}
+
+/* ───────── Inputs ───────── */
+
+export function Field({
+  label,
+  hint,
+  error,
+  style,
+  ...input
+}: TextInputProps & { label?: string; hint?: string; error?: string | null; style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return (
+    <View style={[{ gap: space.xs }, style]}>
+      {label ? (
+        <T variant="small" muted weight="600">
+          {label}
+        </T>
+      ) : null}
+      <TextInput
+        placeholderTextColor={c.textMuted}
+        {...input}
+        style={[
+          styles.input,
+          { backgroundColor: c.surface, borderColor: error ? c.danger : c.border, color: c.text },
+        ]}
+      />
+      {error ? (
+        <T variant="caption" color={c.danger}>
+          {error}
+        </T>
+      ) : hint ? (
+        <T variant="caption" muted>
+          {hint}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+export function Segmented<V extends string | number>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: { label: string; value: V }[];
+  value: V;
+  onChange: (v: V) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.segmented, { backgroundColor: c.surfaceAlt }, style]}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, active && { backgroundColor: c.surface, borderColor: c.border }]}
+          >
+            <T variant="small" weight={active ? '700' : '500'} muted={!active}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ───────── Lists & states ───────── */
+
+export function ListItem({
+  title,
+  subtitle,
+  right,
+  onPress,
+  left,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  left?: ReactNode;
+  onPress?: () => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.listItem,
+        { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' },
+      ]}
+    >
+      {left}
+      <View style={{ flex: 1 }}>
+        <T weight="500" numberOfLines={1}>
+          {title}
+        </T>
+        {subtitle ? (
+          <T variant="small" muted numberOfLines={2}>
+            {subtitle}
+          </T>
+        ) : null}
+      </View>
+      {right}
+    </Pressable>
+  );
+}
+
+export function EmptyState({ title, message, action }: { title: string; message?: string; action?: ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.sm }}>
+      <T variant="title" center>
+        {title}
+      </T>
+      {message ? (
+        <T muted center>
+          {message}
+        </T>
+      ) : null}
+      {action ? <View style={{ marginTop: space.md }}>{action}</View> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screenContent: { padding: space.lg, paddingBottom: space.xxl * 2, gap: space.md },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
+  button: {
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  input: {
+    minHeight: touch.min,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    fontSize: font.body,
+  },
+  segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 3, gap: 3 },
+  segment: {
+    flex: 1,
+    minHeight: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+  },
+  listItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.large,
+    paddingVertical: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+});
