@@ -48,7 +48,7 @@ export function RestBar({
   if (!restUntil || left === 0) return null;
 
   return (
-    <View style={[styles.bar, { backgroundColor: c.surface, borderColor: c.border }]} testID="rest-bar">
+    <View style={[styles.bar, { backgroundColor: c.highlightSoft, borderColor: c.highlight }]} testID="rest-bar">
       <View style={{ flex: 1 }}>
         <T variant="caption" muted>
           Rest

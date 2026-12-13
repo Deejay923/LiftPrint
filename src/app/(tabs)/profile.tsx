@@ -289,7 +289,7 @@ function WorkoutDefaults() {
         </T>
         <Row style={{ justifyContent: 'space-between' }}>
           <T weight="600">{nameOf(id)}</T>
-          <T color={c.accent}>Change ▾</T>
+          <T color={c.accentInk}>Change ▾</T>
         </Row>
         <T variant="caption" muted>
           {help}

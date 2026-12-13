@@ -59,7 +59,7 @@ export default function SchemeGuide() {
                   {s.guide?.bestFor}
                 </T>
               </View>
-              <T color={c.accent}>ⓘ</T>
+              <T color={c.accentInk}>ⓘ</T>
             </Pressable>
           ))}
         </Card>

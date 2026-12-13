@@ -30,7 +30,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.accent,
+        tabBarActiveTintColor: c.accentInk,
         tabBarInactiveTintColor: c.textMuted,
         tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border },
       }}

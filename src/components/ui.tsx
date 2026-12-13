@@ -167,7 +167,7 @@ export function Button({
           ? c.danger
           : 'transparent';
   const fg =
-    variant === 'primary' ? c.accentText : variant === 'danger' ? '#FFFFFF' : variant === 'ghost' ? c.accent : c.text;
+    variant === 'primary' ? c.accentText : variant === 'danger' ? '#FFFFFF' : variant === 'ghost' ? c.accentInk : c.text;
   return (
     <Pressable
       accessibilityRole="button"

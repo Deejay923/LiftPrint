@@ -37,9 +37,9 @@ export function ResumeBanner() {
       accessibilityRole="button"
       accessibilityLabel="Resume workout"
       testID="resume-banner"
-      style={[styles.banner, { backgroundColor: c.accentSoft, borderColor: c.accent }]}
+      style={[styles.banner, { backgroundColor: c.highlightSoft, borderColor: c.highlight }]}
     >
-      <T variant="small" color={c.accent} weight="700">
+      <T variant="small" color={c.highlightInk} weight="700">
         {stale ? 'STILL OPEN FROM EARLIER' : 'WORKOUT IN PROGRESS'}
       </T>
       <T variant="title">{workout.name}</T>

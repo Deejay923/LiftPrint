@@ -141,7 +141,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
           flex,
           color: c.text,
           backgroundColor: done ? 'transparent' : c.surfaceAlt,
-          borderColor: focused === key ? c.accent : 'transparent',
+          borderColor: focused === key ? c.highlight : 'transparent',
         },
       ]}
     />
@@ -189,7 +189,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         style={[
           styles.row,
           styles.stripe,
-          { backgroundColor: done ? c.accentSoft : 'transparent', borderLeftColor: set.type === 'working' ? 'transparent' : c.warning },
+          { backgroundColor: done ? c.successSoft : 'transparent', borderLeftColor: set.type === 'working' ? 'transparent' : c.highlight },
         ]}
         testID={done ? 'set-row-done' : 'set-row'}
       >
@@ -236,7 +236,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
           testID="set-check"
           style={[styles.check, { width: COL.check, backgroundColor: done ? c.success : c.surfaceAlt }]}
         >
-          <T weight="700" color={done ? '#FFFFFF' : c.textMuted}>
+          <T weight="700" color={done ? c.onSuccess : c.textMuted}>
             ✓
           </T>
         </Pressable>

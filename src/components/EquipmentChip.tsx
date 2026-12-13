@@ -25,7 +25,7 @@ export function EquipmentChip({ exerciseId, onChange }: { exerciseId: string; on
         hitSlop={6}
         style={[styles.chip, { backgroundColor: c.surfaceAlt }]}
       >
-        <T variant="small" weight="600" color={c.accent}>
+        <T variant="small" weight="600" color={c.accentInk}>
           {choice.current} ▾
         </T>
       </Pressable>

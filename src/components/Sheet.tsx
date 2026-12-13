@@ -64,7 +64,7 @@ export function ActionSheet({
                   </T>
                 ) : null}
               </View>
-              {o.selected ? <T color={c.accent}>✓</T> : null}
+              {o.selected ? <T color={c.accentInk}>✓</T> : null}
             </Pressable>
           ))}
         </Pressable>

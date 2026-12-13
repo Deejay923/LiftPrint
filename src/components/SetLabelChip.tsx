@@ -30,7 +30,7 @@ export function SetLabelChip({
     >
       {({ pressed }) => (
         <View style={[styles.chip, { backgroundColor: pressed ? c.border : c.surfaceAlt, borderColor: c.border }]}>
-          <Text style={[styles.label, { color: working ? c.text : c.warning }]}>{label}</Text>
+          <Text style={[styles.label, { color: working ? c.text : c.highlightInk }]}>{label}</Text>
           <Text style={[styles.caret, { color: c.textMuted }]}>▾</Text>
         </View>
       )}

@@ -64,7 +64,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange }: { sets: S[];
       {sets.map((s, j) => (
         <View
           key={j}
-          style={[styles.setRow, { borderLeftColor: s.type === 'working' ? 'transparent' : c.warning }]}
+          style={[styles.setRow, { borderLeftColor: s.type === 'working' ? 'transparent' : c.highlight }]}
           testID="routine-set-row"
         >
           <SetLabelChip label={labels[j]} working={s.type === 'working'} onPress={() => setMenuFor(j)} width={LABEL_W} />

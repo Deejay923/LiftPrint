@@ -599,7 +599,7 @@ const ExerciseCard = memo(function ExerciseCard({
         </T>
       ) : null}
       {guide ? (
-        <T variant="small" weight="600" color={c.accent} testID="guided-line">
+        <T variant="small" weight="600" color={c.accentInk} testID="guided-line">
           {guide}
         </T>
       ) : null}
@@ -622,7 +622,7 @@ const ExerciseCard = memo(function ExerciseCard({
               hitSlop={8}
               style={[styles.unitToggle, { flex: 1, backgroundColor: c.surfaceAlt }]}
             >
-              <T variant="caption" weight="700" color={c.accent}>
+              <T variant="caption" weight="700" color={c.accentInk}>
                 {h} ⇄
               </T>
             </Pressable>
@@ -742,7 +742,7 @@ function ProgressionHint({
           : null;
 
   return (
-    <View style={[styles.hint, { backgroundColor: hint.kind === 'add_weight' ? c.accentSoft : c.surfaceAlt }]} testID="progression-hint">
+    <View style={[styles.hint, { backgroundColor: hint.kind === 'add_weight' ? c.highlightSoft : c.surfaceAlt }]} testID="progression-hint">
       <T variant="small" style={{ flex: 1 }} color={hint.kind === 'stay' ? c.textMuted : c.text}>
         {hint.message}
       </T>

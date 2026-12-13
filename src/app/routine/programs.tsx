@@ -60,7 +60,7 @@ export default function Programs() {
               </T>
               {p.id === suggested ? (
                 <View style={[styles.badge, { backgroundColor: c.accentSoft }]}>
-                  <T variant="caption" weight="700" color={c.accent}>
+                  <T variant="caption" weight="700" color={c.accentInk}>
                     Suggested for you
                   </T>
                 </View>

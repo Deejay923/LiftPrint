@@ -140,7 +140,7 @@ export function SchemePickerSheet({
                         {s.guide.bestFor}
                       </T>
                     ) : null}
-                    <T variant="caption" color={c.accent}>
+                    <T variant="caption" color={c.accentInk}>
                       ~{timeCostMinutes(s.sets)} min{s.guide ? ` · ${s.guide.howItFeels}` : ''}
                     </T>
                   </View>
@@ -151,7 +151,7 @@ export function SchemePickerSheet({
                     accessibilityLabel={`About ${s.name}`}
                     style={styles.info}
                   >
-                    <T variant="title" color={c.accent}>
+                    <T variant="title" color={c.accentInk}>
                       ⓘ
                     </T>
                   </Pressable>

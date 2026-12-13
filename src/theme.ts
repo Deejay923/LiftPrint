@@ -16,10 +16,23 @@ export interface Palette {
   border: string;
   text: string;
   textMuted: string;
+  /** Primary actions and selection fills (navy in light, lifted navy blue in dark). */
   accent: string;
   accentText: string;
+  /** Accent as text or icons on surfaces (links, guided line, active tab). */
+  accentInk: string;
   accentSoft: string;
+  /** Attention: rest, the set you're on, warm-up/drop stripes, PRs. Always the icon's orange. */
+  highlight: string;
+  /** Text or icons drawn on a `highlight` fill. */
+  onHighlight: string;
+  /** Orange as text on surfaces (darker in light mode so it stays readable). */
+  highlightInk: string;
+  highlightSoft: string;
   success: string;
+  /** Tick drawn on a `success` fill. */
+  onSuccess: string;
+  successSoft: string;
   warning: string;
   danger: string;
   protein: string;
@@ -27,42 +40,60 @@ export interface Palette {
   fat: string;
 }
 
+// Brand colours from the icon: navy #0A2152 and orange #FF7A1A (scripts/make_icon.py).
+// Light "warm stone": no pure white anywhere and navy ink instead of black, so it's easier on
+// the eyes (body text ~14:1 rather than ~18:1).
 const light: Palette = {
-  bg: '#F6F7F9',
-  surface: '#FFFFFF',
-  surfaceAlt: '#EEF1F4',
-  surfaceRaised: '#FFFFFF',
-  border: '#E1E5EA',
-  text: '#14181F',
-  textMuted: '#5F6B7A',
-  accent: '#2F6FED',
+  bg: '#F4F1EC',
+  surface: '#FBF9F6',
+  surfaceAlt: '#ECE7DF',
+  surfaceRaised: '#FDFCFA',
+  border: '#E2DBD0',
+  text: '#14213D',
+  textMuted: '#5E6678',
+  accent: '#0A2152',
   accentText: '#FFFFFF',
-  accentSoft: '#E4ECFD',
-  success: '#1E9E6A',
-  warning: '#C98A0B',
-  danger: '#D64545',
-  protein: '#2F6FED',
-  carbs: '#1E9E6A',
-  fat: '#C98A0B',
+  accentInk: '#0A2152',
+  accentSoft: '#E4E8F1',
+  highlight: '#FF7A1A',
+  onHighlight: '#0A2152',
+  highlightInk: '#A84B0A',
+  highlightSoft: '#FBE5D2',
+  success: '#1E8A5C',
+  onSuccess: '#FFFFFF',
+  successSoft: '#E3F0E8',
+  warning: '#A84B0A',
+  danger: '#C93C3C',
+  protein: '#2F5BD3',
+  carbs: '#1E8A5C',
+  fat: '#B7791F',
 };
 
-// OLED black: pure #000 background so unlit pixels stay off; cards are
-// neutral greys (no blue tint) so they read as raised without glowing.
+// OLED black background (unlit pixels stay off), cards tinted with the icon's navy. Buttons use
+// the navy lifted to #3D6FE0, about the lightest blue that still carries white text (~4.6:1);
+// blue text uses the lighter accentInk. Orange is kept for attention only.
 const dark: Palette = {
   bg: '#000000',
-  surface: '#121212',
-  surfaceAlt: '#1C1C1E',
-  surfaceRaised: '#3A3A3C',
-  border: '#2A2A2D',
-  text: '#F2F2F4',
-  textMuted: '#9A9AA2',
-  accent: '#6B9BFF',
-  accentText: '#000000',
-  accentSoft: '#14213D',
+  surface: '#0D1526',
+  surfaceAlt: '#17223D',
+  surfaceRaised: '#2A3A60',
+  border: '#22304F',
+  text: '#E9EDF5',
+  textMuted: '#95A0B6',
+  accent: '#3D6FE0',
+  accentText: '#FFFFFF',
+  accentInk: '#8AAEFF',
+  accentSoft: '#16264A',
+  highlight: '#FF8A3D',
+  onHighlight: '#0A2152',
+  highlightInk: '#FF9A57',
+  highlightSoft: '#2A1C14',
   success: '#3CC38B',
-  warning: '#E5B23D',
+  onSuccess: '#06251A',
+  successSoft: '#0F2A22',
+  warning: '#FFB067',
   danger: '#F06B6B',
-  protein: '#6B9BFF',
+  protein: '#7C9BFF',
   carbs: '#3CC38B',
   fat: '#E5B23D',
 };

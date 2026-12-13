@@ -93,10 +93,10 @@ export function HealthCard({
               <T variant="caption" muted>
                 * {ACTIVE_KCAL_SHORT}
               </T>
-              <T variant="caption" color={c.accent} weight="600">
+              <T variant="caption" color={c.accentInk} weight="600">
                 {showWhy ? 'Hide' : 'Why?'}
               </T>
-              <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.accent} />
+              <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.accentInk} />
             </Row>
           </Pressable>
           {showWhy
