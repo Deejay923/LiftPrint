@@ -1,11 +1,14 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import { GoalsEditor } from '@/components/GoalsEditor';
 import { Button, Card, Field, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
 import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
+import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
+import { openHealthSettings, type HealthRecordType } from '@/health/healthConnect';
+import { useHealth } from '@/health/useHealth';
 import { useSettings } from '@/state/SettingsContext';
 import { space } from '@/theme';
 
@@ -14,6 +17,7 @@ export default function Profile() {
   const { settings, update, reload } = useSettings();
   const [editingGoals, setEditingGoals] = useState(false);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const health = useHealth();
 
   const exportData = async () => {
     setBusy('export');
@@ -94,6 +98,7 @@ export default function Profile() {
         <GoalsEditor
           settings={settings}
           submitLabel="Save goals"
+          healthWeight={health.day?.weight}
           onSubmit={async (patch) => {
             await update(patch);
             setEditingGoals(false);
@@ -114,6 +119,9 @@ export default function Profile() {
       <Card>
         <WorkoutDefaults />
       </Card>
+
+      <SectionTitle>Health Connect</SectionTitle>
+      <HealthConnectSection health={health} />
 
       <SectionTitle>Your data</SectionTitle>
       <Card>
@@ -169,5 +177,63 @@ function WorkoutDefaults() {
         Used for progression tips: hit the top of the range on every set and the app suggests adding weight.
       </T>
     </View>
+  );
+}
+
+const TYPE_LABEL: Record<HealthRecordType, string> = {
+  Steps: 'Steps',
+  ActiveCaloriesBurned: 'Active calories',
+  Weight: 'Weight',
+};
+
+function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth> }) {
+  const { status } = health;
+  if (!status) return null;
+  if (status.kind === 'unavailable') {
+    return (
+      <Card>
+        <T muted>Health Connect isn&apos;t available on this phone.</T>
+      </Card>
+    );
+  }
+  if (status.kind === 'needs_update') {
+    return (
+      <Card>
+        <T muted>Health Connect needs an update before this app can read from it.</T>
+        <Button
+          title="Update in Play Store"
+          variant="secondary"
+          onPress={() => Linking.openURL('market://details?id=com.google.android.apps.healthdata')}
+        />
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      {health.connected ? (
+        <>
+          <T>Reading: {status.granted.map((t) => TYPE_LABEL[t]).join(', ')}</T>
+          <T variant="small" muted>
+            Read-only: this app doesn&apos;t write anything to Health Connect yet. Your weight can fill in the goals
+            calculator. Active calories are shown on Today for interest only. {ACTIVE_KCAL_SHORT}
+          </T>
+          <T variant="caption" muted>
+            {HEALTH_FRESHNESS}
+          </T>
+          {status.granted.length < 3 ? (
+            <Button title="Allow the rest" variant="secondary" onPress={health.connect} />
+          ) : null}
+          <Button title="Manage in Health Connect" variant="ghost" onPress={openHealthSettings} />
+        </>
+      ) : (
+        <>
+          <T muted>
+            Read steps, active calories and weigh-ins from your watch, scale or other apps. Read-only; nothing is
+            written back.
+          </T>
+          <Button title="Connect Health Connect" variant="secondary" onPress={health.connect} />
+        </>
+      )}
+    </Card>
   );
 }

@@ -6,10 +6,10 @@ import { toKg } from '@/lib/units';
 
 import { GoalsEditor } from '../GoalsEditor';
 
-async function setup(overrides: Partial<Settings> = {}) {
+async function setup(overrides: Partial<Settings> = {}, healthWeight?: { kg: number; time: string }) {
   const onSubmit = jest.fn();
   const settings = { ...DEFAULT_SETTINGS, ...overrides };
-  await render(<GoalsEditor settings={settings} submitLabel="Save" onSubmit={onSubmit} />);
+  await render(<GoalsEditor settings={settings} submitLabel="Save" onSubmit={onSubmit} healthWeight={healthWeight} />);
   return { onSubmit, settings };
 }
 
@@ -206,5 +206,16 @@ describe('GoalsEditor', () => {
     expect(field('Height (ft)').props.value).toBe('5');
     expect(field('(in)').props.value).toBe('11');
     expect(field('Age').props.value).toBe('35');
+  });
+
+  it('fills the weight from Health Connect in the user\'s unit', async () => {
+    await setup({ unit: 'lb' }, { kg: toKg(184.6, 'lb'), time: new Date().toISOString() });
+    await fireEvent.press(screen.getByRole('button', { name: 'Use 184.6 lb · Today from Health Connect' }));
+    expect(field('Weight (lb)').props.value).toBe('184.6');
+  });
+
+  it('offers no Health Connect weight when there is none', async () => {
+    await setup();
+    expect(screen.queryByTestId('goals-use-health-weight')).toBeNull();
   });
 });

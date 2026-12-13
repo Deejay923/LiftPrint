@@ -2,8 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { formatHealthWeight } from '@/components/HealthCard';
 import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import type { Settings } from '@/db/settings';
+import type { LatestWeight } from '@/health/healthConnect';
 import {
   ACTIVITY_LABEL,
   flagsFromGoal,
@@ -75,10 +77,13 @@ export function GoalsEditor({
   settings,
   submitLabel,
   onSubmit,
+  healthWeight,
 }: {
   settings: Settings;
   submitLabel: string;
   onSubmit: (patch: Partial<Settings>) => Promise<void> | void;
+  /** Latest weigh-in from Health Connect, offered as a one-tap fill for the weight field. */
+  healthWeight?: LatestWeight | null;
 }) {
   const { c } = useTheme();
   const { unit, heightUnit } = settings;
@@ -164,6 +169,14 @@ export function GoalsEditor({
             style={{ flex: 1 }}
           />
         </Row>
+        {healthWeight ? (
+          <Button
+            title={`Use ${formatHealthWeight(healthWeight.kg, healthWeight.time, unit)} from Health Connect`}
+            variant="ghost"
+            testID="goals-use-health-weight"
+            onPress={() => set('weight', formatNumber(fromKg(healthWeight.kg, unit), 1))}
+          />
+        ) : null}
         {heightUnit === 'cm' ? (
           <Field testID="goals-height-cm" label="Height (cm)" keyboardType="number-pad" value={draft.heightCm} onChangeText={(v) => set('heightCm', v)} />
         ) : (

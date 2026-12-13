@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +11,7 @@ import {
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
+  type RefreshControlProps,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
@@ -23,18 +24,21 @@ export function Screen({
   scroll = true,
   edges = ['top'],
   contentStyle,
+  refreshControl,
 }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
+  /** Pull-to-refresh, for scrolling screens. */
+  refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const { c } = useTheme();
   const inner = [styles.screenContent, contentStyle];
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
           {children}
         </ScrollView>
       ) : (
