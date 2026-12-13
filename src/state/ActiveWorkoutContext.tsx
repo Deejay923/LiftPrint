@@ -295,6 +295,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   const changeScheme = useCallback(
     async (weId: string, schemeId: string, always: boolean) => {
+      if (!workoutId) throw new NoActiveWorkoutError('This workout has ended, so nothing was changed.');
       await flush();
       const scheme = await getScheme(db, schemeId);
       if (!scheme) return;
@@ -303,7 +304,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       if (always && entry) await updateExercisePrefs(db, entry.exercise.id, { default_scheme_id: scheme.id });
       await reload();
     },
-    [db, flush, reload, settings.unit],
+    [db, flush, reload, settings.unit, workoutId],
   );
 
   const patchSet = useCallback(

@@ -21,7 +21,11 @@ describe('platesFor', () => {
   });
 
   it('parses a plate list', () => {
-    expect(parsePlateList('45, 25 10,10')).toEqual([45, 25, 10]);
+    expect(parsePlateList('45, 25 10 10')).toEqual([45, 25, 10]);
+    expect(parsePlateList('25; 20; 10')).toEqual([25, 20, 10]);
+    // Decimal commas: a comma between digits is part of the number.
+    expect(parsePlateList('25, 20, 5, 2,5, 1,25')).toEqual([25, 20, 5, 2.5, 1.25]);
+    expect(parsePlateList('45,35,25')).toBeNull();
     expect(parsePlateList('45, x')).toBeNull();
     expect(parsePlateList('')).toBeNull();
   });

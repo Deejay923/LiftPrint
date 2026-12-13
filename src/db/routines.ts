@@ -438,6 +438,8 @@ export interface RoutineDiff {
   removed: string[];
   /** Working-set count changes, e.g. Bench Press 3 → 4. */
   sets: { name: string; from: number; to: number }[];
+  /** Exercises whose set scheme changed. */
+  schemes: string[];
   reordered: boolean;
 }
 
@@ -464,20 +466,22 @@ export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names:
   const added = wKeys.filter((k) => !rKeys.includes(k)).map(nameOf);
   const removed = rKeys.filter((k) => !wKeys.includes(k)).map(nameOf);
   const sets: RoutineDiff['sets'] = [];
+  const schemes: string[] = [];
   rKeys.forEach((k, i) => {
     const j = wKeys.indexOf(k);
     if (j < 0) return;
+    if ((routine.exercises[i].re.scheme_id ?? null) !== (shape[j].scheme_id ?? null)) schemes.push(nameOf(k));
     const from = workCount(routine.exercises[i].sets.map(toDraftSet));
     const to = workCount(shape[j].sets);
     if (from !== to) sets.push({ name: nameOf(k), from, to });
   });
   const common = wKeys.filter((k) => rKeys.includes(k));
   const reordered = common.join() !== rKeys.filter((k) => wKeys.includes(k)).join();
-  return { added, removed, sets, reordered };
+  return { added, removed, sets, schemes, reordered };
 }
 
 export function diffHasChanges(d: RoutineDiff): boolean {
-  return d.added.length > 0 || d.removed.length > 0 || d.sets.length > 0 || d.reordered;
+  return d.added.length > 0 || d.removed.length > 0 || d.sets.length > 0 || d.schemes.length > 0 || d.reordered;
 }
 
 /** "1 exercise added (Dips), Bench Press: 3 → 4 sets." */
@@ -487,6 +491,7 @@ export function describeDiff(d: RoutineDiff): string {
   if (d.added.length) parts.push(`${d.added.length} ${d.added.length === 1 ? 'exercise' : 'exercises'} added (${list(d.added)})`);
   if (d.removed.length) parts.push(`${d.removed.length} removed (${list(d.removed)})`);
   for (const s of d.sets) parts.push(`${s.name}: ${s.from} → ${s.to} sets`);
+  if (d.schemes.length) parts.push(`new scheme for ${list(d.schemes)}`);
   if (d.reordered) parts.push('new exercise order');
   return parts.length ? `${parts.join(', ')}.` : '';
 }
@@ -494,7 +499,9 @@ export function describeDiff(d: RoutineDiff): string {
 /**
  * Applies a workout's structure to its routine: exercises in the workout's order; an exercise
  * the routine already had keeps its own planned sets, trimmed or extended (copying its last set)
- * to the new count; new exercises take the workout's targets. Weights are never stored.
+ * to the new count; new exercises take the workout's targets. When the scheme changed in the
+ * workout, the working sets and scheme come from the workout (the old sets belong to the old
+ * scheme). Weights are never stored.
  */
 export async function updateRoutineFromShape(db: Db, routineId: string, shape: DraftExercise[]): Promise<void> {
   const full = await getRoutine(db, routineId);
@@ -511,11 +518,14 @@ export async function updateRoutineFromShape(db: Db, routineId: string, shape: D
     const wantWork = workCount(w.sets);
     const resize = (list: DraftSet[], n: number, fallback: DraftSet[]) =>
       Array.from({ length: n }, (_, k) => list[k] ?? list[list.length - 1] ?? fallback[k] ?? fallback[fallback.length - 1]);
+    const newScheme = (w.scheme_id ?? null) !== (r.scheme_id ?? null);
+    const wWork = w.sets.filter((s) => s.type !== 'warmup');
     return {
       ...r,
+      scheme_id: w.scheme_id ?? null,
       sets: [
         ...resize(warm, wantWarm, w.sets.filter((s) => s.type === 'warmup')),
-        ...resize(work, wantWork, w.sets.filter((s) => s.type !== 'warmup')),
+        ...(newScheme ? wWork : resize(work, wantWork, wWork)),
       ],
     };
   });

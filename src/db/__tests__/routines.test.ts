@@ -220,7 +220,7 @@ describe('routines', () => {
       const shape = await workoutShape(d, w.id);
       const names = new Map([[BENCH, 'Bench Press (Barbell)'], [FLY, 'Cable Fly'], [DIPS, 'Dips']]);
       const diff = routineDiff((await getRoutine(d, id))!, shape, names);
-      expect(diff).toEqual({ added: ['Dips'], removed: ['Cable Fly'], sets: [{ name: 'Bench Press (Barbell)', from: 3, to: 4 }], reordered: false });
+      expect(diff).toEqual({ added: ['Dips'], removed: ['Cable Fly'], sets: [{ name: 'Bench Press (Barbell)', from: 3, to: 4 }], schemes: [], reordered: false });
       expect(describeDiff(diff)).toBe('1 exercise added (Dips), 1 removed (Cable Fly), Bench Press (Barbell): 3 → 4 sets.');
 
       await updateRoutineFromShape(d, id, shape);

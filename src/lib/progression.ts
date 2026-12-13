@@ -131,9 +131,17 @@ export function progressionFor(
   }
 
   const tooHeavy = work.filter((x) => x.s.target_to_failure && x.reps < x.range.min);
-  if (tooHeavy.length && lastWeight) {
+  // Assisted at 0 assistance can still add some; loaded work needs a weight to come down from.
+  if (tooHeavy.length && (assisted || lastWeight)) {
     const r = tooHeavy[0];
-    const less = assisted ? `Add ${w(increment)} assistance` : `Drop to about ${w(Math.max(0, lastWeight - increment))}`;
+    const lighter = (lastWeight ?? 0) - increment;
+    const less = assisted
+      ? `Add ${w(increment)} assistance`
+      : lighter > 0
+        ? `Drop to about ${w(lighter)}`
+        : bodyweight
+          ? 'Drop the added weight'
+          : 'Use a lighter weight';
     return {
       ...base,
       kind: 'drop_weight',

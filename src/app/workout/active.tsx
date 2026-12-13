@@ -45,7 +45,7 @@ import {
   type WeightUnit,
 } from '@/lib/units';
 import { warmupRamp } from '@/lib/warmup';
-import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { routineEvents } from '@/state/routineEvents';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, useTheme } from '@/theme';
@@ -238,16 +238,24 @@ export default function ActiveWorkout() {
     return opts;
   };
 
+  /** Runs a change to the workout, showing a dialog instead of failing silently. */
+  const run = (action: Promise<unknown>, what: string) =>
+    void action.catch((e: unknown) => {
+      const ended = e instanceof NoActiveWorkoutError;
+      Dialog.alert(ended ? 'No workout in progress' : `Couldn't ${what}`, e instanceof Error ? e.message : String(e));
+    });
+
   /** Warm-up ramp from the first working set's weight, in that exercise's unit. */
   const addWarmups = (entry: WorkoutExerciseFull) => {
     const unit = exerciseUnit(entry.sets, aw.previous[entry.exercise.id] ?? [], settings.unit);
     const first = entry.sets.find((s) => s.type === 'working');
     const working = first ? displayWeight(first, unit) : null;
     if (!working) return Dialog.alert('Enter a working weight first', 'Warm-ups are worked out from the weight of your first working set.');
-    const bar = entry.exercise.equipment === 'barbell' ? settings.barWeight[unit] : null;
+    const onBar = entry.exercise.equipment === 'barbell' || entry.exercise.equipment === 'smith';
+    const bar = onBar ? settings.barWeight[unit] : null;
     const steps = warmupRamp(working, unit, bar);
     if (steps.length === 0) return Dialog.alert('No warm-up needed', 'That weight is light enough to start with.');
-    void aw.addWarmups(entry.we.id, steps, unit);
+    run(aw.addWarmups(entry.we.id, steps, unit), 'add warm-up sets');
   };
 
   const exMenuOptions = (): SheetOption[] => {
@@ -331,7 +339,7 @@ export default function ActiveWorkout() {
               onMenu={() => setExMenu({ entry, index })}
               schemeName={schemes.find((x) => x.id === entry.we.scheme_id)?.name ?? null}
               onScheme={() => setSchemeFor(entry)}
-              onEquipment={(id) => void aw.replaceExercise(entry.we.id, id)}
+              onEquipment={(id) => run(aw.replaceExercise(entry.we.id, id), 'change the equipment')}
               onWarmups={() => addWarmups(entry)}
               guided={settings.guidedMode}
               plates={{ bar: settings.barWeight, plates: settings.plates }}
@@ -389,7 +397,7 @@ export default function ActiveWorkout() {
         alwaysLabel={schemeFor ? `Always use for ${schemeFor.exercise.name}` : undefined}
         onPick={(scheme, always) => {
           if (!schemeFor) return;
-          void aw.changeScheme(schemeFor.we.id, scheme.id, always);
+          run(aw.changeScheme(schemeFor.we.id, scheme.id, always), 'change the scheme');
         }}
         onClose={() => setSchemeFor(null)}
       />

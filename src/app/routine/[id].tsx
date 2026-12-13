@@ -55,6 +55,8 @@ export default function RoutineBuilder() {
   const [rangeFor, setRangeFor] = useState<number | null>(null);
   const [noteFor, setNoteFor] = useState<number | null>(null);
   const [schemeFor, setSchemeFor] = useState<number | null>(null);
+  // "Always use" picks, saved with the routine (Cancel → Discard must not leave them behind).
+  const defaultSchemes = useRef(new Map<string, string>());
 
   useEffect(() => {
     void listSchemes(db).then(setSchemes);
@@ -140,6 +142,7 @@ export default function RoutineBuilder() {
     setSaving(true);
     try {
       await saveRoutine(db, draft);
+      for (const [eid, sid] of defaultSchemes.current) await updateExercisePrefs(db, eid, { default_scheme_id: sid });
       allowLeave();
       router.back();
     } catch (e) {
@@ -281,13 +284,18 @@ export default function RoutineBuilder() {
           const i = schemeFor;
           if (i == null || !items[i]) return;
           const eid = items[i].exercise_id;
-          // Warm-ups the user planned stay in front; everything else becomes the scheme's sets.
+          // A scheme with its own warm-ups replaces the planned ones; otherwise the user's
+          // warm-ups stay in front. (Same rule as applyScheme in a workout.)
+          const next = schemeSets(scheme);
+          const keepWarm = !next.some((s) => s.type === 'warmup');
           change((l) =>
             l.map((x, k) =>
-              k === i ? { ...x, scheme_id: scheme.id, sets: [...x.sets.filter((s) => s.type === 'warmup'), ...schemeSets(scheme)] } : x,
+              k === i
+                ? { ...x, scheme_id: scheme.id, sets: [...(keepWarm ? x.sets.filter((s) => s.type === 'warmup') : []), ...next] }
+                : x,
             ),
           );
-          if (always) void updateExercisePrefs(db, eid, { default_scheme_id: scheme.id });
+          if (always) defaultSchemes.current.set(eid, scheme.id);
         }}
         onClose={() => setSchemeFor(null)}
       />

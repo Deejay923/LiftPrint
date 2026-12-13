@@ -478,7 +478,7 @@ function BarbellSettings() {
   };
   const savePlates = () => {
     const list = parsePlateList(plates);
-    if (!list) return Dialog.alert('List your plates as numbers, e.g. 45, 35, 25, 10, 5, 2.5');
+    if (!list) return Dialog.alert('List your plates as numbers with a space after each comma, e.g. 45, 35, 25, 10, 5, 2.5');
     update({ plates: { ...settings.plates, [unit]: list } });
   };
 

@@ -56,11 +56,15 @@ function groupPlates(list: number[]): string {
   return out.join(' + ');
 }
 
-/** "45, 35, 25" → [45, 35, 25]; null if anything isn't a positive number. */
+/**
+ * "45, 35, 25" → [45, 35, 25]; null if anything isn't a positive number. Plates are separated
+ * by spaces, ";" or a comma followed by a space; a comma between digits is a decimal comma
+ * ("2,5, 1,25" → [2.5, 1.25]), so "45,35,25" is rejected rather than misread.
+ */
 export function parsePlateList(text: string): number[] | null {
-  const parts = text.split(/[,\s]+/).filter(Boolean);
+  const parts = text.split(/;|,\s+|,$|\s+/).filter(Boolean);
   if (parts.length === 0) return null;
-  const nums = parts.map((p) => Number(p.replace(',', '.')));
+  const nums = parts.map((p) => (/^\d+(,\d+)?$/.test(p) ? Number(p.replace(',', '.')) : Number(p)));
   if (nums.some((n) => !Number.isFinite(n) || n <= 0)) return null;
   return [...new Set(nums)].sort((a, b) => b - a);
 }

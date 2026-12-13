@@ -38,7 +38,11 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange }: { sets: S[];
 
   const addSet = () => {
     const last = sets[sets.length - 1];
-    onChange([...sets, { ...last, type: last.type === 'warmup' ? 'working' : last.type }]);
+    // An empty plan (e.g. a custom scheme imported with no sets) starts from a plain working set.
+    const next = (last
+      ? { ...last, type: last.type === 'warmup' ? 'working' : last.type }
+      : { type: 'working', rep_min: 8, rep_max: 12, to_failure: false, rir: null, rest_after_s: 90 }) as S;
+    onChange([...sets, next]);
   };
 
   return (

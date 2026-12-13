@@ -30,6 +30,17 @@ describe('failure window in progression', () => {
     expect(p.message).toBe('↓ 3 reps to failure is under the 5–10 window. Drop to about 95 lb.');
   });
 
+  it('never says "drop to 0"; assisted at 0 assistance suggests adding some', () => {
+    const light = set(3, { weight_kg: 5 * 0.45359237, weight_input: 5 });
+    expect(progressionFor(ex, [light], null, 'lb', window)!.message).toMatch(/Use a lighter weight\.$/);
+    const loaded = { log_type: 'weight_reps' as const, load_type: 'bodyweight_plus' as const };
+    expect(progressionFor(loaded, [light], null, 'lb', window)!.message).toMatch(/Drop the added weight\.$/);
+    const assisted = { log_type: 'weight_reps' as const, load_type: 'assisted' as const };
+    const p = progressionFor(assisted, [set(3, { weight_kg: 0, weight_input: 0 })], null, 'lb', window)!;
+    expect(p.kind).toBe('drop_weight');
+    expect(p.message).toMatch(/Add 5 lb assistance\.$/);
+  });
+
   it('only the first set of a to-failure run counts; rest-pause and drops never do', () => {
     const prev = [set(8), set(3), set(2, { type: 'rest_pause' }), set(1, { type: 'drop' })];
     expect(progressionFor(ex, prev, null, 'lb', window)?.kind).toBe('beat');

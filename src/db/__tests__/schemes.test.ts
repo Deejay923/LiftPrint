@@ -7,7 +7,7 @@ import { createTestDb } from '@/test/nodeDb';
 
 import { exportBackup, importBackup } from '../backup';
 import { getExercise, updateExercisePrefs } from '../exercises';
-import { deleteFolder, getRoutine, saveRoutine, startFromRoutine, workoutShape } from '../routines';
+import { deleteFolder, getRoutine, routineDiff, saveRoutine, startFromRoutine, updateRoutineFromShape, workoutShape } from '../routines';
 import { migrateDb } from '../schema';
 import { deleteScheme, duplicateScheme, getScheme, listSchemes, saveScheme, SchemeValidationError } from '../schemes';
 import {
@@ -117,6 +117,58 @@ describe('schemes in a workout', () => {
     expect(sets.map((s) => s.position)).toEqual([0, 1, 2, 3, 4]);
   });
 
+  it('changing scheme mid-exercise keeps today\'s weights, not last session\'s', async () => {
+    const d = await db();
+    // Last session: 205.
+    const w1 = await startWorkout(d, { now: tick() });
+    await addExercise(d, w1.id, BENCH, expandScheme(scheme(SCHEME_IDS.straight).sets), 'lb');
+    for (const s of (await loadWorkout(d, w1.id))!.exercises[0].sets) {
+      await updateSet(d, s.id, { ...lb(205), reps: 8 });
+      await completeSet(d, s.id, true);
+    }
+    await finishWorkout(d, w1.id, tick());
+
+    // Today: 2 sets ticked at 225, the third typed as 230, then switch to Heavy compound (4 sets).
+    const w = await startWorkout(d, { now: tick() });
+    const we = await addExercise(d, w.id, BENCH, expandScheme(scheme(SCHEME_IDS.straight).sets), 'lb');
+    const sets = (await loadWorkout(d, w.id))!.exercises[0].sets;
+    for (const s of sets.slice(0, 2)) {
+      await updateSet(d, s.id, { ...lb(225), reps: 8 });
+      await completeSet(d, s.id, true);
+    }
+    await updateSet(d, sets[2].id, lb(230));
+    await applyScheme(d, we, expandScheme(scheme(SCHEME_IDS.heavy).sets), SCHEME_IDS.heavy, 'lb');
+    const after = (await loadWorkout(d, w.id))!.exercises[0].sets;
+    expect(after.map((s) => [s.completed, s.weight_input])).toEqual([
+      [1, 225],
+      [1, 225],
+      [0, 230],
+      [0, 225],
+    ]);
+  });
+
+  it('a scheme with its own warm-ups replaces the planned ones until a set is ticked', async () => {
+    const d = await db();
+    const plan = expandScheme([
+      { type: 'warmup' as const, rep_min: 10, rep_max: 10, to_failure: false, rir: null, rest_after_s: 60 },
+      { type: 'working' as const, rep_min: 5, rep_max: 5, to_failure: false, rir: null, rest_after_s: 180 },
+    ]);
+    const w = await startWorkout(d, { now: tick() });
+    const we = await addExercise(d, w.id, BENCH, expandScheme(scheme(SCHEME_IDS.straight).sets), 'lb');
+    await addWarmups(d, we, [{ weight: 45, reps: 8 }], 'lb');
+    await applyScheme(d, we, plan, null, 'lb');
+    let sets = (await loadWorkout(d, w.id))!.exercises[0].sets;
+    expect(sets.map((s) => [s.type, s.target_rep_min])).toEqual([
+      ['warmup', 10],
+      ['working', 5],
+    ]);
+
+    await completeSet(d, sets[0].id, true);
+    await applyScheme(d, we, plan, null, 'lb');
+    sets = (await loadWorkout(d, w.id))!.exercises[0].sets;
+    expect(sets.filter((s) => s.type === 'warmup')).toHaveLength(1);
+  });
+
   it('adds warm-ups in front with their weights', async () => {
     const d = await db();
     const w = await startWorkout(d, { now: tick() });
@@ -200,6 +252,30 @@ describe('schemes in routines', () => {
     const shape = await workoutShape(d, w.id);
     expect(shape[0].scheme_id).toBe(SCHEME_IDS.straight);
     expect(shape[0].sets[0].rir).toBe(2);
+  });
+
+  it('a scheme changed in the workout reaches the routine with its sets and label', async () => {
+    const d = await db();
+    const sets = scheme(SCHEME_IDS.straight).sets.map((s) => ({ ...s }));
+    const id = await saveRoutine(d, {
+      id: null,
+      name: 'Push',
+      notes: null,
+      folder: null,
+      exercises: [{ exercise_id: BENCH, notes: null, scheme_id: SCHEME_IDS.straight, sets }],
+    });
+    const w = await startFromRoutine(d, id, tick());
+    const we = (await loadWorkout(d, w.id))!.exercises[0].we.id;
+    await applyScheme(d, we, expandScheme(scheme(SCHEME_IDS.heavy).sets), SCHEME_IDS.heavy, 'lb');
+    const shape = await workoutShape(d, w.id);
+    expect(routineDiff((await getRoutine(d, id))!, shape, new Map()).schemes).toHaveLength(1);
+    await updateRoutineFromShape(d, id, shape);
+    const r = (await getRoutine(d, id))!.exercises[0];
+    expect(r.re.scheme_id).toBe(SCHEME_IDS.heavy);
+    const heavyWork = scheme(SCHEME_IDS.heavy).sets.filter((s) => s.type !== 'warmup');
+    expect(r.sets.filter((s) => s.type !== 'warmup').map((s) => [s.rep_min, s.rep_max])).toEqual(
+      heavyWork.map((s) => [s.rep_min, s.rep_max]),
+    );
   });
 });
 
