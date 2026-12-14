@@ -85,7 +85,7 @@ describe('exercise figures', () => {
     if (fig.start.foot[0] !== fig.end.foot[0] || fig.start.foot[1] !== fig.end.foot[1]) return;
     const a = solve3D(fig.start).near.ankle;
     for (const t of [0.3, 0.6, 1]) {
-      const b = solve3D(blendPose(fig.start, fig.end, t, fig.arc)).near.ankle;
+      const b = solve3D(blendPose(fig.start, fig.end, t, fig.arc, fig.legArc)).near.ankle;
       expect(dist3(a, b)).toBeLessThan(1.5);
     }
   });
@@ -109,6 +109,25 @@ describe('exercise figures', () => {
     const { j } = poseAt(FIGURES['pull-up'], 1);
     expect(j.near.elbow[0]).toBeGreaterThan(j.near.shoulder[0]); // out
     expect(j.near.elbow[1]).toBeGreaterThan(j.near.hand[1]); // below the hands
+  });
+
+  it('keeps the free leg straight all the way back (single-leg RDL)', () => {
+    const fig = FIGURES['single-leg-rdl'];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(fig, t, 'side');
+      // A straight leg: hip to ankle is nearly thigh + shin.
+      expect(dist3(j.near.hip, j.near.ankle)).toBeGreaterThan(LIMB.thigh + LIMB.shin - 1);
+    }
+  });
+
+  it('draws hammer-curl dumbbells upright from the front', () => {
+    const fig = FIGURES['hammer-curl'];
+    const circles = (d: string) => [...d.matchAll(/M([-\d.]+),([-\d.]+) a/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    const [a, b] = circles(drawFigure(fig, { view: 'front' }, 0).propFill);
+    expect(a[0]).toBeCloseTo(b[0], 5); // plates stacked: same x, different y
+    expect(Math.abs(a[1] - b[1])).toBeCloseTo(8, 5);
+    const [c, d] = circles(drawFigure(FIGURES['dumbbell-curl'], { view: 'front' }, 0).propFill);
+    expect(c[1]).toBeCloseTo(d[1], 5); // a regular curl's plates sit side by side
   });
 
   it('looks figures up by exercise id', () => {

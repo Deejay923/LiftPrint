@@ -1,11 +1,11 @@
-import type { Figure, FigureView, Pose, V, V3 } from '@/lib/figure';
+import type { Figure, FigureView, Pose, Scenery, V, V3 } from '@/lib/figure';
 
 /**
  * Animated movement diagrams, by seed slug (see src/lib/figure.ts for the rig and units).
  * Each figure blends a start and an end pose. Exercises without one show their written steps
  * and the "Watch how" button instead.
  *
- * Stage 3b pilot: 15 common lifts, to be checked by eye before the rest are drawn.
+ * Stage 3b pilot: 15 common lifts. Stage 6b chunk 1: 20 variants of them (same rig, no rig changes).
  * No runtime imports on purpose: scripts/render-figures.mts runs this file directly with Node.
  */
 
@@ -160,6 +160,192 @@ const CX = 60;
 const SIDE: FigureView = { view: 'side' };
 const FRONT: FigureView = { view: 'front' };
 
+/* ═════════ Chunk 1 (stage 6b): variants of the pilots ═════════ */
+
+/**
+ * Elbow pole for a lying or inclined press, in the torso's frame: `out` from the body, `back`
+ * (toward the bench) and toward the hips. For a flat bench (−90) this gives [out, back, toHips].
+ */
+function pressElbows(torso: number, out: number, back: number, toHips: number): V3 {
+  const behind: V = [-Math.cos(torso * RAD), -Math.sin(torso * RAD)];
+  const hips: V = [-Math.sin(torso * RAD), Math.cos(torso * RAD)];
+  return [out, back * behind[1] + toHips * hips[1], back * behind[0] + toHips * hips[0]];
+}
+
+/** A point `d` behind the torso line (toward the bench pad). */
+function behind(p: V, torso: number, d: number): V {
+  return [p[0] - Math.cos(torso * RAD) * d, p[1] - Math.sin(torso * RAD) * d];
+}
+
+/** A press on a bench at `torso` (−90 flat, −60 incline, −105 decline): top over the shoulders, bottom on the chest. */
+function benchPress(hip: V, torso: number, o: { foot: V; footW?: number; topUp?: number; topFwd?: number; botUp: number; botFwd: number; handW: [number, number]; elbows: V3; knee?: number }) {
+  const s = sh(hip, torso);
+  const base = { hip, torso, neck: 0, foot: o.foot, footW: o.footW ?? 13, elbowPole: o.elbows, knee: o.knee };
+  const top: Pose = { ...base, hand: o.topUp != null ? onTorso(hip, torso, o.topUp, o.topFwd ?? 32) : [s[0] + 3, s[1] - 32], handW: o.handW[0] };
+  const bottom: Pose = { ...base, hand: onTorso(hip, torso, o.botUp, o.botFwd), handW: o.handW[1] };
+  return { top, bottom, shoulder: s };
+}
+
+/** Bench pad parallel to the torso, from just past the hips to past the head. */
+function benchPad(hip: V, torso: number): Scenery {
+  const s = sh(hip, torso);
+  const u: V = [Math.sin(torso * RAD), -Math.cos(torso * RAD)];
+  return { kind: 'line', a: behind(off(hip, -u[0] * 6, -u[1] * 6), torso, 5), b: behind(off(s, u[0] * 9, u[1] * 9), torso, 5) };
+}
+
+/* Incline bench (30°): bar from the upper chest to straight over the shoulders. */
+const incHip: V = [68, 66];
+const INC = -60;
+const incBar = benchPress(incHip, INC, { foot: [90, 92], botUp: -4, botFwd: 8, handW: [12, 12], elbows: pressElbows(INC, 0.6, 0.6, 0.8) });
+const incDb = benchPress(incHip, INC, { foot: [90, 92], botUp: -4, botFwd: 6, handW: [9, 14], elbows: pressElbows(INC, 0.7, 0.6, 0.6) });
+const incScene: Scenery[] = [
+  benchPad(incHip, INC),
+  { kind: 'line', a: [58, 71], b: [78, 71] },
+  { kind: 'line', a: [68, 71], b: [68, 95] },
+  { kind: 'line', a: [44, 58], b: [50, 95] },
+];
+
+/* Decline bench (about 15°): feet hooked under the rollers, bar to the lower chest. */
+const decHip: V = [70, 60];
+const DEC = -105;
+const decBar = benchPress(decHip, DEC, { foot: [91, 78], footW: 6, topUp: -9, topFwd: 33, botUp: -9, botFwd: 8, handW: [12, 12], elbows: pressElbows(DEC, 0.6, 0.6, 0.8) });
+const decScene: Scenery[] = [
+  benchPad(decHip, DEC),
+  { kind: 'line', a: [64, 70], b: [64, 95] },
+  { kind: 'line', a: [40, 77], b: [40, 95] },
+  { kind: 'line', a: [80, 68], b: [94, 86] },
+  { kind: 'line', a: [94, 86], b: [94, 95] },
+  { kind: 'dot', c: [92, 82], r: 2.5 },
+];
+
+/* Flat bench variants. */
+const flatHip = benchHip;
+const flatElbows = BENCH_ELBOWS;
+const dbBench = benchPress(flatHip, -90, { foot: [94, 92], botUp: -6, botFwd: 6, handW: [9, 14], elbows: pressElbows(-90, 0.7, 0.6, 0.6) });
+// Smith: the bar runs on rails, so it goes straight up and down over the lower chest.
+const smithBench = benchPress(flatHip, -90, { foot: [94, 92], topUp: -9, topFwd: 33, botUp: -9, botFwd: 8, handW: [12, 12], elbows: flatElbows });
+// Close grip: hands about shoulder width, elbows tucked close to the sides, bar to the lower chest.
+const cgBench = benchPress(flatHip, -90, { foot: [94, 92], topUp: -4, topFwd: 32.5, botUp: -9, botFwd: 8, handW: [7, 7], elbows: pressElbows(-90, 0.2, 0.6, 0.9) });
+const flatScene = (): FigureView[] => [
+  { view: 'side', scenery: [{ kind: 'bench', a: [30, 67], b: [84, 67] }] },
+  { view: 'front', scenery: [{ kind: 'box', x: CX - 7, y: 67, w: 14, h: 28 }] },
+];
+
+/* Chin-up (underhand, shoulder width; elbows come down in front, toward the sides). */
+const CHIN_GRIP = 9;
+const CHIN_ELBOWS: V3 = [0.3, 0.8, 0.6];
+const chinHang: Pose = { hip: [58, 54], torso: -3, foot: [50, 95], footW: 3, hand: [61, BAR_Y], handW: CHIN_GRIP, elbowPole: CHIN_ELBOWS, knee: 1 };
+const chinTop: Pose = { hip: [58, 27], torso: -12, foot: [49, 68], footW: 3, hand: [61, BAR_Y], handW: CHIN_GRIP, elbowPole: CHIN_ELBOWS, knee: 1 };
+
+/* Front squat: bar on the front of the shoulders, elbows high, torso upright. */
+const frontSquatPose = (hip: V, torso: number): Pose => ({
+  hip,
+  torso,
+  foot: [62, 92],
+  footW: 7,
+  kneePole: [0.35, 0, 1],
+  elbowAt: onTorso(hip, torso, -1, 18),
+  elbowW: 7,
+  hand: onTorso(hip, torso, 6, 4),
+  handW: 10,
+});
+const fsTop = frontSquatPose(STAND_HIP, 3);
+const fsBottom = frontSquatPose([47, 75], 26);
+
+/*
+ * Goblet squat: one dumbbell held at the chest, elbows down; a little wider stance. Both hands
+ * sit on the midline so the two drawn dumbbells overlap into one (an upright dumbbell or a
+ * kettlebell circle at the chest is hidden behind the arms at this size).
+ */
+const gobletPose = (hip: V, torso: number): Pose => ({
+  hip,
+  torso,
+  foot: [62, 92],
+  footW: 9,
+  kneePole: [0.45, 0, 1],
+  hand: onTorso(hip, torso, -7, 9),
+  handW: 0.5,
+  elbowPole: [0.4, 1, 0.2],
+});
+const gobTop = gobletPose(STAND_HIP, 4);
+const gobBottom = gobletPose([46, 76], 22);
+
+/* Smith squat: feet a little in front of the bar, which runs straight up and down on its rails. */
+const SMITH_SQ_FOOT: V = [68, 92];
+const smithSqTop = { ...squatPose([60, 48.5], 4), foot: SMITH_SQ_FOOT };
+const smithSqBottom = { ...squatPose([48, 74], 28), foot: SMITH_SQ_FOOT };
+
+/* Sumo deadlift: wide stance, knees out, hands inside the knees, chest up. */
+const SUMO_FOOT: V = [64, 92];
+const sumoBase = { foot: SUMO_FOOT, footW: 14, kneePole: [0.8, 0, 0.6] as V3, handW: 6.5 };
+const sumoBottom: Pose = { ...sumoBase, hip: [49, 72], torso: 50, neck: -25, hand: [68, 86] };
+const sumoTop: Pose = { ...sumoBase, hip: [60, 49], torso: 0, hand: hang([60, 49], 0, 3) };
+
+/* Trap bar deadlift: handles at your sides, more knee bend and a more upright back than a deadlift. */
+const trapBottom: Pose = { hip: [46, 68], torso: 48, neck: -20, foot: ANKLE, footW: 5.5, kneePole: [0.2, 0, 1], hand: [64, 81], handW: 11 };
+const trapTop: Pose = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, kneePole: [0.2, 0, 1], hand: hang(STAND_HIP, 0, 1.5), handW: 11 };
+
+/* Rack pull: a deadlift from pins just below the knees. */
+const RACK_Y = 70;
+const rackBottom: Pose = { hip: [50, 58], torso: 45, neck: -20, foot: ANKLE, footW: 5.5, kneePole: [0.2, 0, 1], hand: [63, RACK_Y], handW: 10.5 };
+const rackTop: Pose = { ...deadliftTop };
+
+/* Good morning: bar on the back like a squat, knees soft, hips back until the back is near flat. */
+const gmTop = squatPose(STAND_HIP, 0);
+const gmBottom = squatPose([43, 53], 76);
+const gmTopP: Pose = { ...gmTop, foot: ANKLE, footW: 5.5, kneePole: undefined };
+const gmBottomP: Pose = { ...gmBottom, foot: ANKLE, footW: 5.5, kneePole: undefined, neck: -20 };
+
+/* Barbell curl: shoulder-width underhand grip, elbows pinned at the sides. */
+const bcBase = { ...curlBase, elbowW: 9, handW: 9 };
+const bcStart: Pose = { ...bcBase, hand: off(curlElbow, 1.5, 17) };
+const bcEnd: Pose = { ...bcBase, hand: off(curlElbow, 9, -14) };
+
+/* Front raise: arms nearly straight, from in front of the thighs up to eye level. */
+const frSh = sh(STAND_HIP, 0);
+const frBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, handW: 9, elbowPole: [0.5, 0.7, -0.4] as V3 };
+const frStart: Pose = { ...frBase, hand: off(frSh, 4, 33) };
+const frEnd: Pose = { ...frBase, hand: off(frSh, 33, -8) };
+
+/* Seated dumbbell press: upright bench, from about ear level to straight overhead. */
+const sdpHip: V = [56, 66];
+const SDP_TORSO = -5;
+const sdpSh = sh(sdpHip, SDP_TORSO);
+const sdpBase = { hip: sdpHip, torso: SDP_TORSO, foot: [76, 92] as V, footW: 9, elbowPole: [1, 0.6, 0] as V3 };
+const sdpStart: Pose = { ...sdpBase, hand: off(sdpSh, 1.5, -5), handW: 17 };
+const sdpEnd: Pose = { ...sdpBase, hand: off(sdpSh, 1.5, -33), handW: 9 };
+
+/* Bulgarian split squat: back foot laces-down on a bench, front foot planted; dumbbells at the sides. */
+const BSS_FRONT: V = [72, 92];
+const BSS_BACK: V = [32, 72];
+const bssBase = { foot: BSS_FRONT, foot2: BSS_BACK, footW: 5, toe2: -165 };
+const bssTop: Pose = { ...bssBase, hip: [57, 50], torso: 3, hand: hang([57, 50], 3, 1), handW: 10 };
+const bssBottom: Pose = { ...bssBase, hip: [53, 70], torso: 8, hand: hang([53, 70], 8, 1), handW: 10 };
+
+/* Single-leg RDL: standing on the far leg, the near leg floats back in line with the body; dumbbell in the near hand. */
+const SLR_END_TORSO = 80;
+const slrEndHip: V = [42, 50];
+const slrDir: V = [Math.sin(SLR_END_TORSO * RAD), -Math.cos(SLR_END_TORSO * RAD)];
+// The free foot starts just behind, sits a little out of reach and swings around the hip
+// (legArc), so the leg stays straight all the way back instead of folding halfway.
+const slrStart: Pose = { hip: STAND_HIP, torso: 0, foot: [46, 92], foot2: ANKLE, footW: 4.5, knee: 1, hand: hang(STAND_HIP, 0, 2), handW: 9 };
+const slrEnd: Pose = {
+  hip: slrEndHip,
+  torso: SLR_END_TORSO,
+  neck: -15,
+  foot: off(slrEndHip, -slrDir[0] * 50, -slrDir[1] * 50),
+  foot2: ANKLE,
+  footW: 4.5,
+  toe: -100,
+  toe2: 0,
+  knee: 1,
+  knee2: -1,
+  hand: hang(slrEndHip, SLR_END_TORSO, -2),
+  hand2: hang(slrEndHip, SLR_END_TORSO, -2),
+  handW: 9,
+};
+const slrStartP: Pose = { ...slrStart, hand2: slrStart.hand, toe2: 0, knee2: -1 };
+
 export const FIGURES: Record<string, Figure> = {
   'back-squat': { start: squatTop, end: squatBottom, prop: 'barbell', loadAt: 'shoulder', tempo: 1.4, views: [SIDE, FRONT] },
   'barbell-bench-press': {
@@ -250,9 +436,127 @@ export const FIGURES: Record<string, Figure> = {
   // Side-on, a lateral raise is just the arm getting shorter, so it's front only.
   'lateral-raise': { start: latStart, end: latEnd, prop: 'dumbbell', tempo: 1.2, arc: true, views: [FRONT] },
   'push-up': { start: puTop, end: puBottom, prop: 'none', tempo: 1.1, views: [SIDE] },
+
+  // ───── Chunk 1 (stage 6b) ─────
+  'incline-barbell-bench-press': {
+    start: incBar.top,
+    end: incBar.bottom,
+    prop: 'barbell',
+    views: [
+      { view: 'side', scenery: incScene },
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 7, y: 71, w: 14, h: 24 }] },
+    ],
+  },
+  'incline-dumbbell-press': {
+    start: incDb.top,
+    end: incDb.bottom,
+    prop: 'dumbbell',
+    views: [
+      { view: 'side', scenery: incScene },
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 7, y: 71, w: 14, h: 24 }] },
+    ],
+  },
+  'decline-bench-press': {
+    start: decBar.top,
+    end: decBar.bottom,
+    prop: 'barbell',
+    views: [
+      // Front-on, the raised legs hide the body, so it's side only.
+      { view: 'side', scenery: decScene },
+    ],
+  },
+  'dumbbell-bench-press': { start: dbBench.top, end: dbBench.bottom, prop: 'dumbbell', views: flatScene() },
+  'smith-bench-press': {
+    start: smithBench.top,
+    end: smithBench.bottom,
+    prop: 'barbell',
+    views: [
+      { view: 'side', scenery: [{ kind: 'bench', a: [30, 67], b: [84, 67] }, { kind: 'line', a: [smithBench.top.hand[0] + 3, -2], b: [smithBench.top.hand[0] + 3, 95] }] },
+      {
+        view: 'front',
+        scenery: [
+          { kind: 'box', x: CX - 7, y: 67, w: 14, h: 28 },
+          { kind: 'line', a: [CX - 31, -2], b: [CX - 31, 95] },
+          { kind: 'line', a: [CX + 31, -2], b: [CX + 31, 95] },
+        ],
+      },
+    ],
+  },
+  'close-grip-bench-press': { start: cgBench.top, end: cgBench.bottom, prop: 'barbell', views: flatScene() },
+  'chin-up': {
+    start: chinHang,
+    end: chinTop,
+    prop: 'none',
+    ground: false,
+    views: [
+      { view: 'side', scenery: [{ kind: 'dot', c: [61, BAR_Y], r: 2.2 }] },
+      { view: 'front', scenery: [{ kind: 'line', a: [CX - 32, BAR_Y], b: [CX + 32, BAR_Y] }] },
+    ],
+  },
+  'front-squat': { start: fsTop, end: fsBottom, prop: 'barbell', loadAt: 'chest', tempo: 1.4, views: [SIDE, FRONT] },
+  'goblet-squat': { start: gobTop, end: gobBottom, prop: 'dumbbell', tempo: 1.4, views: [SIDE, FRONT] },
+  'smith-squat': {
+    start: smithSqTop,
+    end: smithSqBottom,
+    prop: 'barbell',
+    loadAt: 'shoulder',
+    tempo: 1.4,
+    views: [
+      { view: 'side', scenery: [{ kind: 'line', a: [59.5, -6], b: [59.5, 95] }] },
+      { view: 'front', scenery: [{ kind: 'line', a: [CX - 31, -6], b: [CX - 31, 95] }, { kind: 'line', a: [CX + 31, -6], b: [CX + 31, 95] }] },
+    ],
+  },
+  'sumo-deadlift': { start: sumoBottom, end: sumoTop, prop: 'barbell', tempo: 1.4, views: [FRONT, SIDE] },
+  'trap-bar-deadlift': { start: trapBottom, end: trapTop, prop: 'barbell', tempo: 1.4, views: [SIDE, FRONT] },
+  'rack-pull': {
+    start: rackBottom,
+    end: rackTop,
+    prop: 'barbell',
+    tempo: 1.3,
+    views: [
+      { view: 'side', scenery: [{ kind: 'line', a: [76, 4], b: [76, 95] }, { kind: 'line', a: [50, RACK_Y + 2], b: [76, RACK_Y + 2] }] },
+      {
+        view: 'front',
+        scenery: [
+          { kind: 'line', a: [CX - 21, 4], b: [CX - 21, 95] },
+          { kind: 'line', a: [CX + 21, 4], b: [CX + 21, 95] },
+          { kind: 'dot', c: [CX - 21, RACK_Y + 2], r: 1.8 },
+          { kind: 'dot', c: [CX + 21, RACK_Y + 2], r: 1.8 },
+        ],
+      },
+    ],
+  },
+  'good-morning': { start: gmTopP, end: gmBottomP, prop: 'barbell', loadAt: 'shoulder', tempo: 1.5, views: [SIDE] },
+  'barbell-curl': { start: bcStart, end: bcEnd, prop: 'barbell', tempo: 1.1, views: [SIDE, FRONT] },
+  // Palms in: from the front the dumbbells stand upright instead of spanning across.
+  'hammer-curl': { start: curlStart, end: curlEnd, prop: 'dumbbell', grip: 'neutral', tempo: 1.1, views: [SIDE, FRONT] },
+  'front-raise': { start: frStart, end: frEnd, prop: 'dumbbell', tempo: 1.2, arc: true, views: [SIDE] },
+  'seated-dumbbell-press': {
+    start: sdpStart,
+    end: sdpEnd,
+    prop: 'dumbbell',
+    views: [
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 10, y: 71, w: 20, h: 24 }] },
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'bench', a: [44, 71], b: [64, 71] },
+          { kind: 'line', a: behind(sdpHip, SDP_TORSO, 5), b: behind(off(sdpSh, -0.8, -8), SDP_TORSO, 5) },
+        ],
+      },
+    ],
+  },
+  'bulgarian-split-squat': {
+    start: bssTop,
+    end: bssBottom,
+    prop: 'dumbbell',
+    tempo: 1.3,
+    views: [{ view: 'side', scenery: [{ kind: 'box', x: 18, y: 76, w: 22, h: 19 }] }],
+  },
+  'single-leg-rdl': { start: slrStartP, end: slrEnd, prop: 'dumbbell', legArc: true, tempo: 1.6, views: [SIDE] },
 };
 
-/** The pilot set, for the review note in the app. */
+/** Every exercise that has a figure. */
 export const PILOT_FIGURES = Object.keys(FIGURES);
 
 export function figureFor(exerciseId: string): Figure | null {

@@ -106,6 +106,13 @@ export interface Figure {
    * straight arm stays straight all the way through.
    */
   arc?: boolean;
+  /**
+   * The near foot swings around the hip (a free leg floating back) instead of moving in a straight
+   * line, so a straight leg stays straight all the way through.
+   */
+  legArc?: boolean;
+  /** Palms facing in (hammer grip): dumbbells are drawn upright in the front and back views. */
+  grip?: 'neutral';
 }
 
 export interface FigurePaths {
@@ -202,7 +209,19 @@ function arcHand(aHand: V, aW: number, aSh: V, bHand: V, bW: number, bSh: V, sh:
   return { hand: [sh[0] + o[2], sh[1] + o[1]], w: SHOULDER_W + o[0] };
 }
 
-export function blendPose(a: Pose, b: Pose, t: number, arc = false): Pose {
+/** Swings the near foot around the hip from a to b, keeping its distance from the hip on an even blend. */
+function arcFoot(a: Pose, b: Pose, hip: V, t: number): V {
+  'worklet';
+  const oa: V = [a.foot[0] - a.hip[0], a.foot[1] - a.hip[1]];
+  const ob: V = [b.foot[0] - b.hip[0], b.foot[1] - b.hip[1]];
+  const la = Math.hypot(oa[0], oa[1]) || 1;
+  const lb = Math.hypot(ob[0], ob[1]) || 1;
+  const d: V = [lerp(oa[0] / la, ob[0] / lb, t), lerp(oa[1] / la, ob[1] / lb, t)];
+  const k = lerp(la, lb, t) / (Math.hypot(d[0], d[1]) || 1);
+  return [hip[0] + d[0] * k, hip[1] + d[1] * k];
+}
+
+export function blendPose(a: Pose, b: Pose, t: number, arc = false, legArc = false): Pose {
   'worklet';
   const p: Pose = {
     hip: lerpV(a.hip, b.hip, t),
@@ -224,6 +243,7 @@ export function blendPose(a: Pose, b: Pose, t: number, arc = false): Pose {
     knee2: t < 0.5 ? (a.knee2 ?? a.knee ?? -1) : (b.knee2 ?? b.knee ?? -1),
     kneePole: a.kneePole || b.kneePole ? lerp3(a.kneePole ?? b.kneePole!, b.kneePole ?? a.kneePole!, t) : undefined,
   };
+  if (legArc) p.foot = arcFoot(a, b, p.hip, t);
   if (arc) {
     const aSh = shoulderOf(a);
     const bSh = shoulderOf(b);
@@ -404,7 +424,7 @@ export function circlePath(c: V, r: number): string {
 /** The blended pose and its joints at time t (0 = start pose, 1 = end pose). */
 export function poseAt(fig: Figure, t: number, view: ViewName = 'front'): { pose: Pose; j: Joints3 } {
   'worklet';
-  const pose = blendPose(fig.start, fig.end, ease(t), fig.arc === true);
+  const pose = blendPose(fig.start, fig.end, ease(t), fig.arc === true, fig.legArc === true);
   return { pose, j: solve3D(pose, view === 'side') };
 }
 
@@ -454,8 +474,13 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
         break;
       case 'dumbbell':
         for (const h of [hn, hf]) {
-          propStroke += seg([h[0] - 3.5, h[1]], [h[0] + 3.5, h[1]]);
-          propFill += circlePath([h[0] - 4, h[1]], 2.8) + circlePath([h[0] + 4, h[1]], 2.8);
+          if (fig.grip === 'neutral') {
+            propStroke += seg([h[0], h[1] - 3.5], [h[0], h[1] + 3.5]);
+            propFill += circlePath([h[0], h[1] - 4], 2.8) + circlePath([h[0], h[1] + 4], 2.8);
+          } else {
+            propStroke += seg([h[0] - 3.5, h[1]], [h[0] + 3.5, h[1]]);
+            propFill += circlePath([h[0] - 4, h[1]], 2.8) + circlePath([h[0] + 4, h[1]], 2.8);
+          }
         }
         break;
       case 'bar': {
