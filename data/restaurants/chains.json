@@ -246,7 +246,18 @@
       "chilis"
     ],
     "menustat": "Chili's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/chilis/menu/premium",
+    "retrieved": "2026-11-06",
+    "method": "html",
+    "spot_checked": [
+      "Oldtimer Burger with Cheese",
+      "Classic Sirloin, 6 oz",
+      "Crispy Crispers, 4 Count",
+      "Molten Chocolate Cake",
+      "Homestyle Fries"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Alcohol, kids and party platters left out."
   },
   {
     "slug": "chipotle",
@@ -620,7 +631,18 @@
       "longhorn"
     ],
     "menustat": "LongHorn Steakhouse",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/longhorn-steakhouse/menu/premium",
+    "retrieved": "2025-06-20",
+    "method": "html",
+    "spot_checked": [
+      "Flo's Filet, 6 oz",
+      "Outlaw Ribeye, 20 oz",
+      "Texas Tonion",
+      "Chocolate Stampede",
+      "Seasoned French Fries"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. \", Add X\" rows are the add-on alone, renamed \"X (add-on for <dish>)\". Alcohol and kids left out."
   },
   {
     "slug": "marcos-pizza",
@@ -724,7 +746,18 @@
       "outback"
     ],
     "menustat": "Outback Steakhouse",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/outback-steakhouse/menu/premium",
+    "retrieved": "2025-02-28",
+    "method": "html",
+    "spot_checked": [
+      "Bloomin' Onion",
+      "Outback Center-Cut Sirloin 6 oz",
+      "Alice Springs Chicken Entree",
+      "Butter Cake",
+      "Loaded Baked Potato"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Alcohol, kids (Joey), catering, airport, arena and regional items left out."
   },
   {
     "slug": "panda-express",
@@ -1048,8 +1081,18 @@
       "roadhouse"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/texas-roadhouse/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Cactus Blossom",
+      "USDA Choice Sirloin - 6 oz.",
+      "Fall-off-the-Bone Ribs - Half Slab",
+      "Baked Potato",
+      "Big Ol' Brownie"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Entrees are without sides, as published. Toppings, smothers and sauces carry their portion or what they go on in the name. Alcohol and kids left out."
   },
   {
     "slug": "tgi-fridays",
@@ -1060,7 +1103,18 @@
       "tgif"
     ],
     "menustat": "TGI Friday's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/tgi-fridays/menu/premium",
+    "retrieved": "2025-03-03",
+    "method": "html",
+    "spot_checked": [
+      "Bacon Cheeseburger",
+      "Fridays Big Ribs Full-Rack (Whiskey-Glaze) with Seasoned Fries & Coleslaw",
+      "Cajun Shrimp & Chicken Pasta with Breadstick",
+      "Brownie Obsession",
+      "Seasoned Fries"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Alcohol, meal deals and kids left out."
   },
   {
     "slug": "the-capital-grille",

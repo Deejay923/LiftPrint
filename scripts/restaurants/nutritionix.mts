@@ -345,6 +345,180 @@ export const CHAINS: Record<string, Chain> = {
       Sweets: 'desserts',
     },
   },
+  // ---- Chunk 3 (sit-down): alcohol, kids, catering/platters, airport and arena menus are left out ----
+  chilis: {
+    nx: 'chilis',
+    sections: {
+      Appetizers: (n) => (/wings/i.test(n) ? 'chicken' : 'sides'),
+      Fajitas: 'entrees',
+      'Big Mouth Burgers': 'burgers',
+      'Crispy Chicken Sandwiches': 'sandwiches',
+      'Extras and Add-Ons': 'components',
+      'Chicken Crisper Combos': 'chicken',
+      'Dipping Sauces': 'sauces',
+      'BBQ Classics': (n) => (/quesadilla/i.test(n) ? 'tacos-burritos' : /crispers/i.test(n) ? 'chicken' : 'entrees'),
+      Steaks: 'entrees',
+      Pastas: 'entrees',
+      'Guiltless Grill': 'entrees',
+      Quesadillas: 'tacos-burritos',
+      '3 for Me': 'entrees',
+      'Salads, Soups, and Bowls': (n) => (/\d(\.\d)? oz$/.test(n) ? 'sauces' : /bowl|cup/i.test(n) ? 'sides' : 'salads'),
+      Alcohol: null,
+      Desserts: 'desserts',
+      Sides: 'sides',
+      'Kids Menu': null,
+      Beverages: 'drinks',
+      'Party Platters': null,
+    },
+    rename: (n) => n.replace(/^Quesadillas - (.*)$/, '$1 Quesadilla').replace(/^Spirte\b/, 'Sprite').replace(/Pototatoes/, 'Potatoes'),
+  },
+  'tgi-fridays': {
+    nx: 'tgi-fridays',
+    sections: {
+      'Handcrafted Cocktails': null,
+      Margaritas: null,
+      'Draft Beers': null,
+      'Beer Bottles & Cans': null,
+      'Seltzers & Cider': null,
+      Wines: null,
+      'Non-Alcoholic Drinks': 'drinks',
+      'Meal Deals': null,
+      'Appetizers & Small Plates': (n) => (/dressing|aioli$/i.test(n) && !/fries|bites/i.test(n) ? 'sauces' : 'sides'),
+      Wings: 'chicken',
+      'Krispy Rice': 'entrees',
+      'From The Grill': 'entrees',
+      'Add-On Extra Meat': 'components',
+      Sides: 'sides',
+      'Premium Sides': 'sides',
+      'Fridays Feast': 'entrees',
+      'Burgers & Sandwiches': (n) => (/burger|cheeseburger/i.test(n) ? 'burgers' : /sandwich|melt|club|wrap/i.test(n) ? 'sandwiches' : 'components'),
+      Entrees: 'entrees',
+      'Salads, Soups & Bowl': (n) => (/dressing|vinaigrette/i.test(n) ? 'sauces' : /bowl/i.test(n) ? 'bowls' : /soup/i.test(n) ? 'sides' : 'salads'),
+      Desserts: 'desserts',
+      "Kid's Menu": null,
+    },
+    rename: (n) => n.replace(/^Appetizers, /, ''),
+  },
+  'outback-steakhouse': {
+    nx: 'outback-steakhouse',
+    sections: {
+      'Aussie-Tizers': 'sides',
+      'Soups & Side Salads': (n) => (/dressing|vinaigrette/i.test(n) ? 'sauces' : /soup|chili/i.test(n) ? 'sides' : 'salads'),
+      'Big Bowl Salads': 'salads',
+      'So Many Ways to Steak': 'entrees',
+      'Plus It Up': 'components',
+      'From the Sea': 'entrees',
+      "Steak 'N Mate Combos": 'entrees',
+      'Steakhouse Potatoes & Sides': 'sides',
+      'More Down Under Faves': 'entrees',
+      'Sammies & Burgers': (n) => (/^add/i.test(n) ? 'components' : /burger/i.test(n) ? 'burgers' : 'sandwiches'),
+      'Sweet Finish': 'desserts',
+      "What's For Lunch?": 'entrees',
+      'Joey Menu': null,
+      Catering: null,
+      Airport: null,
+      'Outback Steakhouse at Amalie Arena': null,
+      'Soft Drinks & Spirit Free Beverages': 'drinks',
+      Waters: null,
+      Beer: null,
+      Wine: null,
+      'Margaritas & Mojitos': null,
+      Cocktails: null,
+    },
+    keep: (n) => !/\(regional\)/i.test(n),
+    rename: (n) => n.replace(/Coke-a-Cola/g, 'Coca-Cola'),
+  },
+  'texas-roadhouse': {
+    nx: 'texas-roadhouse',
+    sections: {
+      'Just for Starters': 'sides',
+      'Just for Starters - Dipping Sauces (2 oz)': 'sauces',
+      'Just for Starters - Sauces (3 oz) & Toppings (6 oz)': 'sauces',
+      'Just for Starters - Combo Appetizer Options': 'sides',
+      'Just for Starters - Combo Appetizer Sauces (3 oz)': 'sauces',
+      Salads: 'salads',
+      'Salads - Made-from-Scratch Dressings (3 oz)': 'sauces',
+      'Salads - Add Toppings': 'components',
+      'Hand-Cut Steaks': 'entrees',
+      'Hand-Cut Steaks - Filet Medallions Sauces (4 oz)': 'sauces',
+      'Hand-Cut Steaks - Prime Rib Options (2 oz)': 'sauces',
+      'Fall-off-the-Bone Ribs': 'entrees',
+      'Texas Size Combos': 'entrees',
+      'Chicken Specialties': 'entrees',
+      'Chicken Specialties - Dipping Sauces (2 oz)': 'sauces',
+      'Country Dinners': 'entrees',
+      'Country Fried Chicken & Sirloin - Gravy Options (6 oz)': 'sauces',
+      'Dockside Favorites': 'entrees',
+      'Dockside Favorites - Creole Mustard Sauce (3 oz) & Tartar Sauce (2 oz)': 'sauces',
+      'Kids Beverages': null,
+      'Burgers & Sandwiches': (n) => (/burger/i.test(n) ? 'burgers' : 'sandwiches'),
+      'Burgers - Add Bacon': 'components',
+      'Legendary Sides & Extras': 'sides',
+      'Legendary Sides - House Salad Made-from-Scratch Dressings (2 oz)': 'sauces',
+      Sidekicks: 'sides',
+      Desserts: 'desserts',
+      'Soft Drinks': 'drinks',
+      'Flavored Lemonades': 'drinks',
+      'Iced Tea': 'drinks',
+      'Other Beverages': (n) => (/water/i.test(n) ? null : 'drinks'),
+      Margaritas: null,
+      'Margarita Kickers': null,
+      'Signature Cocktails': null,
+      'Signature Cocktails - Kicker': null,
+      Wine: null,
+    },
+    match: [
+      [/^Kids & Ranger/, null],
+      [/^Smother Options|^Legendary Sides - .*Toppings|^Soups & Chilis - Add Saltine/, 'components'],
+    ],
+    // Sub-sections repeat names (Ranch Dressing, Bacon, Cheddar Cheese) in different portions: the name says which.
+    rename: (n, s) => {
+      const t = n.replace(/\s*\(in selected stores only\)/i, '');
+      const oz = s.match(/^[^(]* - [^(]*\((\d+) oz\)$/);
+      if (oz) return `${t} (${oz[1]} oz)`;
+      if (s.startsWith('Just for Starters - Sauces')) return `${t} (appetizer)`;
+      if (s.startsWith('Just for Starters - Combo')) return `${t} (combo appetizer)`;
+      if (s.startsWith('Dockside Favorites - ')) return t;
+      if (s === 'Salads - Add Toppings') return `${t} (salad topping)`;
+      const top = s.match(/^Legendary Sides - (.*) Toppings/);
+      if (top) return `${t} (${top[1].toLowerCase()} topping)`;
+      if (s.startsWith('Smother Options for Steaks Less')) return `${t} (smother, steak under 11 oz)`;
+      if (s.startsWith('Smother Options for Steaks 11')) return `${t} (smother, steak 11 oz+)`;
+      if (s.startsWith('Smother Options for Double')) return `${t} (smother, double pork chop)`;
+      if (s.startsWith('Smother Options for Country')) return `${t} (smother, country fried)`;
+      if (s.startsWith('Smother Options for Chicken')) return `${t} (smother, chicken or pork chop)`;
+      return t;
+    },
+  },
+  'longhorn-steakhouse': {
+    nx: 'longhorn-steakhouse',
+    sections: {
+      Mules: null,
+      'Hand-Crafted Margaritas': null,
+      'Signature Bourbon Cocktails': null,
+      Beer: null,
+      Wine: null,
+      'Bottomless Beverages': (n) => (/water/i.test(n) ? null : 'drinks'),
+      'Epic Beginnings': (n) => (/\(add-on for /.test(n) ? 'components' : 'sides'),
+      'Soups & Salads': (n) => (/soup|chili/i.test(n) ? 'sides' : 'salads'),
+      'Dressings & Dipping Sauces': 'sauces',
+      "Children's Menu": null,
+    },
+    match: [
+      [/^(Lunch|Dinner) Entrees - Great Steak Additions/, 'components'],
+      [/^(Lunch|Dinner) Entrees/, (n) => (/\(add-on for /.test(n) ? 'components' : /sandwich/i.test(n) ? 'sandwiches' : /burger/i.test(n) ? 'burgers' : /salad/i.test(n) ? 'salads' : 'entrees')],
+      [/^Steakhouse Sides/, 'sides'],
+      [/^Desserts/, 'desserts'],
+    ],
+    // "Chicken Fried Chicken, Add Gravy" is the gravy alone: say so, so it isn't logged as the dish.
+    rename: (n) => {
+      const lunch = /^Lunch, /.test(n);
+      const t = n.replace(/^Lunch, /, '').replace(/\s*\(Lunch\)$/, '');
+      const add = t.match(/^(.*), Add (.*)$/);
+      const u = add ? `${add[2]} (add-on for ${add[1]})` : t;
+      return lunch || /\(Lunch\)$/.test(n) ? `${u} (Lunch)` : u;
+    },
+  },
 };
 
 /** Never in a chain's list: meals and kids' meals (log the parts), alcohol, Canada-only, limited-time. */
