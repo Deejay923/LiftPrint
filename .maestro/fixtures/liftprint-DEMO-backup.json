@@ -1,6 +1,6 @@
 {
  "app": "fitness-app",
- "schemaVersion": 8,
+ "schemaVersion": 9,
  "exportedAt": "2026-12-01T00:00:00.000Z",
  "tables": {
   "settings": [
@@ -26631,6 +26631,8 @@
     "updated_at": "2026-11-27T12:00:00.000Z"
    }
   ],
+  "body_measurements": [],
+  "health_days": [],
   "goal_history": [
    {
     "date": "2026-08-03",

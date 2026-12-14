@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -25,6 +25,8 @@ export const TABLES = [
   'saved_meal_items',
   'diary_entries',
   'body_weights',
+  'body_measurements',
+  'health_days',
   'goal_history',
   'progress_photos',
 ] as const;
@@ -46,6 +48,8 @@ export const TABLE_KEY: Record<TableName, string> = {
   saved_meal_items: 'id',
   diary_entries: 'id',
   body_weights: 'date',
+  body_measurements: 'date',
+  health_days: 'date',
   goal_history: 'date',
   progress_photos: 'id',
 };
@@ -415,6 +419,36 @@ CREATE TABLE IF NOT EXISTS progress_photos (
 CREATE INDEX IF NOT EXISTS idx_progress_photos_date ON progress_photos(date);
 `;
 
+/**
+ * V9 (stage 7e): health_days keeps one row per local day of what Health Connect reported (daily
+ * values only, never raw records; null = no data), body_measurements keeps waist entries (Health
+ * Connect has no waist record, and a waist must not need a weigh-in).
+ */
+const V9 = `
+CREATE TABLE IF NOT EXISTS health_days (
+  date TEXT PRIMARY KEY NOT NULL,
+  steps REAL,
+  active_kcal REAL,
+  resting_hr REAL,
+  sleep_min REAL,
+  body_fat_pct REAL,
+  vo2max REAL,
+  ${TS}
+);
+
+CREATE TABLE IF NOT EXISTS body_measurements (
+  id TEXT PRIMARY KEY NOT NULL,
+  date TEXT NOT NULL UNIQUE,
+  waist_cm REAL NOT NULL,
+  waist_input REAL,
+  input_unit TEXT,
+  ${TS}
+);
+`;
+
+/** Tables whose deletes aren't remembered: Health Connect re-imports health_days, the user never deletes them. */
+const NO_TOMBSTONES: readonly TableName[] = ['health_days'];
+
 /** Same format as nowIso(), so it compares with updated_at as text. */
 const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 
@@ -423,7 +457,7 @@ const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
  * later gets them without its own migration step.
  */
 async function ensureTombstoneTriggers(db: Db): Promise<void> {
-  const sql = TABLES.map((t) => {
+  const sql = TABLES.filter((t) => !NO_TOMBSTONES.includes(t)).map((t) => {
     const k = TABLE_KEY[t];
     return `
 CREATE TRIGGER IF NOT EXISTS tomb_${t}_del AFTER DELETE ON ${t} BEGIN
@@ -528,7 +562,14 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 8;
   }
-  // Future: if (version < 9) { ... version = 9; }
+  if (version < 9) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(V9);
+      await db.execAsync(`PRAGMA user_version = 9`);
+    });
+    version = 9;
+  }
+  // Future: if (version < 10) { ... version = 10; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

@@ -1,0 +1,68 @@
+import { nowIso } from '@/lib/dates';
+
+import type { Db } from './types';
+
+/** The daily values kept per local day. All nullable: null = no data, never 0. */
+export const HEALTH_FIELDS = ['steps', 'active_kcal', 'resting_hr', 'sleep_min', 'body_fat_pct', 'vo2max'] as const;
+export type HealthField = (typeof HEALTH_FIELDS)[number];
+
+export interface HealthDayRow {
+  date: string;
+  steps: number | null;
+  active_kcal: number | null;
+  resting_hr: number | null;
+  sleep_min: number | null;
+  body_fat_pct: number | null;
+  vo2max: number | null;
+}
+
+const COLS = `date, ${HEALTH_FIELDS.join(', ')}`;
+
+/**
+ * Stores one field's daily values (date → value). Health Connect is the source of truth, so a value
+ * overwrites what was stored; a day Health Connect no longer reports is left as it was. One
+ * transaction and one lookup for the whole import (a full history is thousands of days). Returns how
+ * many days were added or changed.
+ */
+export async function upsertHealthDays(db: Db, field: HealthField, values: Readonly<Record<string, number>>): Promise<number> {
+  if (!(HEALTH_FIELDS as readonly string[]).includes(field)) throw new Error(`Unknown health field: ${field}`);
+  const dates = Object.keys(values)
+    .filter((d) => Number.isFinite(values[d]))
+    .sort();
+  if (dates.length === 0) return 0;
+  let changed = 0;
+  await db.withTransactionAsync(async () => {
+    const rows = await db.getAllAsync<{ date: string; v: number | null }>(
+      `SELECT date, ${field} AS v FROM health_days WHERE date >= ? AND date <= ?`,
+      dates[0],
+      dates[dates.length - 1],
+    );
+    const have = new Map(rows.map((r) => [r.date, r.v]));
+    for (const date of dates) {
+      const value = values[date];
+      if (have.has(date)) {
+        const old = have.get(date);
+        if (old != null && Math.abs(old - value) < 0.0005) continue;
+        await db.runAsync(`UPDATE health_days SET ${field} = ?, updated_at = ? WHERE date = ?`, value, nowIso(), date);
+      } else {
+        const now = nowIso();
+        await db.runAsync(`INSERT INTO health_days (date, ${field}, created_at, updated_at) VALUES (?, ?, ?, ?)`, date, value, now, now);
+      }
+      changed++;
+    }
+  });
+  return changed;
+}
+
+/** Days from..to (inclusive), oldest first. */
+export async function healthDays(db: Db, from: string, to: string): Promise<HealthDayRow[]> {
+  return db.getAllAsync<HealthDayRow>(`SELECT ${COLS} FROM health_days WHERE date >= ? AND date <= ? ORDER BY date ASC`, from, to);
+}
+
+/** The first date each field has data (null = never), for the "All" range and for which cards to show. */
+export async function healthBounds(db: Db): Promise<Record<HealthField, string | null>> {
+  const row = await db.getFirstAsync<Record<HealthField, string | null>>(
+    `SELECT ${HEALTH_FIELDS.map((f) => `MIN(CASE WHEN ${f} IS NOT NULL THEN date END) AS ${f}`).join(', ')} FROM health_days`,
+  );
+  return row ?? { steps: null, active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null };
+}
