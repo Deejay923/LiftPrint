@@ -15,12 +15,17 @@ jest.mock('expo-file-system', () => ({
 }));
 jest.mock('../bundleAsset', () => ({ ...jest.requireActual('../bundleAsset'), bundleAssetId: () => 1 }));
 
-/** A fake opened database whose meta says `meta` rows, built at `stamp`, and whose foods table has `rows`. */
-const fakeDb = (meta: number | null, rows: number | Error, stamp = BUNDLE_BUILT_AT) => ({
+/**
+ * A fake opened database whose meta says `meta` rows, built at `stamp`, and whose foods table has `rows`;
+ * `restaurant` is the same pair for the restaurant table (meta, actual).
+ */
+const fakeDb = (meta: number | null, rows: number | Error, stamp = BUNDLE_BUILT_AT, restaurant: [number | null, number] = [5, 5]) => ({
   closeAsync: jest.fn(async () => undefined),
   getAllAsync: jest.fn(async () => []),
   getFirstAsync: jest.fn(async (sql: string) => {
     if (sql.includes(`'built_at'`)) return { value: stamp };
+    if (sql.includes(`'restaurant_row_count'`)) return restaurant[0] == null ? null : { value: String(restaurant[0]) };
+    if (sql.includes('restaurant_foods')) return { n: restaurant[1] };
     if (sql.includes('meta')) return meta == null ? null : { value: String(meta) };
     if (rows instanceof Error) throw rows;
     return { n: rows };
@@ -50,6 +55,8 @@ describe('bundleIsCurrent', () => {
     expect(await bundleIsCurrent(fakeDb(null, 10))).toBe(false);
     expect(await bundleIsCurrent(fakeDb(10, new Error('database disk image is malformed')))).toBe(false);
     expect(await bundleIsCurrent(fakeDb(10, 10, '2026-01-01T00:00:00.000Z'))).toBe(false); // a rebuild behind
+    expect(await bundleIsCurrent(fakeDb(10, 10, BUNDLE_BUILT_AT, [5, 2]))).toBe(false); // restaurant table truncated
+    expect(await bundleIsCurrent(fakeDb(10, 10, BUNDLE_BUILT_AT, [null, 5]))).toBe(false); // a 6b-1 file
   });
 
   it('the generated stamp matches the committed asset', async () => {

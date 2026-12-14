@@ -1,0 +1,984 @@
+[
+  {
+    "slug": "7-eleven",
+    "name": "7-Eleven",
+    "aliases": [
+      "7 eleven",
+      "seven eleven",
+      "7 11",
+      "7-11"
+    ],
+    "menustat": "7 Eleven",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "applebees",
+    "name": "Applebee's",
+    "aliases": [
+      "applebees"
+    ],
+    "menustat": "Applebee's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "arbys",
+    "name": "Arby's",
+    "aliases": [
+      "arbys"
+    ],
+    "menustat": "Arby's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "auntie-annes",
+    "name": "Auntie Anne's",
+    "aliases": [
+      "auntie annes"
+    ],
+    "menustat": "Auntie Anne's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "baskin-robbins",
+    "name": "Baskin Robbins",
+    "aliases": [
+      "baskin",
+      "br"
+    ],
+    "menustat": "Baskin Robbins",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "bjs-restaurant-brewhouse",
+    "name": "BJ's Restaurant & Brewhouse",
+    "aliases": [
+      "bjs"
+    ],
+    "menustat": "BJ's Restaurant & Brewhouse",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "bob-evans",
+    "name": "Bob Evans",
+    "aliases": [],
+    "menustat": "Bob Evans",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "bojangles",
+    "name": "Bojangles",
+    "aliases": [
+      "bojangles'",
+      "bo"
+    ],
+    "menustat": "Bojangles",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "bonefish-grill",
+    "name": "Bonefish Grill",
+    "aliases": [],
+    "menustat": "Bonefish Grill",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "boston-market",
+    "name": "Boston Market",
+    "aliases": [
+      "boston chicken"
+    ],
+    "menustat": "Boston Market",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "bubbakoos-burritos",
+    "name": "Bubbakoo's Burritos",
+    "aliases": [
+      "bubbakoos",
+      "bubbakoo"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "buffalo-wild-wings",
+    "name": "Buffalo Wild Wings",
+    "aliases": [
+      "bww",
+      "bdubs",
+      "b dubs"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "burger-king",
+    "name": "Burger King",
+    "aliases": [
+      "bk"
+    ],
+    "menustat": "Burger King",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "california-pizza-kitchen",
+    "name": "California Pizza Kitchen",
+    "aliases": [],
+    "menustat": "California Pizza Kitchen",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "captain-ds",
+    "name": "Captain D's",
+    "aliases": [
+      "captain ds"
+    ],
+    "menustat": "Captain D's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "carls-jr",
+    "name": "Carl's Jr.",
+    "aliases": [
+      "carls jr",
+      "carls"
+    ],
+    "menustat": "Carl's Jr.",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "carrabbas-italian-grill",
+    "name": "Carrabba's Italian Grill",
+    "aliases": [
+      "carrabbas"
+    ],
+    "menustat": "Carrabba's Italian Grill",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "caseys",
+    "name": "Casey's",
+    "aliases": [
+      "caseys"
+    ],
+    "menustat": "Casey's General Store",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "cava",
+    "name": "Cava",
+    "aliases": [],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "checkers",
+    "name": "Checkers",
+    "aliases": [
+      "checkers",
+      "rallys",
+      "rally's",
+      "checkers rallys"
+    ],
+    "menustat": "Checker's Drive-In/Rallys",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "chick-fil-a",
+    "name": "Chick-fil-A",
+    "aliases": [
+      "cfa",
+      "chickfila",
+      "chick fil a"
+    ],
+    "menustat": "Chick-Fil-A",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "chilis",
+    "name": "Chili's",
+    "aliases": [
+      "chilis"
+    ],
+    "menustat": "Chili's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "chipotle",
+    "name": "Chipotle",
+    "aliases": [
+      "chipotle mexican grill"
+    ],
+    "menustat": "Chipotle",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "chuck-e-cheese",
+    "name": "Chuck E. Cheese",
+    "aliases": [
+      "chuck e cheese",
+      "chuckecheese"
+    ],
+    "menustat": "Chuck E. Cheese",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "churchs-chicken",
+    "name": "Church's Chicken",
+    "aliases": [
+      "churchs"
+    ],
+    "menustat": "Church's Chicken",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "ci-cis-pizza",
+    "name": "Ci Ci's Pizza",
+    "aliases": [
+      "cicis"
+    ],
+    "menustat": "Ci Ci's Pizza",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "cracker-barrel",
+    "name": "Cracker Barrel",
+    "aliases": [],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "culvers",
+    "name": "Culver's",
+    "aliases": [
+      "culvers"
+    ],
+    "menustat": "Culver's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dairy-queen",
+    "name": "Dairy Queen",
+    "aliases": [
+      "dq"
+    ],
+    "menustat": "Dairy Queen",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "del-taco",
+    "name": "Del Taco",
+    "aliases": [],
+    "menustat": "Del Taco",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dennys",
+    "name": "Denny's",
+    "aliases": [
+      "dennys"
+    ],
+    "menustat": "Denny's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dickeys-barbeque-pit",
+    "name": "Dickey's Barbeque Pit",
+    "aliases": [
+      "dickeys"
+    ],
+    "menustat": "Dickey's Barbeque Pit",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dominos",
+    "name": "Domino's",
+    "aliases": [
+      "dominos"
+    ],
+    "menustat": "Dominos",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dunkin",
+    "name": "Dunkin'",
+    "aliases": [
+      "dunkin",
+      "dunkin donuts",
+      "dd"
+    ],
+    "menustat": "Dunkin' Donuts",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "dutch-bros",
+    "name": "Dutch Bros",
+    "aliases": [
+      "dutch bros coffee",
+      "dutch"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "einstein-bros",
+    "name": "Einstein Bros",
+    "aliases": [
+      "einstein bagels",
+      "einstein"
+    ],
+    "menustat": "Einstein Bros",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "el-pollo-loco",
+    "name": "El Pollo Loco",
+    "aliases": [],
+    "menustat": "El Pollo Loco",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "famous-daves",
+    "name": "Famous Dave's",
+    "aliases": [
+      "famous daves"
+    ],
+    "menustat": "Famous Dave's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "firehouse-subs",
+    "name": "Firehouse Subs",
+    "aliases": [
+      "firehouse"
+    ],
+    "menustat": "Firehouse Subs",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "five-guys",
+    "name": "Five Guys",
+    "aliases": [
+      "5 guys"
+    ],
+    "menustat": "Five Guys",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "friendlys",
+    "name": "Friendly's",
+    "aliases": [
+      "friendlys"
+    ],
+    "menustat": "Friendly's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "frischs-big-boy",
+    "name": "Frisch's Big Boy",
+    "aliases": [
+      "frischs",
+      "big boy"
+    ],
+    "menustat": "Frisch's Big Boy",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "golden-corral",
+    "name": "Golden Corral",
+    "aliases": [],
+    "menustat": "Golden Corral",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "hardees",
+    "name": "Hardee's",
+    "aliases": [
+      "hardees"
+    ],
+    "menustat": "Hardee's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "honeygrow",
+    "name": "honeygrow",
+    "aliases": [
+      "honey grow"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "hooters",
+    "name": "Hooters",
+    "aliases": [],
+    "menustat": "Hooters",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "ihop",
+    "name": "IHOP",
+    "aliases": [],
+    "menustat": "IHOP",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "in-n-out",
+    "name": "In-N-Out",
+    "aliases": [
+      "in n out",
+      "innout"
+    ],
+    "menustat": "In-N-Out Burger",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "jack-in-the-box",
+    "name": "Jack in the Box",
+    "aliases": [
+      "jitb"
+    ],
+    "menustat": "Jack in the Box",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "jamba-juice",
+    "name": "Jamba Juice",
+    "aliases": [
+      "jamba"
+    ],
+    "menustat": "Jamba Juice",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "jasons-deli",
+    "name": "Jason's Deli",
+    "aliases": [
+      "jasons deli"
+    ],
+    "menustat": "Jason's Deli",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "jersey-mikes",
+    "name": "Jersey Mike's",
+    "aliases": [
+      "jersey mikes",
+      "jm"
+    ],
+    "menustat": "Jersey Mike's Subs",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "jimmy-johns",
+    "name": "Jimmy John's",
+    "aliases": [
+      "jimmy johns",
+      "jj"
+    ],
+    "menustat": "Jimmy John's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "joes-crab-shack",
+    "name": "Joe's Crab Shack",
+    "aliases": [
+      "joes crab shack"
+    ],
+    "menustat": "Joe's Crab Shack",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "kfc",
+    "name": "KFC",
+    "aliases": [
+      "kentucky fried chicken"
+    ],
+    "menustat": "KFC",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "krispy-kreme",
+    "name": "Krispy Kreme",
+    "aliases": [
+      "kk"
+    ],
+    "menustat": "Krispy Kreme",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "krystal",
+    "name": "Krystal",
+    "aliases": [],
+    "menustat": "Krystal",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "little-caesars",
+    "name": "Little Caesars",
+    "aliases": [
+      "little caesar",
+      "lc"
+    ],
+    "menustat": "Little Caesars",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "long-john-silvers",
+    "name": "Long John Silver's",
+    "aliases": [
+      "long john silvers",
+      "ljs"
+    ],
+    "menustat": "Long John Silver's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "longhorn-steakhouse",
+    "name": "LongHorn Steakhouse",
+    "aliases": [
+      "longhorn"
+    ],
+    "menustat": "LongHorn Steakhouse",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "marcos-pizza",
+    "name": "Marco's Pizza",
+    "aliases": [
+      "marcos"
+    ],
+    "menustat": "Marco's Pizza",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "mcalisters-deli",
+    "name": "McAlister's Deli",
+    "aliases": [
+      "mcalisters"
+    ],
+    "menustat": "McAlister's Deli",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "mcdonalds",
+    "name": "McDonald's",
+    "aliases": [
+      "mcd",
+      "mcds",
+      "mickey d",
+      "mickey ds",
+      "maccas"
+    ],
+    "menustat": "McDonald's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "moes-southwest-grill",
+    "name": "Moe's Southwest Grill",
+    "aliases": [
+      "moes"
+    ],
+    "menustat": "Moe's Southwest Grill",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "nazs-halal",
+    "name": "Naz's Halal",
+    "aliases": [
+      "nazs halal",
+      "naz halal",
+      "nazs"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "noodles-company",
+    "name": "Noodles & Company",
+    "aliases": [],
+    "menustat": "Noodles & Company",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "ocharleys",
+    "name": "O'Charley's",
+    "aliases": [
+      "ocharleys"
+    ],
+    "menustat": "O'Charley's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "olive-garden",
+    "name": "Olive Garden",
+    "aliases": [
+      "og"
+    ],
+    "menustat": "Olive Garden",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "on-the-border",
+    "name": "On the Border",
+    "aliases": [],
+    "menustat": "On the Border",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "outback-steakhouse",
+    "name": "Outback Steakhouse",
+    "aliases": [
+      "outback"
+    ],
+    "menustat": "Outback Steakhouse",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "panda-express",
+    "name": "Panda Express",
+    "aliases": [
+      "panda"
+    ],
+    "menustat": "Panda Express",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "panera-bread",
+    "name": "Panera Bread",
+    "aliases": [
+      "panera"
+    ],
+    "menustat": "Panera Bread",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "papa-johns",
+    "name": "Papa John's",
+    "aliases": [
+      "papa johns"
+    ],
+    "menustat": "Papa John's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "papa-murphys",
+    "name": "Papa Murphy's",
+    "aliases": [
+      "papa murphys"
+    ],
+    "menustat": "Papa Murphy's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "perkins",
+    "name": "Perkins",
+    "aliases": [],
+    "menustat": "Perkins",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "pf-changs",
+    "name": "PF Chang's",
+    "aliases": [
+      "pf changs",
+      "pfchangs",
+      "pf chang"
+    ],
+    "menustat": "PF Chang's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "pizza-hut",
+    "name": "Pizza Hut",
+    "aliases": [
+      "ph"
+    ],
+    "menustat": "Pizza Hut",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "popeyes",
+    "name": "Popeyes",
+    "aliases": [
+      "popeye's"
+    ],
+    "menustat": "Popeyes",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "potbelly-sandwich-shop",
+    "name": "Potbelly Sandwich Shop",
+    "aliases": [],
+    "menustat": "Potbelly Sandwich Shop",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "qdoba",
+    "name": "Qdoba",
+    "aliases": [
+      "qdoba mexican eats"
+    ],
+    "menustat": "Qdoba",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "quiznos",
+    "name": "Quiznos",
+    "aliases": [],
+    "menustat": "Quiznos",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "raising-canes",
+    "name": "Raising Cane's",
+    "aliases": [
+      "canes",
+      "raising canes"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "red-lobster",
+    "name": "Red Lobster",
+    "aliases": [],
+    "menustat": "Red Lobster",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "red-robin",
+    "name": "Red Robin",
+    "aliases": [],
+    "menustat": "Red Robin",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "romanos-macaroni-grill",
+    "name": "Romano's Macaroni Grill",
+    "aliases": [
+      "macaroni grill"
+    ],
+    "menustat": "Romano's Macaroni Grill",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "round-table-pizza",
+    "name": "Round Table Pizza",
+    "aliases": [
+      "round table"
+    ],
+    "menustat": "Round Table Pizza",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "ruby-tuesday",
+    "name": "Ruby Tuesday",
+    "aliases": [],
+    "menustat": "Ruby Tuesday",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "sbarro",
+    "name": "Sbarro",
+    "aliases": [],
+    "menustat": "Sbarro",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "shake-shack",
+    "name": "Shake Shack",
+    "aliases": [
+      "shack"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "sheetz",
+    "name": "Sheetz",
+    "aliases": [],
+    "menustat": "Sheetz",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "sonic",
+    "name": "Sonic",
+    "aliases": [
+      "sonic drive in"
+    ],
+    "menustat": "Sonic",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "starbucks",
+    "name": "Starbucks",
+    "aliases": [
+      "sbux",
+      "bucks"
+    ],
+    "menustat": "Starbucks",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "steak-n-shake",
+    "name": "Steak 'n Shake",
+    "aliases": [
+      "steak n shake",
+      "steak and shake"
+    ],
+    "menustat": "Steak 'N Shake",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "subway",
+    "name": "Subway",
+    "aliases": [
+      "subs"
+    ],
+    "menustat": "Subway",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "sweetgreen",
+    "name": "Sweetgreen",
+    "aliases": [
+      "sg"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "taco-bell",
+    "name": "Taco Bell",
+    "aliases": [
+      "tb",
+      "tbell"
+    ],
+    "menustat": "Taco Bell",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "texas-roadhouse",
+    "name": "Texas Roadhouse",
+    "aliases": [
+      "roadhouse"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "tgi-fridays",
+    "name": "TGI Friday's",
+    "aliases": [
+      "fridays",
+      "tgi fridays",
+      "tgif"
+    ],
+    "menustat": "TGI Friday's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "the-capital-grille",
+    "name": "The Capital Grille",
+    "aliases": [],
+    "menustat": "The Capital Grille",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "the-cheesecake-factory",
+    "name": "The Cheesecake Factory",
+    "aliases": [
+      "cheesecake factory"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "tim-hortons",
+    "name": "Tim Hortons",
+    "aliases": [
+      "timmys",
+      "tims"
+    ],
+    "menustat": "Tim Hortons",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "tropical-smoothie-cafe",
+    "name": "Tropical Smoothie Cafe",
+    "aliases": [
+      "tropical smoothie"
+    ],
+    "menustat": null,
+    "status": "unavailable",
+    "notes": "Not in MenuStat 2018; official data not collected yet."
+  },
+  {
+    "slug": "wawa",
+    "name": "Wawa",
+    "aliases": [],
+    "menustat": "Wawa",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "wendys",
+    "name": "Wendy's",
+    "aliases": [
+      "wendys"
+    ],
+    "menustat": "Wendy's",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "whataburger",
+    "name": "Whataburger",
+    "aliases": [
+      "whata"
+    ],
+    "menustat": "Whataburger",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "white-castle",
+    "name": "White Castle",
+    "aliases": [],
+    "menustat": "White Castle",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "wingstop",
+    "name": "Wingstop",
+    "aliases": [],
+    "menustat": "Wingstop",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "yard-house",
+    "name": "Yard House",
+    "aliases": [],
+    "menustat": "Yard House",
+    "status": "menustat-only"
+  },
+  {
+    "slug": "zaxbys",
+    "name": "Zaxby's",
+    "aliases": [
+      "zaxbys"
+    ],
+    "menustat": "Zaxby's",
+    "status": "menustat-only"
+  }
+]

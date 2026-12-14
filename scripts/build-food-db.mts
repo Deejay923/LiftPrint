@@ -1,5 +1,5 @@
 /**
- * Builds assets/foods-usda-<release>.db: USDA Foundation + SR Legacy foods for offline search.
+ * Builds assets/foods-<built date>.db: USDA Foundation + SR Legacy foods and restaurant menus for offline search.
  *   npx tsx scripts/build-food-db.mts [foundationZipUrl] [srZipUrl]
  * Downloads the FoodData Central bulk JSON into scripts/.cache (git-ignored), converts every food
  * with the app's own converter (usdaToFood) and writes the database with node:sqlite. Commit the
@@ -7,6 +7,9 @@
  * the app copies the bundle again whenever the stamp changes, so a rebuild always reaches the phone).
  * When USDA publishes a new Foundation release, change FOUNDATION below and rerun. The app removes
  * stale copies from the phone by itself.
+ * Restaurants: data/restaurants/chains.json + <slug>.csv (official menus, validated) over the MenuStat 2018
+ * CSV (downloaded once into scripts/.cache/restaurants/menustat). Official data replaces a chain's MenuStat rows.
+ * The build stops on any validation problem, and exits with an error over 10 MB (ask before shipping that).
  * Field names verified in src/lib/foodSources/bundleBuild.ts.
  */
 import { execFileSync } from 'node:child_process';
@@ -15,6 +18,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { writeBundle } from '../src/lib/foodSources/bundleBuild.ts';
+import { assembleRestaurants, writeRestaurants } from '../src/lib/restaurants/build.ts';
+import { loadChains, loadMenustat, loadOfficial } from './restaurants/load.mts';
 import type { UsdaFood } from '../src/lib/foodSources/usda.ts';
 
 const BASE = 'https://fdc.nal.usda.gov/fdc-datasets/';
@@ -47,14 +52,22 @@ async function load(zip: string, key: string): Promise<UsdaFood[]> {
 const release = FOUNDATION.match(/(\d{4}-\d{2})-\d{2}\.zip$/)?.[1] ?? 'unknown';
 const foods = [...(await load(FOUNDATION, 'FoundationFoods')), ...(await load(SR_LEGACY, 'SRLegacyFoods'))];
 
-for (const f of readdirSync(ASSETS)) {
-  if (/^foods-usda-.*\.db$/.test(f)) rmSync(`${ASSETS}${f}`);
+const restaurants = assembleRestaurants({ chains: loadChains(), official: loadOfficial(), menustat: await loadMenustat() });
+if (restaurants.problems.length > 0) {
+  for (const p of restaurants.problems) console.error(p);
+  throw new Error(`${restaurants.problems.length} restaurant data problem(s): fix them and rerun`);
 }
-const file = `foods-usda-${release}.db`;
-const out = `${ASSETS}${file}`;
+if (restaurants.unmapped.length > 0) console.warn(`MenuStat chains with no entry in chains.json (skipped): ${restaurants.unmapped.join(', ')}`);
+
+for (const f of readdirSync(ASSETS)) {
+  if (/^foods-.*\.db$/.test(f)) rmSync(`${ASSETS}${f}`);
+}
 const builtAt = new Date().toISOString();
+const file = `foods-${builtAt.slice(0, 10)}.db`;
+const out = `${ASSETS}${file}`;
 const db = new DatabaseSync(out);
 const { written, dropped, duplicates } = writeBundle(db, foods, { release, builtAt });
+writeRestaurants(db, restaurants);
 db.exec('VACUUM');
 db.close();
 writeFileSync(
@@ -67,4 +80,12 @@ export const BUNDLE_BUILT_AT = '${builtAt}';
 export const bundleAssetId = (): number => require('../../../assets/${file}') as number;
 `,
 );
-console.log(`${out}\n${foods.length} foods read, ${written} written, ${dropped} dropped (no usable kcal), ${duplicates} duplicate names, ${(statSync(out).size / 1e6).toFixed(2)} MB`);
+const mb = statSync(out).size / 1e6;
+const official = restaurants.chains.filter((c) => c.origin === 'official').length;
+console.log(`${out}\n${foods.length} USDA foods read, ${written} written, ${dropped} dropped (no usable kcal), ${duplicates} duplicate names`);
+console.log(`${restaurants.rows.length} restaurant items in ${restaurants.chains.length} chains (${official} official, ${restaurants.chains.length - official} MenuStat 2018)`);
+console.log(`${mb.toFixed(2)} MB`);
+if (mb > 10) {
+  console.error('Bundle is over 10 MB: stop and ask before shipping it.');
+  process.exit(1);
+}

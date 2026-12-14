@@ -1,5 +1,5 @@
 /**
- * Offline USDA generic foods: a read-only SQLite file bundled in the app (assets/foods-usda-<release>.db,
+ * Offline USDA generic foods and restaurant menus: a read-only SQLite file bundled in the app (assets/foods-<built date>.db,
  * built by scripts/build-food-db.mts). Separate from the main database, so backups don't carry it.
  * Results are OnlineFoods with source 'usda', so saving one makes the same `usda:<fdcId>` row a live
  * search would, and the two never duplicate. The bundle is only read: history never depends on it.
@@ -19,7 +19,8 @@ import type { OnlineFood } from './types';
 
 export { BUNDLE_FILE };
 
-const FILE_PATTERN = /^foods-usda-.*\.db$/;
+/** Every bundle name there has been: foods-usda-<release>.db (6b-1), foods-<built date>.db (6b-2). */
+const FILE_PATTERN = /^foods-.*\.db$/;
 /** SQL pulls this many candidates per search; JS then ranks them and keeps `limit`. */
 const CANDIDATES = 300;
 export const BUNDLE_MIN_CHARS = 2;
@@ -82,7 +83,8 @@ export async function searchBundled(db: Pick<BundleDb, 'getAllAsync'>, query: st
 }
 
 /**
- * True if the copy on the phone is this build's bundle, whole. The asset is copied only when no file
+ * True if the copy on the phone is this build's bundle, whole: the stamp matches and both tables (USDA foods,
+ * restaurant foods) have the row counts the build recorded. The asset is copied only when no file
  * of that name exists, and not atomically, so the copy can be a rebuild behind (same release name)
  * or truncated by an app killed mid-copy. Either still opens.
  */
@@ -91,7 +93,13 @@ export async function bundleIsCurrent(db: Pick<BundleDb, 'getFirstAsync'>, built
     const stamp = await db.getFirstAsync<{ value: string }>(`SELECT value FROM meta WHERE key = 'built_at'`);
     const count = await db.getFirstAsync<{ value: string }>(`SELECT value FROM meta WHERE key = 'row_count'`);
     const rows = await db.getFirstAsync<{ n: number }>(`SELECT count(*) AS n FROM foods`);
-    return stamp?.value === builtAt && rows != null && rows.n > 0 && Number(count?.value) === rows.n;
+    const rCount = await db.getFirstAsync<{ value: string }>(`SELECT value FROM meta WHERE key = 'restaurant_row_count'`);
+    const rRows = await db.getFirstAsync<{ n: number }>(`SELECT count(*) AS n FROM restaurant_foods`);
+    return (
+      stamp?.value === builtAt &&
+      rows != null && rows.n > 0 && Number(count?.value) === rows.n &&
+      rRows != null && rCount != null && Number(rCount.value) === rRows.n
+    );
   } catch {
     return false;
   }
