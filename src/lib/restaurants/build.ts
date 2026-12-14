@@ -36,7 +36,7 @@ export interface Assembled {
 
 export function assembleRestaurants(input: {
   chains: readonly ChainEntry[];
-  /** slug â†’ CSV text, for every chain that has a data file. */
+  /** slug → CSV text, for every chain that has a data file. */
   official: ReadonlyMap<string, string>;
   menustat: readonly Record<string, string>[];
 }): Assembled {

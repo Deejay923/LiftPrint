@@ -56,6 +56,8 @@ describe('validator', () => {
   it('catches duplicates, negatives, bad categories, missing numbers and missing columns', () => {
     const dup = parse('A,sides,,,100,0,25,0,\nA,sides,,,100,0,25,0,');
     expect(dup.problems.some((p) => p.includes('duplicate item "A"'))).toBe(true);
+    // Same id after slugify: would silently drop a row from the bundle.
+    expect(parse("Joe's Fries,sides,,,100,0,25,0,\nJoes Fries,sides,,,100,0,25,0,").problems.join()).toMatch(/duplicate item "Joes Fries"/);
     expect(parse('A,sides,,,-5,0,0,0,').problems.join()).toMatch(/negative/);
     expect(parse('A,snacks,,,100,0,25,0,').problems.join()).toMatch(/unknown category "snacks"/);
     expect(parse('A,sides,,,,0,25,0,').problems.join()).toMatch(/all required numbers/);

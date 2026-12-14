@@ -2,7 +2,7 @@
  * Checks for the hand-collected restaurant CSVs and chains.json. Pure: the build script and the
  * Jest tests both call these, and `scripts/check-restaurants.mts` prints the result.
  * Numbers come from PDFs and web pages by hand, so the guard is arithmetic: calories must roughly
- * equal 4Â·protein + 4Â·carbs + 9Â·fat, which catches a shifted PDF column.
+ * equal 4·protein + 4·carbs + 9·fat, which catches a shifted PDF column.
  */
 import { normaliseForSearch } from '../foodSources/text';
 
@@ -86,7 +86,10 @@ export function parseOfficialCsv(slug: string, text: string, chains: readonly Ch
     const before = problems.length;
     const name = r.item.trim();
     if (!name) return at(line, 'empty item name');
-    const key = normaliseForSearch(name);
+    // The row id is slugify(name), so names that differ only by an apostrophe ("Chili's Fries" vs
+    // "Chilis Fries") would share an id: INSERT OR REPLACE would drop one and the bundle's row count
+    // would never match, which turns the whole offline bundle off on the phone.
+    const key = slugify(name);
     if (seen.has(key)) at(line, `duplicate item "${name}"`);
     seen.add(key);
     const category = r.category.trim();
