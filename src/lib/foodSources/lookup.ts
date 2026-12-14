@@ -2,10 +2,10 @@ import { findByBarcode } from '@/db/foods';
 import type { Db } from '@/db/types';
 
 import { SOURCES, failureMessage, failureOf, saveOnlineFood } from './index';
-import { SOURCE_LABEL, type OnlineSourceId } from './types';
+import { SOURCE_LABEL, type LiveSourceId } from './types';
 
 export type BarcodeLookup =
-  | { kind: 'found'; foodId: string; from: 'local' | OnlineSourceId }
+  | { kind: 'found'; foodId: string; from: 'local' | LiveSourceId }
   | { kind: 'notfound' }
   /** A source failed and nothing was found: the code may still exist there. */
   | { kind: 'error'; message: string };

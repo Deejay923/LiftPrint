@@ -61,7 +61,7 @@ const SHAPE: Record<string, { name?: string; aliases?: string[] }> = {
   'Red Robin': {},
   "Moe's Southwest Grill": { name: "Moe's Southwest Grill", aliases: ['moes'] },
   'Del Taco': {},
-  Bojangles: { aliases: ["bojangles'", 'bo'] },
+  Bojangles: { aliases: ["bojangles'"] },
   'Firehouse Subs': { aliases: ['firehouse'] },
   'Carl\'s Jr.': { name: "Carl's Jr.", aliases: ['carls jr', 'carls'] },
   "Hardee's": { aliases: ['hardees'] },

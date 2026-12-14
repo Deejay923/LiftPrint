@@ -262,7 +262,7 @@ function EntryRow({ entry, mode, onPress }: { entry: DiaryEntryRow; mode: 'full'
           {entry.name}
         </T>
         <T variant="small" muted numberOfLines={1}>
-          {[amount, macroLine(entry, mode)].filter(Boolean).join(' · ')}
+          {[entry.chain, amount, macroLine(entry, mode)].filter(Boolean).join(' · ')}
         </T>
       </View>
       <T weight="600">{formatKcal(entry.kcal)}</T>

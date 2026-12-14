@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { SOURCES, failureOf, onlineKey, usdaEnabled, type FailureInfo, type OnlineFood, type OnlineSourceId } from '@/lib/foodSources';
+import { SOURCES, failureOf, onlineKey, usdaEnabled, type FailureInfo, type LiveSourceId, type OnlineFood } from '@/lib/foodSources';
 import { BUNDLE_MIN_CHARS, openBundle, searchBundled, type BundledFood } from '@/lib/foodSources/bundled';
 import { mergeOnline } from '@/lib/foodSources/merge';
+import { RESTAURANT_MIN_CHARS, searchRestaurants, type ChainInfo, type RestaurantFood } from '@/lib/foodSources/restaurants';
 import { setGenericOffline } from '@/lib/foodSources/usda';
 
 // Live USDA search skips generic foods when the bundle is there to answer them (or asks for them all if it can't open).
@@ -27,8 +28,8 @@ const TTL_MS = 10 * 60_000;
 
 /** The same query within 10 minutes reuses its results: no network call. */
 const cache = new Map<string, { at: number; foods: OnlineFood[] }>();
-const keyOf = (s: OnlineSourceId, q: string) => `${s}|${q.toLowerCase()}`;
-const cached = (s: OnlineSourceId, q: string) => {
+const keyOf = (s: LiveSourceId, q: string) => `${s}|${q.toLowerCase()}`;
+const cached = (s: LiveSourceId, q: string) => {
   const hit = cache.get(keyOf(s, q));
   return hit && Date.now() - hit.at < TTL_MS ? hit.foods : null;
 };
@@ -38,6 +39,8 @@ export const clearOnlineCache = () => cache.clear();
  * Food search beyond your own foods:
  * - `generic`: USDA generic foods from the bundled offline database, as you type (2+ characters, no
  *   pause, no network);
+ * - `restaurants`: chain menu items from the same bundle, as you type too; `restaurantChain` is the chain
+ *   the query names, if any ("mcd big mac");
  * - `foods`: online. USDA branded as you type (after a pause, 3+ characters); Open Food Facts only
  *   when `searchOff()` is called, because it allows 10 searches a minute and bans over-users.
  * `have` holds "source:id" of foods already saved locally, so they aren't listed twice.
@@ -47,10 +50,11 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
   const [usda, setUsda] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
   const [off, setOff] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
   const [bundled, setBundled] = useState<{ q: string; foods: BundledFood[] }>({ q: '', foods: [] });
+  const [restaurant, setRestaurant] = useState<{ q: string; chain: ChainInfo | null; foods: RestaurantFood[] }>({ q: '', chain: null, foods: [] });
   const usdaCtl = useRef<AbortController | null>(null);
   const offCtl = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (source: OnlineSourceId, text: string) => {
+  const run = useCallback(async (source: LiveSourceId, text: string) => {
     const set = source === 'usda' ? setUsda : setOff;
     const ctl = source === 'usda' ? usdaCtl : offCtl;
     ctl.current?.abort();
@@ -78,6 +82,20 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
       if (!db || stale) return;
       const foods = await searchBundled(db, q).catch(() => []);
       if (!stale) setBundled({ q, foods });
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [q]);
+
+  useEffect(() => {
+    if (q.length < RESTAURANT_MIN_CHARS) return;
+    let stale = false;
+    void (async () => {
+      const db = await openBundle();
+      if (!db || stale) return;
+      const r = await searchRestaurants(db, q).catch(() => null);
+      if (r && !stale) setRestaurant({ q, chain: r.chain, foods: r.foods });
     })();
     return () => {
       stale = true;
@@ -117,8 +135,10 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
   const offNow: SourceResult = off.q === q ? off : { q, foods: [], status: IDLE };
   // Generic foods you already saved (from any source) are in your own list, not here; and online skips what's listed here.
   const generic = useMemo(() => (bundled.q === q ? bundled.foods.filter((f) => !have.has(onlineKey(f))) : []), [bundled, q, have]);
+  const restaurants = useMemo(() => (restaurant.q === q ? restaurant.foods.filter((f) => !have.has(onlineKey(f))) : []), [restaurant, q, have]);
+  const restaurantChain = restaurant.q === q ? restaurant.chain : null;
   const seen = useMemo(() => new Set([...have, ...generic.map(onlineKey)]), [have, generic]);
   const foods = useMemo(() => mergeOnline([usdaNow.foods, offNow.foods], q, seen), [usdaNow.foods, offNow.foods, q, seen]);
 
-  return { generic, foods, usda: usdaNow.status, off: offNow.status, searchOff, retryUsda };
+  return { generic, restaurants, restaurantChain, foods, usda: usdaNow.status, off: offNow.status, searchOff, retryUsda };
 }

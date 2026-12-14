@@ -1,7 +1,7 @@
 import { normaliseBarcode } from '../barcode';
 
 import { searchWords } from './text';
-import { onlineKey, type OnlineFood } from './types';
+import { onlineKey, type LiveSourceId, type OnlineFood } from './types';
 
 const completeness = (f: OnlineFood) => (f.fiber != null ? 1 : 0) + (f.servings.length > 0 ? 1 : 0) + (f.protein + f.carbs + f.fat > 0 ? 1 : 0);
 
@@ -32,7 +32,7 @@ export function dedupeByBarcode(foods: readonly OnlineFood[]): OnlineFood[] {
     if (kept.source === f.source) continue; // the same source listing it twice
     const winner = better(kept, f);
     const loser = winner === kept ? f : kept;
-    out[at] = { ...winner, alsoOn: [...new Set([...(winner.alsoOn ?? []), ...(loser.alsoOn ?? []), loser.source])] };
+    out[at] = { ...winner, alsoOn: [...new Set([...(winner.alsoOn ?? []), ...(loser.alsoOn ?? []), loser.source as LiveSourceId])] }; // only live sources are merged
   }
   return out;
 }

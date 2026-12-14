@@ -2,19 +2,19 @@ import { upsertOnlineFood } from '@/db/foods';
 import type { Db } from '@/db/types';
 
 import { offSource } from './off';
-import { FoodSourceError, type FailureInfo, type FoodSource, type OnlineFood, type OnlineSourceId } from './types';
+import { FoodSourceError, type FailureInfo, type FoodSource, type LiveSourceId, type OnlineFood } from './types';
 import { usdaSource } from './usda';
 
 export { FoodSourceError, SOURCE_LABEL, onlineKey, sourceLabel } from './types';
-export type { FailureInfo, OnlineFood, OnlineSourceId, SourceFailure } from './types';
+export type { FailureInfo, LiveSourceId, OnlineFood, OnlineSourceId, SourceFailure } from './types';
 export { usdaEnabled } from './usda';
 
-export const SOURCES: Record<OnlineSourceId, FoodSource> = { usda: usdaSource, off: offSource };
+export const SOURCES: Record<LiveSourceId, FoodSource> = { usda: usdaSource, off: offSource };
 
 /** Saves an online food (fetching its servings first when search left them out) and returns its id. */
 export async function saveOnlineFood(db: Db, food: OnlineFood): Promise<string> {
   let full = food;
-  if (food.needsDetails) {
+  if (food.needsDetails && food.source !== 'restaurant') {
     try {
       full = await SOURCES[food.source].details?.(food) ?? food;
     } catch {

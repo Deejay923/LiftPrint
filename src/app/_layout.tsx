@@ -61,6 +61,7 @@ export default function RootLayout() {
               <Stack.Screen name="food/my-foods" options={{ headerShown: false }} />
               <Stack.Screen name="food/meals" options={{ headerShown: false }} />
               <Stack.Screen name="food/meal/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="food/restaurant/[slug]" options={{ headerShown: false }} />
             </Stack>
             <DialogHost />
             <NotificationTaps />

@@ -9,7 +9,7 @@ import {
 } from '../diary';
 import {
   createFood, deleteFood, entriesUsingFood, getFood, listMyFoods, listRecentFoods, reapplyFoodToEntries,
-  searchLocalFoods, updateFood, type FoodInput,
+  searchLocalFoods, updateFood, upsertOnlineFood, type FoodInput,
 } from '../foods';
 import { migrateDb } from '../schema';
 import {
@@ -191,5 +191,20 @@ describe('saved meals', () => {
     await db.runAsync(`UPDATE foods SET last_used_at = NULL, last_quantity = NULL, last_unit = NULL`);
     await addSavedMealToDiary(db, id, '2026-02-02', 'lunch');
     expect((await listRecentFoods(db))[0]).toMatchObject({ last_quantity: 50, last_unit: 'g' });
+  });
+});
+
+describe('diary rows of restaurant foods', () => {
+  it('carry the chain, and other foods do not', async () => {
+    const db = await freshDb();
+    const id = await upsertOnlineFood(db, {
+      source: 'restaurant', source_id: 'mcdonalds/ms-1', barcode: null, name: 'Big Mac', brand: "McDonald's", base: 'serving',
+      kcal: 540, protein: 25, carbs: 45, fat: 28, fiber: null, servings: [{ id: 'l0', label: '1 serving', amount: 1 }], suspect: false,
+    });
+    const big = (await getFood(db, id))!;
+    await addFoodEntry(db, { date: '2026-02-03', meal: 'lunch', food: big, quantity: 1, unit: 's:l0' });
+    await addFoodEntry(db, { date: '2026-02-03', meal: 'lunch', food: await food(db, OATS), quantity: 50, unit: 'g' });
+    const day = await dayEntries(db, '2026-02-03');
+    expect(day.lunch.map((e) => [e.name, e.chain ?? null])).toEqual([['Big Mac', "McDonald's"], ['Oats', null]]);
   });
 });

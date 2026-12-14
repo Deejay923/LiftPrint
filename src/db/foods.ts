@@ -146,6 +146,21 @@ export async function listRecentFoods(db: Db, limit = 30): Promise<Food[]> {
   return rows.map(toFood);
 }
 
+/** Chains you've logged food from, most recent first: `slug` is the first part of the restaurant source_id. */
+export async function listRecentChains(db: Db, limit = 8): Promise<{ slug: string; name: string }[]> {
+  const rows = await db.getAllAsync<{ source_id: string; brand: string | null }>(
+    `SELECT source_id, brand FROM foods WHERE source = 'restaurant' AND last_used_at IS NOT NULL AND source_id LIKE '%/%'
+     ORDER BY last_used_at DESC`,
+  );
+  const seen = new Map<string, string>();
+  for (const r of rows) {
+    const slug = r.source_id.slice(0, r.source_id.indexOf('/'));
+    if (!seen.has(slug)) seen.set(slug, r.brand?.trim() || slug);
+    if (seen.size >= limit) break;
+  }
+  return [...seen].map(([slug, name]) => ({ slug, name }));
+}
+
 export async function listMyFoods(db: Db): Promise<Food[]> {
   const rows = await db.getAllAsync<FoodRow>(`SELECT * FROM foods WHERE source = 'custom' ORDER BY name COLLATE NOCASE`);
   return rows.map(toFood);

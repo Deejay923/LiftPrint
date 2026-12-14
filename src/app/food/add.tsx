@@ -7,15 +7,16 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
 import { Button, EmptyState, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry } from '@/db/diary';
-import { getFood, listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
+import { getFood, listMyFoods, listRecentChains, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
 import { useOnlineSearch, type SourceStatus } from '@/hooks/useOnlineSearch';
 import type { BundledFood } from '@/lib/foodSources/bundled';
+import type { RestaurantFood } from '@/lib/foodSources/restaurants';
 import { SOURCE_LABEL, failureMessage, onlineKey, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
 import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
 import { MEAL_LABEL, parseMeal } from '@/db/types';
@@ -40,6 +41,7 @@ export default function AddFood() {
   const [recent, setRecent] = useState<Food[]>([]);
   const [mine, setMine] = useState<Food[]>([]);
   const [meals, setMeals] = useState<SavedMealSummary[]>([]);
+  const [chains, setChains] = useState<{ slug: string; name: string }[]>([]);
   const [results, setResults] = useState<Food[] | null>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
   /** One online action at a time: a ref, so two quick taps in the same render can't both start. */
@@ -51,10 +53,11 @@ export default function AddFood() {
   const queryRef = useRef('');
 
   const load = useCallback(async () => {
-    const [r, m, s] = await Promise.all([listRecentFoods(db), listMyFoods(db), listSavedMeals(db)]);
+    const [r, m, s, ch] = await Promise.all([listRecentFoods(db), listMyFoods(db), listSavedMeals(db), listRecentChains(db)]);
     setRecent(r);
     setMine(m);
     setMeals(s);
+    setChains(ch);
   }, [db]);
   useFocusEffect(
     useCallback(() => {
@@ -175,13 +178,19 @@ export default function AddFood() {
     );
   };
 
-  const renderOnline = (o: OnlineFood | BundledFood) => {
+  const openChain = (slug: string) =>
+    router.push({ pathname: '/food/restaurant/[slug]', params: { slug, ...(forMeal ? { for: 'savedMeal' } : { date, meal }) } });
+
+  const renderOnline = (o: OnlineFood | BundledFood | RestaurantFood) => {
     const short = 'shortName' in o ? o.shortName : null;
+    const restaurant = o.source === 'restaurant' ? (o as RestaurantFood) : null;
     const p = defaultPortion(o);
     const n = nutrientsFor(o, p.quantity, p.unit);
     const label = amountLabel({ ...p, unit_label: servingLabel(o, p.unit) });
     const id = onlineKey(o);
-    const source = [short ? 'USDA generic' : SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
+    const source = restaurant
+      ? restaurant.caption
+      : [short ? 'USDA generic' : SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
     return (
       <Row key={id} style={[styles.row, { borderBottomColor: c.border }]}>
         <Pressable
@@ -194,7 +203,7 @@ export default function AddFood() {
             {short ?? o.name}
           </T>
           <T variant="small" muted numberOfLines={1}>
-            {[o.brand, label, `${formatKcal(n.kcal)} kcal`].filter(Boolean).join(' · ')}
+            {[restaurant ? null : o.brand, label, `${formatKcal(n.kcal)} kcal`].filter(Boolean).join(' · ')}
           </T>
           <T variant="caption" color={o.suspect ? c.danger : c.textMuted} numberOfLines={1}>
             {source}
@@ -218,16 +227,39 @@ export default function AddFood() {
       </Row>
     ) : null;
 
+  const restaurantSection =
+    online.restaurants.length > 0 ? (
+      <View testID="restaurant-results">
+        <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
+          Restaurants
+        </T>
+        {online.restaurants.map(renderOnline)}
+        {online.restaurantChain ? (
+          <Button
+            title={`See the whole ${online.restaurantChain.name} menu`}
+            variant="ghost"
+            testID="restaurant-menu-link"
+            onPress={() => openChain(online.restaurantChain!.slug)}
+          />
+        ) : null}
+      </View>
+    ) : null;
+  const genericSection =
+    online.generic.length > 0 ? (
+      <View testID="generic-results">
+        <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
+          USDA generic foods
+        </T>
+        {online.generic.map(renderOnline)}
+      </View>
+    ) : null;
+
   const onlineSection = searching ? (
     <View testID="online-results">
-      {online.generic.length > 0 ? (
-        <View testID="generic-results">
-          <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
-            USDA generic foods
-          </T>
-          {online.generic.map(renderOnline)}
-        </View>
-      ) : null}
+      {/* Naming a chain puts its menu first; otherwise generic foods lead and restaurants follow. */}
+      {online.restaurantChain ? restaurantSection : null}
+      {genericSection}
+      {online.restaurantChain ? null : restaurantSection}
       {online.foods.length > 0 ? (
         <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
           Online
@@ -246,6 +278,32 @@ export default function AddFood() {
       ) : null}
     </View>
   ) : undefined;
+
+  /** Chains you've logged from lately: one tap to their menu. */
+  const chipRow =
+    chains.length > 0 ? (
+      <View style={{ paddingTop: space.sm }}>
+        <T variant="small" muted weight="600">
+          Restaurants
+        </T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm, paddingVertical: space.sm }} testID="chain-chips">
+          {chains.map((ch) => (
+            <Pressable
+              key={ch.slug}
+              accessibilityRole="button"
+              accessibilityLabel={`${ch.name} menu`}
+              testID={`chain-chip-${ch.slug}`}
+              onPress={() => openChain(ch.slug)}
+              style={[styles.chip, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+            >
+              <T variant="small" weight="500">
+                {ch.name}
+              </T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+    ) : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
@@ -316,6 +374,7 @@ export default function AddFood() {
             keyExtractor={(f) => f.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
+            ListHeaderComponent={searching || tab !== 'recent' ? undefined : (chipRow ?? undefined)}
             ListFooterComponent={onlineSection}
             ListEmptyComponent={
               <EmptyState
@@ -378,6 +437,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 },
   note: { paddingVertical: space.sm, alignItems: 'center' },
   row: { borderBottomWidth: StyleSheet.hairlineWidth, gap: space.md },
+  chip: { minHeight: touch.min, paddingHorizontal: space.lg, borderRadius: touch.min / 2, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   plus: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row', gap: space.sm, padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth },
 });

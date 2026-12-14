@@ -23,6 +23,8 @@ export interface EntrySnapshot extends Nutrients {
 }
 
 export interface DiaryEntryRow extends EntrySnapshot {
+  /** The chain, for entries of restaurant foods ("Big Mac" · McDonald's); null otherwise. */
+  chain?: string | null;
   id: string;
   date: string;
   meal: MealType;
@@ -35,7 +37,9 @@ const emptyDay = (): DayEntries => ({ breakfast: [], lunch: [], dinner: [], snac
 
 export async function dayEntries(db: Db, date: string): Promise<DayEntries> {
   const rows = await db.getAllAsync<DiaryEntryRow>(
-    `SELECT * FROM diary_entries WHERE date = ? ORDER BY position, created_at, id`,
+    `SELECT e.*, CASE WHEN f.source = 'restaurant' THEN f.brand END AS chain
+     FROM diary_entries e LEFT JOIN foods f ON f.id = e.food_id
+     WHERE e.date = ? ORDER BY e.position, e.created_at, e.id`,
     date,
   );
   const day = emptyDay();
