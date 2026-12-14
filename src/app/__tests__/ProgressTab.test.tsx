@@ -135,6 +135,8 @@ describe('Progress tab', () => {
     await food(0, 659);
     await show();
     expect(await screen.findByTestId('progress-kcal-summary')).toHaveTextContent(/no finished days logged yet/);
+    expect(screen.getByTestId('progress-kcal-waiting')).toBeTruthy(); // a sentence, not an empty chart
+    expect(screen.queryByTestId('progress-kcal-chart')).toBeNull();
     await fireEvent.press(screen.getByTestId('progress-kcal-days'));
     expect(await screen.findByText('659 / 2,200 kcal · so far')).toBeTruthy();
   });

@@ -164,17 +164,27 @@ export function NutritionSection({
     <Card testID={testID}>
       <SectionLabel>{title}</SectionLabel>
       <T variant="small" muted>
-        {`Average per logged day, ${mode === 'week' ? 'per week' : 'monthly averages'}. The tick is your goal. Today counts once it's over; days under ${Math.round(MIN_LOGGED_SHARE * 100)}% of the goal count as partly logged.`}
+        {`Average per logged day, ${mode === 'week' ? 'per week' : 'monthly averages'}. The tick is your goal.`}
       </T>
-      <BarChart
-        bars={bars}
-        refValues={buckets.map(goalOf)}
-        formatY={fmt}
-        selected={buckets.indexOf(sel)}
-        onSelect={setPicked}
-        accessibilityLabel={`${title} chart. Tap a bar for that ${mode}.`}
-        testID={`${testID}-chart`}
-      />
+      {buckets.some((b) => b.loggedDays > 0) ? (
+        <BarChart
+          bars={bars}
+          refValues={buckets.map(goalOf)}
+          formatY={fmt}
+          selected={buckets.indexOf(sel)}
+          onSelect={setPicked}
+          accessibilityLabel={`${title} chart. Tap a bar for that ${mode}.`}
+          testID={`${testID}-chart`}
+        />
+      ) : (
+        // Food was logged, but only today or near-empty days: say why, instead of a blank chart.
+        <T muted testID={`${testID}-waiting`}>
+          Your averages start with your first full day of logging. Today counts once it&apos;s over.
+        </T>
+      )}
+      <T variant="caption" muted>
+        {`Not averaged: today, until it's over, and days under ${Math.round(MIN_LOGGED_SHARE * 100)}% of their goal.`}
+      </T>
       <Row style={{ justifyContent: 'space-between' }}>
         <T variant="small" style={{ flex: 1 }} testID={`${testID}-summary`}>
           {summary}
