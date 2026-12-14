@@ -5,6 +5,7 @@ import {
   bucketKey,
   bucketMode,
   buckets,
+  dayStatus,
   hardSetsByMuscle,
   muscleTable,
   weeklyNutrition,
@@ -53,6 +54,16 @@ describe('bucketEnd', () => {
   });
 });
 
+describe('dayStatus', () => {
+  const goal: Goals = { kcal: 2000, protein: 150, carbs: 200, fat: 60 };
+  it('calls today today, a near-empty day partial, and the rest logged', () => {
+    expect(dayStatus({ date: '2026-12-14', kcal: 2500 }, goal, '2026-12-14')).toBe('today');
+    expect(dayStatus({ date: '2026-12-13', kcal: 499 }, goal, '2026-12-14')).toBe('partial');
+    expect(dayStatus({ date: '2026-12-13', kcal: 500 }, goal, '2026-12-14')).toBe('logged');
+    expect(dayStatus({ date: '2026-12-13', kcal: 100 }, undefined, '2026-12-14')).toBe('logged'); // no goal to compare with
+  });
+});
+
 describe('weeklyNutrition', () => {
   const goalA: Goals = { kcal: 2000, protein: 150, carbs: 200, fat: 60 };
   const goalB: Goals = { kcal: 2400, protein: 170, carbs: 250, fat: 70 };
@@ -78,6 +89,17 @@ describe('weeklyNutrition', () => {
     expect(out[1].goalKcal).toBe(2200); // (2000 + 2400) / 2: the goal changed mid-week
     expect(out[1].goalProtein).toBe(160);
     expect(out[1].days.map((d) => d.date)).toEqual(['2026-12-07', '2026-12-09']);
+  });
+
+  it('leaves today and partly logged days out of the averages, but keeps them in days', () => {
+    const days = [
+      { date: '2026-12-07', kcal: 2000, protein: 100, entries: 3 },
+      { date: '2026-12-08', kcal: 120, protein: 2, entries: 1 }, // a coffee: under 25% of 2000
+      { date: '2026-12-10', kcal: 659, protein: 40, entries: 2 }, // today, not over yet
+    ];
+    const out = weeklyNutrition(days, goals, 'week', 1, '2026-12-07', '2026-12-10', '2026-12-10');
+    expect(out[0]).toMatchObject({ loggedDays: 1, avgKcal: 2000, goalKcal: 2000 });
+    expect(out[0].days.map((d) => d.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-10']);
   });
 
   it('ignores days outside the range', () => {

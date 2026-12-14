@@ -72,16 +72,33 @@ export interface NutritionDay {
 
 export interface NutritionBucket {
   key: string;
+  /** Days that count towards the averages (see countsAsLogged). */
   loggedDays: number;
   avgKcal: number | null;
   avgProtein: number | null;
   goalKcal: number | null;
   goalProtein: number | null;
+  /** Every day in the bucket with an entry, counted or not, oldest first (for the Days list). */
   days: NutritionDay[];
 }
 
+/** A day under this share of its calorie goal is "partly logged": shown, but not averaged. */
+export const MIN_LOGGED_SHARE = 0.25;
+
+export type DayStatus = 'logged' | 'partial' | 'today';
+
 /**
- * Averages per logged day (a day with at least one entry), per bucket. The goal shown is the
+ * Whether a day with food counts towards the averages. Today doesn't (it isn't over: 659 kcal at
+ * 4 pm isn't under-eating), and neither does a day with only a coffee on it.
+ */
+export function dayStatus(day: Pick<NutritionDay, 'date' | 'kcal'>, goal: Goals | undefined, today: string): DayStatus {
+  if (day.date >= today) return 'today';
+  if (goal && goal.kcal > 0 && day.kcal < MIN_LOGGED_SHARE * goal.kcal) return 'partial';
+  return 'logged';
+}
+
+/**
+ * Averages per logged day, per bucket (only days dayStatus calls 'logged'). The goal shown is the
  * average of each logged day's own goal, since the goal can change mid-week. A bucket with no
  * logged day has null averages (a gap, not a zero).
  */
@@ -92,6 +109,7 @@ export function weeklyNutrition(
   weekStart: number,
   from: string,
   to: string,
+  today: string = to,
 ): NutritionBucket[] {
   const byKey = new Map<string, NutritionDay[]>();
   for (const d of days) {
@@ -102,10 +120,11 @@ export function weeklyNutrition(
     else byKey.set(k, [d]);
   }
   return buckets(from, to, mode, weekStart).map((key) => {
-    const list = (byKey.get(key) ?? []).sort((a, b) => a.date.localeCompare(b.date));
+    const all = (byKey.get(key) ?? []).sort((a, b) => a.date.localeCompare(b.date));
+    const list = all.filter((d) => dayStatus(d, goals[d.date], today) === 'logged');
     const n = list.length;
     if (n === 0) {
-      return { key, loggedDays: 0, avgKcal: null, avgProtein: null, goalKcal: null, goalProtein: null, days: [] };
+      return { key, loggedDays: 0, avgKcal: null, avgProtein: null, goalKcal: null, goalProtein: null, days: all };
     }
     let kcal = 0;
     let protein = 0;
@@ -129,7 +148,7 @@ export function weeklyNutrition(
       avgProtein: protein / n,
       goalKcal: gn > 0 ? gk / gn : null,
       goalProtein: gn > 0 ? gp / gn : null,
-      days: list,
+      days: all,
     };
   });
 }

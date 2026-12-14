@@ -115,8 +115,8 @@ describe('Progress tab', () => {
   });
 
   it('averages the calories of logged days and names the selected week', async () => {
-    await food(0, 2000);
-    await food(0, 400);
+    await food(1, 2000); // yesterday: today isn't averaged until it's over
+    await food(1, 400);
     await show();
     const summary = await screen.findByTestId('progress-kcal-summary');
     expect(summary).toHaveTextContent(/avg 2,400 of 2,200 kcal · 1 logged day/);
@@ -124,11 +124,19 @@ describe('Progress tab', () => {
   });
 
   it('lists the days of the selected week, with unlogged ones marked', async () => {
-    await food(0, 1500);
+    await food(1, 1500);
     await show();
     await fireEvent.press(await screen.findByTestId('progress-kcal-days'));
     expect(await screen.findByTestId('progress-days-sheet')).toBeTruthy();
     expect(screen.getByText('1,500 / 2,200 kcal')).toBeTruthy();
+  });
+
+  it('does not average today until it is over, but lists it as "so far"', async () => {
+    await food(0, 659);
+    await show();
+    expect(await screen.findByTestId('progress-kcal-summary')).toHaveTextContent(/no finished days logged yet/);
+    await fireEvent.press(screen.getByTestId('progress-kcal-days'));
+    expect(await screen.findByText('659 / 2,200 kcal · so far')).toBeTruthy();
   });
 
   it('re-queries when the range changes', async () => {

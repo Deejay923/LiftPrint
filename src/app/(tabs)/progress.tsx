@@ -111,7 +111,8 @@ export default function Progress() {
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
 
-  const loggedFood = data?.food.buckets.some((b) => b.loggedDays > 0) ?? false;
+  // Any food at all, even if it's only today so far: the section explains why there's no bar yet.
+  const loggedFood = data?.food.buckets.some((b) => b.days.length > 0) ?? false;
   return (
     <Screen>
       <T variant="heading">Progress</T>

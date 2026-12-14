@@ -11,7 +11,7 @@ import { MUSCLE_LABEL } from '@/data/exercises';
 import { fitsAxis, type Point } from '@/lib/chart';
 import { addDays, daysBetween, formatDateLabel } from '@/lib/dates';
 import { formatKcal } from '@/lib/nutrition';
-import { bucketEnd, bucketLabel, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
+import { bucketEnd, bucketLabel, dayStatus, MIN_LOGGED_SHARE, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
 import { fromKg, type WeightUnit } from '@/lib/units';
 import { SCALE_NOTE } from '@/lib/weight';
 import { radius, space, useTheme } from '@/theme';
@@ -158,13 +158,13 @@ export function NutritionSection({
   const goal = goalOf(sel);
   const summary =
     avg == null
-      ? `${bucketTitle(sel.key, mode)} · nothing logged`
+      ? `${bucketTitle(sel.key, mode)} · ${sel.days.length > 0 ? 'no finished days logged yet' : 'nothing logged'}`
       : `${bucketTitle(sel.key, mode)} · avg ${fmt(avg)}${goal != null ? ` of ${fmt(goal)}` : ''} ${unit} · ${sel.loggedDays} logged ${sel.loggedDays === 1 ? 'day' : 'days'}`;
   return (
     <Card testID={testID}>
       <SectionLabel>{title}</SectionLabel>
       <T variant="small" muted>
-        {`Average per logged day, ${mode === 'week' ? 'per week' : 'monthly averages'}. The tick is your goal.`}
+        {`Average per logged day, ${mode === 'week' ? 'per week' : 'monthly averages'}. The tick is your goal. Today counts once it's over; days under ${Math.round(MIN_LOGGED_SHARE * 100)}% of the goal count as partly logged.`}
       </T>
       <BarChart
         bars={bars}
@@ -240,6 +240,8 @@ function DaysSheet({
               const goal = goals[d];
               const value = day ? fieldValue(day, field) : null;
               const goalValue = goal ? fieldValue(goal, field) : null;
+              const status = day ? dayStatus(day, goal, to) : null;
+              const note = status === 'today' ? ' · so far' : status === 'partial' ? ' · partly logged' : '';
               return (
                 <View
                   key={d}
@@ -249,7 +251,7 @@ function DaysSheet({
                   <T muted={value == null}>
                     {value == null
                       ? 'Not logged'
-                      : `${formatField(value, field)}${goalValue != null ? ` / ${formatField(goalValue, field)}` : ''} ${unit}`}
+                      : `${formatField(value, field)}${goalValue != null ? ` / ${formatField(goalValue, field)}` : ''} ${unit}${note}`}
                   </T>
                 </View>
               );
