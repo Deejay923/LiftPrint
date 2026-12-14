@@ -73,4 +73,33 @@ appId: com.dj923.fitnessapp
     id: "entry-Bananas, raw"
 - assertVisible:
     id: "meal-kcal-lunch" # only shown once the meal has an entry
+
+# 5. Restaurant menus are bundled too, still offline: naming the chain puts its items first...
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "food-search"
+- inputText: "chilis oldtimer"
+- extendedWaitUntil:
+    visible:
+      id: "restaurant-results"
+    timeout: 10000
+- tapOn: "Add Oldtimer Burger with Cheese.*"
+- tapOn: "Close"
+- assertVisible:
+    id: "entry-Oldtimer Burger with Cheese"
+# ...and the chain just logged from gets a chip that opens its whole menu, where "+" logs an item.
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "chain-chip-chilis"
+- tapOn:
+    id: "menu-filter"
+- inputText: "molten"
+- tapOn:
+    id: "menu-add-Molten Chocolate Cake"
+- tapOn: "Back"
+- tapOn: "Close"
+- assertVisible:
+    id: "entry-Molten Chocolate Cake"
 - setAirplaneMode: disabled
