@@ -58,9 +58,8 @@ appId: com.dj923.fitnessapp
 - setAirplaneMode: enabled
 - tapOn: "Back"
 - tapOn:
-    id: "add-food-lunch"
-- tapOn:
     id: "food-search"
+- eraseText: 20
 - inputText: "bananas raw"
 - extendedWaitUntil:
     visible:
