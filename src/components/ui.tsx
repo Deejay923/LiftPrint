@@ -252,11 +252,14 @@ export function Segmented<V extends string | number>({
   value,
   onChange,
   style,
+  testIDPrefix,
 }: {
   options: { label: string; value: V }[];
   value: V;
   onChange: (v: V) => void;
   style?: StyleProp<ViewStyle>;
+  /** Gives each option the testID `<prefix>-<value>`. */
+  testIDPrefix?: string;
 }) {
   const { c } = useTheme();
   return (
@@ -266,6 +269,7 @@ export function Segmented<V extends string | number>({
         return (
           <Pressable
             key={String(o.value)}
+            testID={testIDPrefix ? `${testIDPrefix}-${o.value}` : undefined}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}

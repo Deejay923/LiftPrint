@@ -70,6 +70,13 @@ export function niceAxis(min: number, max: number, count = 4): { lo: number; hi:
   return { lo, hi, ticks };
 }
 
+/** Whether `y` falls inside the axis that the values already need (a goal line is only drawn then). */
+export function fitsAxis(values: readonly number[], y: number): boolean {
+  if (values.length === 0) return false;
+  const a = niceAxis(Math.min(...values), Math.max(...values));
+  return y >= a.lo && y <= a.hi;
+}
+
 /** An SVG path through the points (already in screen coordinates). */
 export function linePath(points: readonly Point[]): string {
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${round1(p.x)},${round1(p.y)}`).join(' ');

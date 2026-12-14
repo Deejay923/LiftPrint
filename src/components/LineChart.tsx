@@ -12,12 +12,19 @@ import { space, useTheme } from '@/theme';
  */
 export function LineChart({
   points,
+  line,
+  refLine,
   height = 180,
   formatY,
   formatX,
   accessibilityLabel,
 }: {
+  /** The data. Drawn as a joined line with dots, or as dots only when `line` is given. */
   points: readonly Point[];
+  /** A smoothed series (e.g. a 7-day average) drawn as the line while `points` become dots. */
+  line?: readonly Point[];
+  /** A dashed reference line (e.g. goal weight), drawn only when inside the axis the data needs. */
+  refLine?: { y: number; label: string };
   height?: number;
   formatY: (v: number) => string;
   formatX: (x: number) => string;
@@ -36,19 +43,23 @@ export function LineChart({
     );
   }
 
-  const ys = points.map((p) => p.y);
+  const all = line ? [...points, ...line] : points;
+  const ys = all.map((p) => p.y);
   const axis = niceAxis(Math.min(...ys), Math.max(...ys));
+  const showRef = refLine != null && refLine.y >= axis.lo && refLine.y <= axis.hi;
   const left = 44;
   const right = 12;
   const top = 10;
   const bottom = 24;
-  const xs = points.map((p) => p.x);
+  const xs = all.map((p) => p.x);
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
   const sx = linearScale(x0, x1, left, Math.max(left, width - right));
   const sy = linearScale(axis.lo, axis.hi, height - bottom, top);
   const screen = points.map((p) => ({ x: sx(p.x), y: sy(p.y) }));
-  const last = screen[screen.length - 1];
+  const lineScreen = line ? line.map((p) => ({ x: sx(p.x), y: sy(p.y) })) : screen;
+  const lastPoint = line && line.length > 0 ? line[line.length - 1] : points[points.length - 1];
+  const last = lineScreen[lineScreen.length - 1];
 
   return (
     <View
@@ -76,10 +87,21 @@ export function LineChart({
               {formatX(x1)}
             </SvgText>
           ) : null}
-          {screen.length > 1 ? <Path d={linePath(screen)} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" /> : null}
-          {screen.map((p, i) => (
-            <Circle key={i} cx={p.x} cy={p.y} r={i === screen.length - 1 ? 5 : 3} fill={i === screen.length - 1 ? c.highlight : c.accent} />
-          ))}
+          {showRef && refLine ? (
+            <>
+              <Line x1={left} x2={width - right} y1={sy(refLine.y)} y2={sy(refLine.y)} stroke={c.textMuted} strokeWidth={1.5} strokeDasharray="6,4" />
+              <SvgText x={width - right} y={sy(refLine.y) - 4} fontSize={11} fill={c.textMuted} textAnchor="end">
+                {refLine.label}
+              </SvgText>
+            </>
+          ) : null}
+          {lineScreen.length > 1 ? <Path d={linePath(lineScreen)} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" /> : null}
+          {line
+            ? screen.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={2.5} fill={c.textMuted} opacity={0.55} />)
+            : screen.map((p, i) => (
+                <Circle key={i} cx={p.x} cy={p.y} r={i === screen.length - 1 ? 5 : 3} fill={i === screen.length - 1 ? c.highlight : c.accent} />
+              ))}
+          {line ? <Circle cx={last.x} cy={last.y} r={5} fill={c.highlight} /> : null}
           <SvgText
             x={Math.min(last.x, width - right)}
             y={Math.max(top + 10, last.y - 10)}
@@ -88,7 +110,7 @@ export function LineChart({
             fill={c.text}
             textAnchor={last.x > width / 2 ? 'end' : 'start'}
           >
-            {formatY(points[points.length - 1].y)}
+            {formatY(lastPoint.y)}
           </SvgText>
         </Svg>
       ) : null}
