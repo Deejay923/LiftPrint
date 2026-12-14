@@ -7,7 +7,7 @@ export interface DatedWeight {
 }
 
 /** Weigh-ins needed in each 7-day window before a trend is shown. */
-export const MIN_WEIGH_INS = 3;
+export const MIN_WEIGH_INS = 2;
 
 export type WeightTrend =
   | { kind: 'ok'; currentAvgKg: number; previousAvgKg: number; deltaKg: number }

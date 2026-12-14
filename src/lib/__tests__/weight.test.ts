@@ -19,9 +19,9 @@ describe('weightTrend', () => {
   });
 
   it('needs MIN_WEIGH_INS in each window', () => {
-    expect(MIN_WEIGH_INS).toBe(3);
+    expect(MIN_WEIGH_INS).toBe(2);
     const cur = [row('2026-12-09', 80), row('2026-12-11', 80), row('2026-12-14', 80)];
-    const prev = [row('2026-12-01', 80), row('2026-12-03', 80)];
+    const prev = [row('2026-12-01', 80)];
     expect(weightTrend([...cur, ...prev], TODAY).kind).toBe('not-enough');
     expect(weightTrend([...cur, ...prev, row('2026-12-07', 80)], TODAY).kind).toBe('ok');
   });
