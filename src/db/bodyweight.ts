@@ -1,4 +1,5 @@
 import { nowIso, toLocalDate } from '@/lib/dates';
+import { latestPerDay } from '@/lib/health';
 import { newId } from '@/lib/id';
 import type { WeightUnit } from '@/lib/units';
 
@@ -84,15 +85,10 @@ export interface HealthWeight {
  * Returns how many days were added or updated.
  */
 export async function importHealthWeights(db: Db, records: readonly HealthWeight[]): Promise<number> {
-  const perDay = new Map<string, HealthWeight>();
-  for (const r of records) {
-    if (!Number.isFinite(r.kg) || r.kg <= 0) continue;
-    const t = new Date(r.time);
-    if (Number.isNaN(t.getTime())) continue;
-    const date = toLocalDate(t);
-    const prev = perDay.get(date);
-    if (!prev || new Date(prev.time).getTime() < t.getTime()) perDay.set(date, r);
-  }
+  const perDay = latestPerDay(
+    records.filter((r) => Number.isFinite(r.kg) && r.kg > 0),
+    (r) => r.time,
+  );
   if (perDay.size === 0) return 0;
   const dates = [...perDay.keys()].sort();
   let changed = 0;
