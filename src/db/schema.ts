@@ -5,7 +5,7 @@ import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/
 import { ensureBuiltinSchemes } from './schemes';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -25,6 +25,24 @@ export const TABLES = [
   'body_weights',
 ] as const;
 export type TableName = (typeof TABLES)[number];
+
+/** Each table's row identity: the merge conflict target and the key a tombstone records. */
+export const TABLE_KEY: Record<TableName, string> = {
+  settings: 'key',
+  set_schemes: 'id',
+  exercises: 'id',
+  routines: 'id',
+  routine_exercises: 'id',
+  routine_sets: 'id',
+  workouts: 'id',
+  workout_exercises: 'id',
+  sets: 'id',
+  foods: 'id',
+  saved_meals: 'id',
+  saved_meal_items: 'id',
+  diary_entries: 'id',
+  body_weights: 'date',
+};
 
 const TS = `created_at TEXT NOT NULL, updated_at TEXT NOT NULL`;
 
@@ -337,6 +355,41 @@ CREATE INDEX IF NOT EXISTS idx_diary_date_meal ON diary_entries(date, meal);
 CREATE INDEX IF NOT EXISTS idx_foods_last_used ON foods(last_used_at);
 `;
 
+/**
+ * V6: tombstones. Every delete from a backed-up table leaves (table, key, time) here, so a backup
+ * merge doesn't bring deleted rows back (including the old items of an edited saved meal).
+ * Inserting the key again removes its tombstone. Never pruned: a row is ~100 bytes.
+ */
+const V6 = `
+CREATE TABLE IF NOT EXISTS deleted_rows (
+  tbl TEXT NOT NULL,
+  key TEXT NOT NULL,
+  deleted_at TEXT NOT NULL,
+  PRIMARY KEY (tbl, key)
+) WITHOUT ROWID;
+`;
+
+/** Same format as nowIso(), so it compares with updated_at as text. */
+const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
+
+/**
+ * The triggers that keep deleted_rows up to date. Run on every launch, so a table added to TABLES
+ * later gets them without its own migration step.
+ */
+async function ensureTombstoneTriggers(db: Db): Promise<void> {
+  const sql = TABLES.map((t) => {
+    const k = TABLE_KEY[t];
+    return `
+CREATE TRIGGER IF NOT EXISTS tomb_${t}_del AFTER DELETE ON ${t} BEGIN
+  INSERT OR REPLACE INTO deleted_rows (tbl, key, deleted_at) VALUES ('${t}', OLD.${k}, ${SQL_NOW_ISO});
+END;
+CREATE TRIGGER IF NOT EXISTS tomb_${t}_ins AFTER INSERT ON ${t} BEGIN
+  DELETE FROM deleted_rows WHERE tbl = '${t}' AND key = NEW.${k};
+END;`;
+  }).join('\n');
+  await db.execAsync(sql);
+}
+
 /** Runs on every launch (SQLiteProvider onInit). Idempotent. */
 export async function migrateDb(db: Db): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -399,7 +452,15 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 5;
   }
-  // Future: if (version < 6) { ... version = 6; }
+  if (version < 6) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(V6);
+      await db.execAsync(`PRAGMA user_version = 6`);
+    });
+    version = 6;
+  }
+  // Future: if (version < 7) { ... version = 7; }
+  await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await ensureBuiltinSchemes(db);
