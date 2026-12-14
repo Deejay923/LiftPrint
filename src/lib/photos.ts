@@ -10,9 +10,16 @@ const DIR = 'exercise-photos';
 
 export class PhotoPermissionError extends Error {}
 
+/**
+ * Only names pickPhoto makes are trusted: photo_uri can come from an imported backup, and a name
+ * like "../SQLite/app.db" must never be opened or deleted.
+ */
+const NAME_RE = /^exercise-photos\/[A-Za-z0-9_-]+\.jpg$/;
+const isPhotoName = (name: string): boolean => NAME_RE.test(name);
+
 /** The file URI for a stored name, or null. */
 export function photoUri(name: string | null | undefined): string | null {
-  if (!name) return null;
+  if (!name || !isPhotoName(name)) return null;
   try {
     const f = new File(Paths.document, name);
     return f.exists ? f.uri : null;
@@ -45,7 +52,7 @@ export async function pickPhoto(source: 'camera' | 'library', exerciseId: string
 
 /** Removes a stored photo file. Missing files are fine. */
 export function deletePhoto(name: string | null | undefined): void {
-  if (!name) return;
+  if (!name || !isPhotoName(name)) return;
   try {
     const f = new File(Paths.document, name);
     if (f.exists) f.delete();

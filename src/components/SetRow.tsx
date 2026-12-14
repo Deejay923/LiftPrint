@@ -94,9 +94,11 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   const [right, setRight] = useFieldText(set.reps_right == null ? '' : String(set.reps_right));
   const [duration, setDuration] = useFieldText(set.duration_s == null ? '' : formatDuration(set.duration_s), parseDuration);
   const [distance, setDistance] = useFieldText(set.distance_m == null ? '' : formatNumber(metresTo(set.distance_m, du), 2));
-  const [incline, setIncline] = useFieldText(set.incline_pct == null ? '' : formatNumber(set.incline_pct, 1));
-  const [speed, setSpeed] = useFieldText(set.speed_kmh == null ? '' : formatNumber(kmhTo(set.speed_kmh, du), 1));
-  const [level, setLevel] = useFieldText(set.resistance == null ? '' : formatNumber(set.resistance, 1));
+  // Two decimals, unrounded speed: a value typed with a second decimal must read back as typed,
+  // or useFieldText rewrites the field mid-typing.
+  const [incline, setIncline] = useFieldText(set.incline_pct == null ? '' : formatNumber(set.incline_pct, 2));
+  const [speed, setSpeed] = useFieldText(set.speed_kmh == null ? '' : formatNumber(kmhTo(set.speed_kmh, du, false), 2));
+  const [level, setLevel] = useFieldText(set.resistance == null ? '' : formatNumber(set.resistance, 2));
   const machine = log === 'duration' || log === 'distance_duration' ? machineSettings(exercise.id) : [];
   const su = speedUnitFor(du);
 

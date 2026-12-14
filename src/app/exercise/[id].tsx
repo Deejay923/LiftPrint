@@ -94,15 +94,21 @@ export default function ExercisePage() {
   const unit = exerciseUnit([...history].reverse(), [], settings.unit);
 
   /** Saves a user-owned column, and refreshes the workout in progress so it shows the change. */
-  const savePrefs = async (prefs: Parameters<typeof updateExercisePrefs>[2]) => {
-    if (!ex) return;
+  const savePrefs = async (prefs: Parameters<typeof updateExercisePrefs>[2]): Promise<boolean> => {
+    if (!ex) return false;
     try {
       await updateExercisePrefs(db, ex.id, prefs);
-      await load();
-      if (aw.full) await aw.reload();
     } catch (e) {
       Dialog.alert("Couldn't save", e instanceof Error ? e.message : String(e));
+      return false;
     }
+    try {
+      await load();
+      if (aw.full) await aw.reload();
+    } catch {
+      // Saved; the screens catch up on their next load.
+    }
+    return true;
   };
 
   if (ex === undefined) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} />;
@@ -138,7 +144,7 @@ export default function ExercisePage() {
         />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {tab === 'about' ? <About ex={ex} schemeName={schemeName} onPrefs={savePrefs} /> : null}
+        {tab === 'about' ? <About ex={ex} schemeName={schemeName} onPrefs={savePrefs} onReload={load} /> : null}
         {tab === 'history' ? <HistoryTab ex={ex} sessions={sessions} names={names} fallbackUnit={settings.unit} /> : null}
         {tab === 'records' ? <RecordsTab ex={ex} history={history} sessions={sessions} unit={unit} /> : null}
       </ScrollView>
@@ -152,10 +158,13 @@ function About({
   ex,
   schemeName,
   onPrefs,
+  onReload,
 }: {
   ex: ExerciseRow;
   schemeName: string | null;
-  onPrefs: (prefs: Parameters<typeof updateExercisePrefs>[2]) => Promise<void>;
+  /** Resolves true once saved (false: it failed and the user was told). */
+  onPrefs: (prefs: Parameters<typeof updateExercisePrefs>[2]) => Promise<boolean>;
+  onReload: () => Promise<void>;
 }) {
   const { c } = useTheme();
   const aw = useActiveWorkout();
@@ -174,8 +183,9 @@ function About({
       const name = await pickPhoto(source, ex.id);
       if (!name) return;
       const old = ex.photo_uri;
-      await onPrefs({ photo_uri: name });
-      deletePhoto(old);
+      // Only drop the old file once the new name is saved; on failure the new copy goes instead.
+      if (await onPrefs({ photo_uri: name })) deletePhoto(old);
+      else deletePhoto(name);
     } catch (e) {
       Dialog.alert(e instanceof PhotoPermissionError ? 'Permission needed' : "Couldn't add the photo", e instanceof Error ? e.message : String(e));
     }
@@ -188,8 +198,7 @@ function About({
         style: 'destructive',
         onPress: async () => {
           const old = ex.photo_uri;
-          await onPrefs({ photo_uri: null });
-          deletePhoto(old);
+          if (await onPrefs({ photo_uri: null })) deletePhoto(old);
         },
       },
     ]);
@@ -197,7 +206,13 @@ function About({
   /** One side at a time: in a workout in progress, the sets already typed are converted too. */
   const setOneSide = async (on: boolean) => {
     if (aw.full?.exercises.some((e) => e.exercise.id === ex.id)) {
-      await aw.setPerSide(ex.id, on);
+      try {
+        await aw.setPerSide(ex.id, on);
+      } catch (e) {
+        Dialog.alert("Couldn't save", e instanceof Error ? e.message : String(e));
+      }
+      // setPerSide refreshes the workout, not this page: reload so the chip shows the change.
+      await onReload();
       return;
     }
     await onPrefs({ unilateral_override: on ? 1 : 0 });
@@ -222,7 +237,9 @@ function About({
           title="▶ Watch how"
           variant="secondary"
           style={{ flex: 1 }}
-          onPress={() => void Linking.openURL(youtubeUrl(ex.name))}
+          onPress={() =>
+            Linking.openURL(youtubeUrl(ex.name)).catch(() => Dialog.alert("Couldn't open YouTube", 'No app on this phone can open the link.'))
+          }
           accessibilityLabel={`Watch how to do ${ex.name} on YouTube`}
           testID="watch-how"
         />
@@ -461,6 +478,8 @@ function RecordsTab({
   const bests = useMemo(() => bestsFor(ex, history), [ex, history]);
   const series = useMemo(() => seriesFor(ex, sessions, metric), [ex, sessions, metric]);
   const shown = inRange(series, range).map((p) => ({ x: p.x, y: displayMetric(metric, p.y, unit) }));
+  const thisYear = new Date().getFullYear();
+  const withYear = shown.some((p) => new Date(p.x).getFullYear() !== thisYear);
 
   if (history.length === 0) {
     return <EmptyState title="No records yet" message="Your first session sets the baseline. Records start counting from the next one." />;
@@ -484,7 +503,13 @@ function RecordsTab({
         <LineChart
           points={shown}
           formatY={(v) => formatMetric(metric, v, unit, false)}
-          formatX={(x) => new Date(x).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          formatX={(x) =>
+            new Date(x).toLocaleDateString(
+              undefined,
+              // Year too once the ends could fall in different years, or "Dec 10" reads as this year.
+              withYear ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' },
+            )
+          }
           accessibilityLabel={`${METRIC_LABEL[metric]} per session`}
         />
         <Segmented options={RANGES} value={range} onChange={setRange} />

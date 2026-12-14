@@ -1,6 +1,7 @@
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Dialog } from '@/components/Dialog';
 import { ExerciseAnimation } from '@/components/ExerciseAnimation';
 import { Button, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
@@ -63,7 +64,11 @@ export function ExercisePreviewSheet({
                 <Button
                   title="▶ Watch how"
                   variant="secondary"
-                  onPress={() => void Linking.openURL(youtubeUrl(exercise.name))}
+                  onPress={() =>
+                    Linking.openURL(youtubeUrl(exercise.name)).catch(() =>
+                      Dialog.alert("Couldn't open YouTube", 'No app on this phone can open the link.'),
+                    )
+                  }
                   accessibilityLabel={`Watch how to do ${exercise.name} on YouTube`}
                 />
               ) : null}

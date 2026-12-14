@@ -477,7 +477,8 @@ const ExerciseCard = memo(function ExerciseCard({
     previous.length === 0 && nothingDone
       ? firstTimeGuidance({ log_type: ex.log_type, load_type: ex.load_type, equipment: ex.equipment, compound: isCompound(ex) }, firstRange(entry))
       : null;
-  const photo = photoUri(ex.photo_uri);
+  // A file check: once per photo name, not on every keystroke in this card.
+  const photo = useMemo(() => photoUri(ex.photo_uri), [ex.photo_uri]);
   const openPage = () => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } });
   const offerWarmups =
     isCompound(ex) && ex.log_type === 'weight_reps' && nothingDone && !entry.sets.some((s) => s.type === 'warmup');
