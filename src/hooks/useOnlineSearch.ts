@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { SOURCES, failureOf, usdaEnabled, type OnlineFood, type OnlineSourceId, type SourceFailure } from '@/lib/foodSources';
+import { SOURCES, failureOf, usdaEnabled, type FailureInfo, type OnlineFood, type OnlineSourceId } from '@/lib/foodSources';
 import { mergeOnline } from '@/lib/foodSources/merge';
 
 export interface SourceStatus {
   state: 'idle' | 'loading' | 'done' | 'error';
-  failure?: { kind: SourceFailure; retryInMs?: number };
+  failure?: FailureInfo;
+}
+
+/** One source's results, tagged with the query they answer. */
+interface SourceResult {
+  q: string;
+  foods: OnlineFood[];
+  status: SourceStatus;
 }
 
 const IDLE: SourceStatus = { state: 'idle' };
@@ -29,8 +36,8 @@ export const clearOnlineCache = () => cache.clear();
  */
 export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
   const q = query.trim();
-  const [usda, setUsda] = useState<{ q: string; foods: OnlineFood[]; status: SourceStatus }>({ q: '', foods: [], status: IDLE });
-  const [off, setOff] = useState<{ q: string; foods: OnlineFood[]; status: SourceStatus }>({ q: '', foods: [], status: IDLE });
+  const [usda, setUsda] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
+  const [off, setOff] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
   const usdaCtl = useRef<AbortController | null>(null);
   const offCtl = useRef<AbortController | null>(null);
 
@@ -82,8 +89,9 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
     if (q.length >= MIN_CHARS) void run('usda', q);
   }, [q, run]);
 
-  const usdaNow = usda.q === q ? usda : { q, foods: [], status: q.length >= MIN_CHARS && usdaEnabled() ? ({ state: 'loading' } as SourceStatus) : IDLE };
-  const offNow = off.q === q ? off : { q, foods: [], status: IDLE };
+  // Until a source answers this query, show it as loading (USDA, about to run) or idle (OFF, waits for a tap).
+  const usdaNow: SourceResult = usda.q === q ? usda : { q, foods: [], status: q.length >= MIN_CHARS && usdaEnabled() ? { state: 'loading' } : IDLE };
+  const offNow: SourceResult = off.q === q ? off : { q, foods: [], status: IDLE };
   const foods = useMemo(() => mergeOnline([usdaNow.foods, offNow.foods], q, have), [usdaNow.foods, offNow.foods, q, have]);
 
   return { foods, usda: usdaNow.status, off: offNow.status, searchOff, retryUsda };

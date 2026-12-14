@@ -16,7 +16,7 @@ import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { createFood, deleteFood, entriesUsingFood, getFood, reapplyFoodToEntries, updateFood, type FoodInput } from '@/db/foods';
 import { formatDateLabel } from '@/lib/dates';
 import { isValidBarcode } from '@/lib/barcode';
-import { SOURCE_LABEL } from '@/lib/foodSources';
+import { sourceLabel } from '@/lib/foodSources';
 import { newServingId, per100FromLabel, type FoodServing, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { useSettings } from '@/state/SettingsContext';
@@ -111,13 +111,14 @@ export default function CustomFood() {
 
   const kcal = parseDecimal(form.kcal);
   const size = form.servingSize.trim() === '' ? null : parseDecimal(form.servingSize);
+  const barcodeDigits = form.barcode.replace(/\s/g, '');
   const errors = {
     name: form.name.trim() ? null : 'Give it a name.',
     kcal: kcal == null || kcal < 0 ? 'Enter the calories (0 or more).' : null,
     macros: [form.protein, form.carbs, form.fat, form.fiber].some((t) => t.trim() !== '' && bad(parseDecimal(t))) ? 'Amounts must be 0 or more.' : null,
     size: form.labelMode === 'serving' && form.servingSize.trim() !== '' && (size == null || size <= 0) ? 'Enter a size above 0, or leave it blank.' : null,
     extras: extras.some((x) => !x.label.trim() || !(parseDecimal(x.size) != null && parseDecimal(x.size)! > 0)) ? 'Each extra serving needs a name and a size above 0.' : null,
-    barcode: form.barcode.trim() === '' || isValidBarcode(form.barcode.replace(/\s/g, '')) ? null : "That barcode doesn't look right. Check the digits.",
+    barcode: form.barcode.trim() === '' || isValidBarcode(barcodeDigits) ? null : "That barcode doesn't look right. Check the digits.",
   };
   /** Extras need a g/ml size to mean anything: not available for a food stored per serving only. */
   const perServingOnly = form.labelMode === 'serving' && size == null;
@@ -131,7 +132,7 @@ export default function CustomFood() {
       fat: num(form.fat)!,
       fiber: form.fiber.trim() === '' ? null : parseDecimal(form.fiber),
     };
-    const common = { name: form.name, brand: form.brand.trim() || null, barcode: form.barcode.replace(/\s/g, '') || null };
+    const common = { name: form.name, brand: form.brand.trim() || null, barcode: barcodeDigits || null };
     const more: FoodServing[] = extras.map((x) => ({ id: x.id, label: x.label.trim(), amount: parseDecimal(x.size)! }));
     // Serving ids are stable, so the extras stay valid however you reorder or remove servings.
     if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: more };
@@ -246,7 +247,7 @@ export default function CustomFood() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {source && source.source !== 'custom' ? (
             <T variant="small" muted testID="custom-source-note">
-              From {SOURCE_LABEL[source.source as keyof typeof SOURCE_LABEL] ?? source.source}. Saving your changes marks it as edited, and it won’t be refreshed from there again.
+              From {sourceLabel(source.source)}. Saving your changes marks it as edited, and it won’t be refreshed from there again.
             </T>
           ) : null}
           {!editingId && p.barcode ? (

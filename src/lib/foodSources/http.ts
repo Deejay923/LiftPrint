@@ -12,7 +12,8 @@ export async function getJson(url: string, opts: { signal?: AbortSignal; headers
     ctl.abort();
   }, TIMEOUT_MS);
   const onAbort = () => ctl.abort();
-  opts.signal?.addEventListener('abort', onAbort);
+  if (opts.signal?.aborted) ctl.abort();
+  else opts.signal?.addEventListener('abort', onAbort);
   try {
     const res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json', ...opts.headers } });
     if (res.status === 429) throw new FoodSourceError('limit', 'Too many requests', 60_000);

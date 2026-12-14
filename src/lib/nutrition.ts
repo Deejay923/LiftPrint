@@ -70,17 +70,13 @@ export function newServingId(): string {
   return `k${Math.random().toString(36).slice(2, 9).padEnd(7, '0')}`;
 }
 
-/** Gives every serving without an id its legacy id (by position). Servings that have one are untouched. */
-export function withServingIds<T extends { id?: string }>(servings: readonly T[]): (T & { id: string })[] {
-  return servings.map((s, i) => ({ ...s, id: s.id || legacyServingId(i) }));
-}
-
 export function parseServings(json: string | null | undefined): FoodServing[] {
   if (!json) return [];
   try {
     const v = JSON.parse(json);
     if (!Array.isArray(v)) return [];
-    // Filter first, so a bad row doesn't shift the legacy ids of the rows after it.
+    // Legacy ids use the position before filtering, so a bad row doesn't shift the ids after it
+    // (the same positions normaliseServingKeys gave them).
     return v
       .map((s, i) => (s && typeof s.label === 'string' && Number.isFinite(Number(s.amount)) && Number(s.amount) > 0
         ? { id: typeof s.id === 'string' && s.id ? s.id : legacyServingId(i), label: s.label, amount: Number(s.amount) }

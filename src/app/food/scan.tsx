@@ -30,7 +30,8 @@ export default function ScanFood() {
   const [focused, setFocused] = useState(true);
   const [torch, setTorch] = useState(false);
   const [typed, setTyped] = useState('');
-  const [status, setStatus] = useState<{ text: string; busy?: boolean; retry?: string; add?: string } | null>(null);
+  /** `code` is set after a failed lookup: it offers Try again and Add it myself for that code. */
+  const [status, setStatus] = useState<{ text: string; code?: string } | null>(null);
   /** Ignore further scans while a lookup runs or after a hit, until "Scan another". */
   const locked = useRef(false);
   const ctl = useRef<AbortController | null>(null);
@@ -49,27 +50,29 @@ export default function ScanFood() {
     if (perm && !perm.granted && perm.canAskAgain) void requestPerm();
   }, [perm, requestPerm]);
 
+  const addItMyself = (code: string) => router.replace({ pathname: '/food/custom', params: { barcode: code, ...carry } });
+
   const resolve = async (code: string) => {
     if (locked.current) return;
     locked.current = true;
     ctl.current?.abort();
     const mine = new AbortController();
     ctl.current = mine;
-    setStatus({ text: `Looking up ${code}…`, busy: true });
+    setStatus({ text: `Looking up ${code}…` });
     try {
       const r = await lookupBarcode(db, code, mine.signal);
       if (r.kind === 'found') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.replace({ pathname: '/food/detail', params: { foodId: r.foodId, ...carry } });
       } else if (r.kind === 'notfound') {
-        router.replace({ pathname: '/food/custom', params: { barcode: code, ...carry } });
+        addItMyself(code);
       } else {
-        setStatus({ text: r.message, retry: code, add: code });
+        setStatus({ text: r.message, code });
         locked.current = false;
       }
     } catch {
       if (!mine.signal.aborted) {
-        setStatus({ text: "Couldn't look that up.", retry: code, add: code });
+        setStatus({ text: "Couldn't look that up.", code });
         locked.current = false;
       }
     }
@@ -139,13 +142,11 @@ export default function ScanFood() {
         {status ? (
           <View style={{ gap: space.sm }} testID="scan-status">
             <T muted>{status.text}</T>
-            {status.retry ? <Button title="Try again" variant="secondary" onPress={() => void resolve(status.retry!)} /> : null}
-            {status.add ? (
-              <Button
-                title="Add it myself"
-                variant="ghost"
-                onPress={() => router.replace({ pathname: '/food/custom', params: { barcode: status.add!, ...carry } })}
-              />
+            {status.code ? (
+              <>
+                <Button title="Try again" variant="secondary" onPress={() => void resolve(status.code!)} />
+                <Button title="Add it myself" variant="ghost" onPress={() => addItMyself(status.code!)} />
+              </>
             ) : null}
           </View>
         ) : null}

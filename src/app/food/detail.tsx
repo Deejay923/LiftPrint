@@ -16,7 +16,7 @@ import { getFood, type Food } from '@/db/foods';
 import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
 import { looksWrong } from '@/lib/foodQuality';
-import { SOURCE_LABEL } from '@/lib/foodSources';
+import { sourceLabel } from '@/lib/foodSources';
 import { snapshotOf } from '@/lib/foodItems';
 import { defaultPortion, formatGrams, formatKcal, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
@@ -165,7 +165,7 @@ export default function FoodDetail() {
           ) : null}
           {food && food.source !== 'custom' ? (
             <T variant="small" muted testID="food-source">
-              {SOURCE_LABEL[food.source as keyof typeof SOURCE_LABEL] ?? food.source}
+              {sourceLabel(food.source)}
               {food.edited ? ' · edited' : ''}
             </T>
           ) : null}

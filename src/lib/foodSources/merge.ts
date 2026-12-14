@@ -1,6 +1,6 @@
 import { normaliseBarcode } from '../barcode';
 
-import type { OnlineFood } from './types';
+import { onlineKey, type OnlineFood } from './types';
 
 const completeness = (f: OnlineFood) => (f.fiber != null ? 1 : 0) + (f.servings.length > 0 ? 1 : 0) + (f.protein + f.carbs + f.fat > 0 ? 1 : 0);
 
@@ -61,6 +61,6 @@ export function mergeOnline(
   query: string,
   have: ReadonlySet<string> = new Set(),
 ): OnlineFood[] {
-  const flat = groups.flat().filter((f) => !have.has(`${f.source}:${f.source_id}`));
+  const flat = groups.flat().filter((f) => !have.has(onlineKey(f)));
   return rankOnline(dedupeByBarcode(flat), query);
 }

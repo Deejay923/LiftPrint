@@ -14,8 +14,8 @@ import { Dialog } from '@/components/Dialog';
 import { Button, EmptyState, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry } from '@/db/diary';
 import { getFood, listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
-import { useOnlineSearch } from '@/hooks/useOnlineSearch';
-import { SOURCE_LABEL, failureMessage, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
+import { useOnlineSearch, type SourceStatus } from '@/hooks/useOnlineSearch';
+import { SOURCE_LABEL, failureMessage, onlineKey, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
 import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
 import { MEAL_LABEL, parseMeal } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
@@ -41,9 +41,10 @@ export default function AddFood() {
   const [meals, setMeals] = useState<SavedMealSummary[]>([]);
   const [results, setResults] = useState<Food[] | null>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
+  /** One online action at a time: a ref, so two quick taps in the same render can't both start. */
+  const opening = useRef(false);
   /** Foods already saved locally, so the online section doesn't list them twice. */
-  const have = useMemo(() => new Set((results ?? []).filter((f) => f.source_id).map((f) => `${f.source}:${f.source_id}`)), [results]);
+  const have = useMemo(() => new Set((results ?? []).filter((f) => f.source_id).map(onlineKey)), [results]);
   const online = useOnlineSearch(query, have);
   /** The newest query, so a slow search for older text can't replace newer results. */
   const queryRef = useRef('');
@@ -85,8 +86,8 @@ export default function AddFood() {
     setTimeout(() => setJustAdded((cur) => (cur === id ? null : cur)), 1200);
   };
 
-  /** One tap: the amount used last time (or 1 serving / 100 g). */
-  const quickAdd = async (f: Food) => {
+  /** One tap: the amount used last time (or 1 serving / 100 g). `flashId` is the row that shows the tick. */
+  const quickAdd = async (f: Food, flashId = f.id) => {
     try {
       const { quantity, unit } = defaultPortion(f);
       if (forMeal) {
@@ -95,40 +96,37 @@ export default function AddFood() {
         return;
       }
       await addFoodEntry(db, { date, meal, food: f, quantity, unit });
-      flashAdded(f.id);
+      flashAdded(flashId);
       void load();
     } catch (e) {
       Dialog.alert("Couldn't add that", e instanceof Error ? e.message : String(e));
     }
   };
 
-  /** Saves the online food (once) and opens it; "+" adds the default amount straight away. */
-  const openOnline = async (o: OnlineFood) => {
-    if (opening) return;
-    setOpening(true);
+  /** Runs one online action at a time: saving a food can take a moment (it may fetch servings first). */
+  const whileOpening = async (failTitle: string, job: () => Promise<void>) => {
+    if (opening.current) return;
+    opening.current = true;
     try {
-      openFood({ id: await saveOnlineFood(db, o) } as Food);
+      await job();
     } catch (e) {
-      Dialog.alert("Couldn't open that", e instanceof Error ? e.message : String(e));
+      Dialog.alert(failTitle, e instanceof Error ? e.message : String(e));
     } finally {
-      setOpening(false);
+      opening.current = false;
     }
   };
 
-  const quickAddOnline = async (o: OnlineFood) => {
-    if (opening) return;
-    setOpening(true);
-    try {
-      const id = await saveOnlineFood(db, o);
-      const f = (await getFood(db, id))!;
-      await quickAdd(f);
-      flashAdded(`${o.source}:${o.source_id}`);
-    } catch (e) {
-      Dialog.alert("Couldn't add that", e instanceof Error ? e.message : String(e));
-    } finally {
-      setOpening(false);
-    }
-  };
+  /** Saves the online food (once) and opens it. */
+  const openOnline = (o: OnlineFood) =>
+    whileOpening("Couldn't open that", async () => openFood({ id: await saveOnlineFood(db, o) } as Food));
+
+  /** "+" on an online row: saves it, then adds the default amount. quickAdd reports its own failures. */
+  const quickAddOnline = (o: OnlineFood) =>
+    whileOpening("Couldn't add that", async () => {
+      const f = await getFood(db, await saveOnlineFood(db, o));
+      if (!f) throw new Error('The food could not be saved.');
+      await quickAdd(f, onlineKey(o));
+    });
 
   const addMeal = async (m: SavedMealSummary) => {
     try {
@@ -180,7 +178,7 @@ export default function AddFood() {
     const p = defaultPortion(o);
     const n = nutrientsFor(o, p.quantity, p.unit);
     const label = amountLabel({ ...p, unit_label: servingLabel(o, p.unit) });
-    const id = `${o.source}:${o.source_id}`;
+    const id = onlineKey(o);
     const source = [SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
     return (
       <Row key={id} style={[styles.row, { borderBottomColor: c.border }]}>
@@ -206,6 +204,17 @@ export default function AddFood() {
     );
   };
 
+  /** The "Searching…" note or the failure message with a retry, for one online source. */
+  const sourceStatus = (label: string, s: SourceStatus, retry: () => void) =>
+    s.state === 'loading' ? (
+      <T variant="small" muted style={styles.note}>Searching {label}…</T>
+    ) : s.state === 'error' ? (
+      <Row style={styles.note}>
+        <T variant="small" muted style={{ flex: 1 }}>{failureMessage(label, s.failure!)}</T>
+        <Button title="Try again" variant="ghost" onPress={retry} />
+      </Row>
+    ) : null;
+
   const onlineSection = searching ? (
     <View testID="online-results">
       {online.foods.length > 0 ? (
@@ -214,20 +223,8 @@ export default function AddFood() {
         </T>
       ) : null}
       {online.foods.map(renderOnline)}
-      {online.usda.state === 'loading' ? <T variant="small" muted style={styles.note}>Searching USDA…</T> : null}
-      {online.off.state === 'loading' ? <T variant="small" muted style={styles.note}>Searching Open Food Facts…</T> : null}
-      {online.usda.state === 'error' ? (
-        <Row style={styles.note}>
-          <T variant="small" muted style={{ flex: 1 }}>{failureMessage('USDA', online.usda.failure!)}</T>
-          <Button title="Try again" variant="ghost" onPress={online.retryUsda} />
-        </Row>
-      ) : null}
-      {online.off.state === 'error' ? (
-        <Row style={styles.note}>
-          <T variant="small" muted style={{ flex: 1 }}>{failureMessage('Open Food Facts', online.off.failure!)}</T>
-          <Button title="Try again" variant="ghost" onPress={online.searchOff} />
-        </Row>
-      ) : null}
+      {sourceStatus(SOURCE_LABEL.usda, online.usda, online.retryUsda)}
+      {sourceStatus(SOURCE_LABEL.off, online.off, online.searchOff)}
       {online.off.state === 'idle' ? (
         <Button title={`Search Open Food Facts for “${query.trim()}”`} variant="secondary" onPress={online.searchOff} testID="search-off" style={{ marginTop: space.md }} />
       ) : null}

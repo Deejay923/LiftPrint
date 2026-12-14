@@ -2,11 +2,12 @@ import { upsertOnlineFood } from '@/db/foods';
 import type { Db } from '@/db/types';
 
 import { offSource } from './off';
-import { FoodSourceError, type FoodSource, type OnlineFood, type OnlineSourceId, type SourceFailure } from './types';
-import { usdaEnabled, usdaSource } from './usda';
+import { FoodSourceError, type FailureInfo, type FoodSource, type OnlineFood, type OnlineSourceId } from './types';
+import { usdaSource } from './usda';
 
-export { FoodSourceError, SOURCE_LABEL } from './types';
-export type { OnlineFood, OnlineSourceId, SourceFailure } from './types';
+export { FoodSourceError, SOURCE_LABEL, onlineKey, sourceLabel } from './types';
+export type { FailureInfo, OnlineFood, OnlineSourceId, SourceFailure } from './types';
+export { usdaEnabled } from './usda';
 
 export const SOURCES: Record<OnlineSourceId, FoodSource> = { usda: usdaSource, off: offSource };
 
@@ -23,12 +24,12 @@ export async function saveOnlineFood(db: Db, food: OnlineFood): Promise<string> 
   return upsertOnlineFood(db, full);
 }
 
-export function failureOf(e: unknown): { kind: SourceFailure; retryInMs?: number } {
+export function failureOf(e: unknown): FailureInfo {
   return e instanceof FoodSourceError ? { kind: e.kind, retryInMs: e.retryInMs } : { kind: 'error' };
 }
 
 /** "Open Food Facts is busy. Try again in a minute." */
-export function failureMessage(label: string, f: { kind: SourceFailure; retryInMs?: number }): string {
+export function failureMessage(label: string, f: FailureInfo): string {
   switch (f.kind) {
     case 'offline':
       return `Can't reach ${label}. Check your connection.`;
@@ -42,5 +43,3 @@ export function failureMessage(label: string, f: { kind: SourceFailure; retryInM
       return `${label} didn't answer.`;
   }
 }
-
-export { usdaEnabled };

@@ -136,7 +136,8 @@ export function usdaToFood(f: UsdaFood): OnlineFood | null {
     }
   }
   const barcode = branded && f.gtinUpc ? f.gtinUpc : null;
-  const brand = branded ? (f.brandName || f.brandOwner ? tidyCase((f.brandName || f.brandOwner)!) : null) : null;
+  const brandText = branded ? f.brandName || f.brandOwner : undefined;
+  const brand = brandText ? tidyCase(brandText) : null;
   return {
     source: 'usda',
     source_id: String(f.fdcId),
@@ -162,7 +163,6 @@ async function searchRaw(query: string, dataTypes: string, signal?: AbortSignal)
 
 export const usdaSource: FoodSource = {
   id: 'usda',
-  label: 'USDA',
   async search(query, signal) {
     if (!key()) return [];
     const raw = await searchRaw(query, 'Branded,Foundation,SR Legacy', signal);

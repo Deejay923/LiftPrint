@@ -66,16 +66,22 @@ export async function getFood(db: Db, id: string): Promise<Food | null> {
   return row ? toFood(row) : null;
 }
 
-export async function createFood(db: Db, input: FoodInput): Promise<string> {
+/** Inserts a new food row: yours ('custom', no source_id) or one from an online source. */
+async function insertFood(db: Db, input: FoodInput, source: string, sourceId: string | null): Promise<string> {
   const id = newId();
   const now = nowIso();
+  const barcode = input.barcode?.trim() || null;
   await db.runAsync(
-    `INSERT INTO foods (id, source, barcode, barcode_norm, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
-     VALUES (?, 'custom', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, input.barcode?.trim() || null, normaliseBarcode(input.barcode), input.name.trim(), input.brand?.trim() || null, input.base,
+    `INSERT INTO foods (id, source, source_id, barcode, barcode_norm, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, source, sourceId, barcode, normaliseBarcode(barcode), input.name.trim(), input.brand?.trim() || null, input.base,
     input.kcal, input.protein, input.carbs, input.fat, input.fiber, servingsJson(input.servings), now, now,
   );
   return id;
+}
+
+export function createFood(db: Db, input: FoodInput): Promise<string> {
+  return insertFood(db, input, 'custom', null);
 }
 
 /** Saves an edit. Editing an online food marks it `edited`, so refreshing it never overwrites your changes. */
@@ -113,14 +119,7 @@ export async function upsertOnlineFood(db: Db, food: OnlineFood): Promise<string
     }
     return existing.id;
   }
-  const id = newId();
-  await db.runAsync(
-    `INSERT INTO foods (id, source, source_id, barcode, barcode_norm, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, food.source, food.source_id, food.barcode, normaliseBarcode(food.barcode), food.name, food.brand, food.base,
-    food.kcal, food.protein, food.carbs, food.fat, food.fiber, servingsJson(food.servings), now, now,
-  );
-  return id;
+  return insertFood(db, food, food.source, food.source_id);
 }
 
 /** Foods with this barcode (any form of it), the one you used most recently first. */

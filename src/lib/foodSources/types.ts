@@ -19,6 +19,12 @@ export interface OnlineFood extends Omit<FoodInput, 'servings' | 'barcode'> {
 
 export type SourceFailure = 'offline' | 'timeout' | 'busy' | 'limit' | 'error';
 
+/** Why a source failed, and when it can be asked again (rate limits only). */
+export interface FailureInfo {
+  kind: SourceFailure;
+  retryInMs?: number;
+}
+
 export class FoodSourceError extends Error {
   constructor(public kind: SourceFailure, message: string, public retryInMs?: number) {
     super(message);
@@ -31,7 +37,6 @@ export class FoodSourceError extends Error {
  */
 export interface FoodSource {
   id: OnlineSourceId;
-  label: string;
   search(query: string, signal?: AbortSignal): Promise<OnlineFood[]>;
   lookupBarcode(code: string, signal?: AbortSignal): Promise<OnlineFood | null>;
   /** Fills in servings (and anything else search results leave out). */
@@ -43,3 +48,9 @@ export const SOURCE_LABEL: Record<OnlineSourceId | 'custom', string> = {
   usda: 'USDA',
   custom: 'Yours',
 };
+
+/** "usda:12345": identifies an online food across searches and the local `foods` table. */
+export const onlineKey = (f: { source: string; source_id: string | null }) => `${f.source}:${f.source_id}`;
+
+/** Label for a `foods.source` value, which is a plain string in the database. */
+export const sourceLabel = (source: string): string => SOURCE_LABEL[source as keyof typeof SOURCE_LABEL] ?? source;
