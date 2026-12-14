@@ -3,22 +3,30 @@
  * ranges. Kept free of React so it is easy to test, and reused by the Progress tab later.
  */
 
+import { addDays } from '@/lib/dates';
+
 export interface Point {
   /** Time in ms (or any x value). */
   x: number;
   y: number;
 }
 
-export type TimeRange = '3m' | '1y' | 'all';
+export type TimeRange = '4w' | '3m' | '1y' | 'all';
 
 const DAY = 24 * 60 * 60 * 1000;
-const RANGE_DAYS: Record<Exclude<TimeRange, 'all'>, number> = { '3m': 91, '1y': 365 };
+const RANGE_DAYS: Record<Exclude<TimeRange, 'all'>, number> = { '4w': 28, '3m': 91, '1y': 365 };
 
 /** Points inside the range, ending now. */
 export function inRange<P extends Point>(points: readonly P[], range: TimeRange, now = Date.now()): P[] {
   if (range === 'all') return [...points];
   const from = now - RANGE_DAYS[range] * DAY;
   return points.filter((p) => p.x >= from);
+}
+
+/** First local date (YYYY-MM-DD) of a range ending today; null for 'all'. */
+export function rangeStart(range: TimeRange, today: string): string | null {
+  if (range === 'all') return null;
+  return addDays(today, -(RANGE_DAYS[range] - 1));
 }
 
 /** Maps a value in [d0, d1] onto [r0, r1]. A zero-width domain maps to the middle. */

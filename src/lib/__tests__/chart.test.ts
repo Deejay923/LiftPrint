@@ -1,4 +1,4 @@
-import { inRange, linearScale, linePath, niceAxis, niceStep } from '../chart';
+import { inRange, linearScale, linePath, niceAxis, niceStep, rangeStart } from '../chart';
 import { bestSetOf, chartMetrics, displayMetric, formatMetric, groupSessions, seriesFor, sessionValue } from '../exerciseStats';
 import type { PrExercise, PrSet } from '../prs';
 
@@ -128,5 +128,21 @@ describe('exercise stats', () => {
     expect(formatMetric('distance', displayMetric('distance', 5000, 'kg'), 'kg')).toBe('5 km');
     expect(formatMetric('pace', displayMetric('pace', 300, 'kg'), 'kg')).toBe('5:00 /km');
     expect(formatMetric('duration', 90, 'lb')).toBe('1:30');
+  });
+});
+
+describe('4w range', () => {
+  it('has a 28-day window and a start date', () => {
+    const now = Date.UTC(2026, 11, 14, 12);
+    const day = 86_400_000;
+    const pts = [{ x: now - 27 * day, y: 1 }, { x: now - 30 * day, y: 2 }];
+    expect(inRange(pts, '4w', now)).toEqual([pts[0]]);
+  });
+
+  it('rangeStart counts the last day inclusively, and is null for all', () => {
+    expect(rangeStart('4w', '2026-12-14')).toBe('2026-11-17');
+    expect(rangeStart('3m', '2026-12-14')).toBe('2026-09-15');
+    expect(rangeStart('1y', '2026-12-14')).toBe('2025-12-15');
+    expect(rangeStart('all', '2026-12-14')).toBeNull();
   });
 });
