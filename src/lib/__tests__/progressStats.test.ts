@@ -1,6 +1,7 @@
 import type { Goals } from '@/db/goals';
 
 import {
+  bucketEnd,
   bucketKey,
   bucketMode,
   buckets,
@@ -40,6 +41,15 @@ describe('buckets', () => {
     expect(bucketMode('2025-12-15', '2026-12-14')).toBe('week');
     expect(bucketMode('2025-12-14', '2026-12-14')).toBe('week');
     expect(bucketMode('2025-12-01', '2026-12-14')).toBe('month');
+  });
+});
+
+describe('bucketEnd', () => {
+  it('ends weeks after 7 days and months on their last day', () => {
+    expect(bucketEnd('2026-12-07', 'week')).toBe('2026-12-13');
+    expect(bucketEnd('2026-02-01', 'month')).toBe('2026-02-28');
+    expect(bucketEnd('2028-02-01', 'month')).toBe('2028-02-29');
+    expect(bucketEnd('2026-12-01', 'month')).toBe('2026-12-31');
   });
 });
 
@@ -185,6 +195,16 @@ describe('weightSeries', () => {
     ]);
     expect(dots.map((p) => p.y)).toEqual([80, 82, 84]);
     expect(avg.map((p) => p.y)).toEqual([80, 81, 83]);
+  });
+
+  it('slides the window over unsorted input with gaps', () => {
+    const { avg } = weightSeries([
+      { date: '2026-12-20', weight_kg: 90 },
+      { date: '2026-12-01', weight_kg: 80 },
+      { date: '2026-12-02', weight_kg: 82 },
+      { date: '2026-12-08', weight_kg: 84 }, // 12-02 in (6 days), 12-01 out
+    ]);
+    expect(avg.map((p) => p.y)).toEqual([80, 81, 83, 90]);
   });
 
   it('converts to the display unit', () => {

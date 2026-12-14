@@ -2,11 +2,18 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { MusclesSection, NutritionSection, TrainingSection, WeightSection } from '@/components/ProgressSections';
+import {
+  FoodEmptySection,
+  MusclesSection,
+  NutritionSection,
+  TrainingSection,
+  WeightSection,
+  type Span,
+} from '@/components/ProgressSections';
 import { Screen, Segmented, T } from '@/components/ui';
 import { listWeighIns } from '@/db/bodyweight';
 import { goalsForRange, type Goals } from '@/db/goals';
-import { finishedWorkoutDates, firstDataDate, hasAnyWeighIn, nutritionDays, trainingSets } from '@/db/progress';
+import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
 import { addDays, startOfWeek, toLocalDate } from '@/lib/dates';
 import {
@@ -16,7 +23,6 @@ import {
   weeklyVolume,
   weightSeries,
   workoutsPerBucket,
-  type BucketMode,
   type BucketValue,
   type MuscleRow,
   type NutritionBucket,
@@ -35,19 +41,20 @@ const RANGES: { label: string; value: TimeRange }[] = [
 ];
 
 interface Loaded {
-  from: string;
-  to: string;
-  mode: BucketMode;
-  dots: Point[];
-  avg: Point[];
-  hasWeighIn: boolean;
-  headline: string;
-  nutrition: NutritionBucket[];
-  goals: Record<string, Goals>;
-  workouts: BucketValue[];
-  volume: BucketValue[];
-  hasWorkouts: boolean;
-  muscles: MuscleRow[];
+  range: TimeRange;
+  weight: { dots: Point[]; avg: Point[]; hasAny: boolean; headline: string };
+  food: { span: Span; buckets: NutritionBucket[]; goals: Record<string, Goals> };
+  training: { span: Span; workouts: BucketValue[]; volume: BucketValue[]; hasWorkouts: boolean; muscles: MuscleRow[] };
+}
+
+/**
+ * The dates a section covers. A fixed range ends today; "All" starts at that section's own first
+ * day (its first meal, workout or weigh-in), so one kind of old data doesn't stretch the others.
+ */
+function spanFor(range: TimeRange, today: string, first: string | null): Span {
+  const start = rangeStart(range, today) ?? first ?? today;
+  const from = start > today ? today : start;
+  return { from, to: today, mode: bucketMode(from, today) };
 }
 
 export default function Progress() {
@@ -61,38 +68,37 @@ export default function Progress() {
   const load = useCallback(async () => {
     const id = ++latest.current;
     const today = toLocalDate();
-    const first = rangeStart(range, today) ?? (await firstDataDate(db)) ?? today;
-    const from = first > today ? today : first;
+    const bounds = await dataBounds(db);
+    const weightSpan = spanFor(range, today, bounds.firstWeighIn);
+    const foodSpan = spanFor(range, today, bounds.firstFood);
+    const trainingSpan = spanFor(range, today, bounds.firstWorkout);
     const current = { kcal: kcalGoal, protein: proteinGoal, carbs: carbsGoal, fat: fatGoal };
-    // Only the weigh-ins the chart draws, so the average line never starts above its own dots.
-    const [weighIns, recent, any, days, goals, sets, workoutDates] = await Promise.all([
-      listWeighIns(db, from, today),
+    const [weighIns, recent, days, goals, sets, workoutDates] = await Promise.all([
+      listWeighIns(db, weightSpan.from, today),
       listWeighIns(db, addDays(today, -20), today),
-      hasAnyWeighIn(db),
-      nutritionDays(db, from, today),
-      goalsForRange(db, from, today, current),
-      trainingSets(db, from, today),
-      finishedWorkoutDates(db, from, today),
+      nutritionDays(db, foodSpan.from, today),
+      goalsForRange(db, foodSpan.from, today, current),
+      trainingSets(db, trainingSpan.from, today),
+      finishedWorkoutDates(db, trainingSpan.from, today),
     ]);
     if (id !== latest.current) return; // a newer load (another range) is already running
-    const mode = bucketMode(from, today);
-    const series = weightSeries(weighIns, unit);
-    const fromMs = new Date(from + 'T00:00:00').getTime();
-    const keep = (p: Point) => p.x >= fromMs;
+    const { from: tf, mode: tm } = trainingSpan;
     setData({
-      from,
-      to: today,
-      mode,
-      dots: series.dots.filter(keep),
-      avg: series.avg.filter(keep),
-      hasWeighIn: any,
-      headline: trendHeadline(weightTrend(recent, today), unit, weighIns.length ? weighIns[weighIns.length - 1].date : null, today),
-      nutrition: weeklyNutrition(days, goals, mode, weekStart, from, today),
-      goals,
-      workouts: workoutsPerBucket(workoutDates, mode, weekStart, from, today),
-      volume: weeklyVolume(sets, mode, weekStart, from, today),
-      hasWorkouts: workoutDates.length > 0,
-      muscles: muscleTable(sets, startOfWeek(today, weekStart), from, today, weekStart),
+      range,
+      weight: {
+        // Only the weigh-ins the chart draws, so the average line never starts above its own dots.
+        ...weightSeries(weighIns, unit),
+        hasAny: bounds.lastWeighIn != null,
+        headline: trendHeadline(weightTrend(recent, today), unit, bounds.lastWeighIn, today),
+      },
+      food: { span: foodSpan, buckets: weeklyNutrition(days, goals, foodSpan.mode, weekStart, foodSpan.from, today), goals },
+      training: {
+        span: trainingSpan,
+        workouts: workoutsPerBucket(workoutDates, tm, weekStart, tf, today),
+        volume: weeklyVolume(sets, tm, weekStart, tf, today),
+        hasWorkouts: workoutDates.length > 0,
+        muscles: muscleTable(sets, startOfWeek(today, weekStart), tf, today, weekStart),
+      },
     });
   }, [db, range, unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal]);
 
@@ -105,47 +111,25 @@ export default function Progress() {
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
 
-  const loggedAnything = data?.nutrition.some((b) => b.loggedDays > 0) ?? false;
+  const loggedFood = data?.food.buckets.some((b) => b.loggedDays > 0) ?? false;
   return (
     <Screen>
       <T variant="heading">Progress</T>
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (
         <>
-          <WeightSection
-            dots={data.dots}
-            avg={data.avg}
-            hasAny={data.hasWeighIn}
-            headline={data.headline}
-            unit={unit}
-            goalKg={settings.goalWeightKg}
-          />
-          <NutritionSection
-            title="CALORIES"
-            testID="progress-kcal"
-            field="kcal"
-            unitLabel="kcal"
-            data={data.nutrition}
-            mode={data.mode}
-            from={data.from}
-            to={data.to}
-            goals={data.goals}
-            loggedAnything={loggedAnything}
-          />
-          <NutritionSection
-            title="PROTEIN"
-            testID="progress-protein"
-            field="protein"
-            unitLabel="g"
-            data={data.nutrition}
-            mode={data.mode}
-            from={data.from}
-            to={data.to}
-            goals={data.goals}
-            loggedAnything={loggedAnything}
-          />
-          <TrainingSection workouts={data.workouts} volume={data.volume} mode={data.mode} unit={unit} hasWorkouts={data.hasWorkouts} />
-          <MusclesSection rows={data.muscles} />
+          <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} />
+          {loggedFood ? (
+            <>
+              {/* Keyed by range so a tapped bar doesn't carry over to a different week. */}
+              <NutritionSection key={`kcal-${data.range}`} field="kcal" {...data.food} />
+              <NutritionSection key={`protein-${data.range}`} field="protein" {...data.food} />
+            </>
+          ) : (
+            <FoodEmptySection />
+          )}
+          <TrainingSection {...data.training} unit={unit} />
+          <MusclesSection rows={data.training.muscles} />
         </>
       ) : null}
     </Screen>

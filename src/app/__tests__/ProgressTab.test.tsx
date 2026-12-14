@@ -71,7 +71,7 @@ describe('Progress tab', () => {
   it('shows an empty state in every section when there is no data', async () => {
     await show();
     expect(await screen.findByText('Log your first weigh-in on Today')).toBeTruthy();
-    expect(screen.getAllByText('No food logged in this range')).toHaveLength(2); // calories and protein
+    expect(screen.getAllByText('No food logged in this range')).toHaveLength(1); // one card for calories and protein
     expect(screen.getByText('Finish a workout to see training trends')).toBeTruthy();
     expect(screen.getByText('No sets in this range yet')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('weight-go-today'));
@@ -86,6 +86,25 @@ describe('Progress tab', () => {
     await show();
     expect(await screen.findByTestId('progress-weight-headline')).toHaveTextContent('−1.0 kg vs the 2 weeks before');
     expect(screen.queryByText('Log your first weigh-in on Today')).toBeNull();
+  });
+
+  it('says when the last weigh-in was, even when it is outside the range', async () => {
+    await saveWeighIn(mockDb, addDays(today(), -40), 80, 80, 'kg');
+    await show();
+    await fireEvent.press(screen.getByTestId('range-4w'));
+    expect(await screen.findByText('No weigh-ins in the last 7 days (last one 40 days ago)')).toBeTruthy();
+  });
+
+  it('starts each section of "All" at its own first day', async () => {
+    // A weigh-in two years back must not turn the calorie chart into 24 empty months.
+    await saveWeighIn(mockDb, addDays(today(), -730), 80, 80, 'kg');
+    await food(0, 2000);
+    await finishedWorkout(0, 7);
+    await show();
+    await fireEvent.press(screen.getByTestId('range-all'));
+    expect(await screen.findAllByText(/Average per logged day, per week/)).toHaveLength(2);
+    // Avg / week divides by the days since the first workout (1 day = at least 1 week), not two years.
+    expect(screen.getByTestId('sets-chest')).toHaveProp('accessibilityLabel', 'Chest: 7, 7');
   });
 
   it('puts the goal weight in the header when the chart axis cannot hold it', async () => {
@@ -117,7 +136,7 @@ describe('Progress tab', () => {
     await show();
     expect(await screen.findByTestId('progress-kcal-summary')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('range-4w'));
-    expect(await screen.findAllByText('No food logged in this range')).toHaveLength(2);
+    expect(await screen.findAllByText('No food logged in this range')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('range-all'));
     expect(await screen.findByTestId('progress-kcal-summary')).toBeTruthy();
   });

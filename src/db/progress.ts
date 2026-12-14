@@ -46,19 +46,24 @@ export async function finishedWorkoutDates(db: Db, from: string, to: string): Pr
   return rows.map((r) => r.local_date);
 }
 
-/** The earliest date with any diary, workout or weigh-in data, for the "All" range; null if none. */
-export async function firstDataDate(db: Db): Promise<string | null> {
-  const r = await db.getFirstAsync<{ d: string | null }>(
-    `SELECT MIN(d) AS d FROM (
-       SELECT MIN(date) AS d FROM diary_entries
-       UNION ALL SELECT MIN(local_date) FROM workouts WHERE status = 'done'
-       UNION ALL SELECT MIN(date) FROM body_weights
-     )`,
-  );
-  return r?.d ?? null;
+export interface DataBounds {
+  firstFood: string | null;
+  firstWorkout: string | null;
+  firstWeighIn: string | null;
+  /** Also tells "no weigh-ins at all" (null) from "none in this range". */
+  lastWeighIn: string | null;
 }
 
-/** Whether any weigh-in exists at all, to tell "no data yet" from "none in this range". */
-export async function hasAnyWeighIn(db: Db): Promise<boolean> {
-  return (await db.getFirstAsync(`SELECT 1 AS x FROM body_weights LIMIT 1`)) != null;
+/**
+ * Where each kind of data starts, so "All" starts every section at its own first day: years of
+ * imported Health Connect weigh-ins mustn't stretch the calorie chart back to before the app existed.
+ */
+export async function dataBounds(db: Db): Promise<DataBounds> {
+  const r = await db.getFirstAsync<DataBounds>(
+    `SELECT (SELECT MIN(date) FROM diary_entries) AS firstFood,
+            (SELECT MIN(local_date) FROM workouts WHERE status = 'done') AS firstWorkout,
+            (SELECT MIN(date) FROM body_weights) AS firstWeighIn,
+            (SELECT MAX(date) FROM body_weights) AS lastWeighIn`,
+  );
+  return r ?? { firstFood: null, firstWorkout: null, firstWeighIn: null, lastWeighIn: null };
 }

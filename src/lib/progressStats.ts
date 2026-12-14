@@ -11,7 +11,7 @@
 import type { Goals } from '@/db/goals';
 import type { LoadType } from '@/db/types';
 import type { Point } from '@/lib/chart';
-import { addDays, daysBetween, parseLocalDate, startOfWeek } from '@/lib/dates';
+import { addDays, daysBetween, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
 import { countsAsWork, setVolumeKg, type LoadSet } from '@/lib/load';
 import { fromKg, type WeightUnit } from '@/lib/units';
 
@@ -28,8 +28,12 @@ export function bucketKey(date: string, mode: BucketMode, weekStart: number): st
 function nextBucket(key: string, mode: BucketMode): string {
   if (mode === 'week') return addDays(key, 7);
   const [y, m] = key.split('-').map(Number);
-  const d = new Date(y, m, 1); // month index m is already "next month" (m is 1-based)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+  return toLocalDate(new Date(y, m, 1)); // month index m is already "next month" (m is 1-based)
+}
+
+/** The last day of a bucket ('YYYY-MM-DD'). */
+export function bucketEnd(key: string, mode: BucketMode): string {
+  return addDays(nextBucket(key, mode), -1);
 }
 
 /** Every bucket key from the one holding `from` to the one holding `to`, empty ones included. */
@@ -253,19 +257,17 @@ export function weightSeries(
   const sorted = [...weighIns].sort((a, b) => a.date.localeCompare(b.date));
   const dots: Point[] = [];
   const avg: Point[] = [];
-  for (const w of sorted) {
-    const x = parseLocalDate(w.date).getTime();
+  // Sliding window: years of Health Connect history make the all-pairs version quadratic.
+  let start = 0;
+  let sum = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    const w = sorted[i];
+    sum += w.weight_kg;
     const from = addDays(w.date, -6);
-    let sum = 0;
-    let n = 0;
-    for (const o of sorted) {
-      if (o.date >= from && o.date <= w.date) {
-        sum += o.weight_kg;
-        n++;
-      }
-    }
+    while (sorted[start].date < from) sum -= sorted[start++].weight_kg;
+    const x = parseLocalDate(w.date).getTime();
     dots.push({ x, y: fromKg(w.weight_kg, unit) });
-    avg.push({ x, y: fromKg(sum / n, unit) });
+    avg.push({ x, y: fromKg(sum / (i - start + 1), unit) });
   }
   return { dots, avg };
 }

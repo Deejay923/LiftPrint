@@ -11,12 +11,19 @@ import { MUSCLE_LABEL } from '@/data/exercises';
 import { fitsAxis, type Point } from '@/lib/chart';
 import { addDays, daysBetween, formatDateLabel } from '@/lib/dates';
 import { formatKcal } from '@/lib/nutrition';
-import { bucketLabel, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
+import { bucketEnd, bucketLabel, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
 import { fromKg, type WeightUnit } from '@/lib/units';
 import { SCALE_NOTE } from '@/lib/weight';
 import { radius, space, useTheme } from '@/theme';
 
 const round1 = (n: number) => String(Math.round(n * 10) / 10);
+
+/** The dates a section covers and how its bars are grouped. */
+export interface Span {
+  from: string;
+  to: string;
+  mode: BucketMode;
+}
 
 /* ───────── Weight ───────── */
 
@@ -72,7 +79,7 @@ export function WeightSection({
         line={avg}
         refLine={goal != null ? { y: goal, label: `Goal ${goal} ${unit}` } : undefined}
         formatY={round1}
-        formatX={(x) => parseLocalDateLabel(x)}
+        formatX={shortDate}
         accessibilityLabel={`Weight chart, dots are weigh-ins and the line is the 7-day average${dots.length ? `. Latest average ${formatWeightPoint(avg[avg.length - 1]?.y, unit)}` : ''}`}
       />
       <Pressable accessibilityRole="button" onPress={() => setWhy((v) => !v)} testID="progress-weight-why">
@@ -89,7 +96,7 @@ export function WeightSection({
   );
 }
 
-function parseLocalDateLabel(ms: number): string {
+function shortDate(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
@@ -99,69 +106,71 @@ function formatWeightPoint(y: number | undefined, unit: WeightUnit): string {
 
 /* ───────── Calories and protein ───────── */
 
+type NutritionField = 'kcal' | 'protein';
+
+const FIELD: Record<NutritionField, { title: string; testID: string; unit: string }> = {
+  kcal: { title: 'CALORIES', testID: 'progress-kcal', unit: 'kcal' },
+  protein: { title: 'PROTEIN', testID: 'progress-protein', unit: 'g' },
+};
+
+const fieldValue = (o: { kcal: number; protein: number }, field: NutritionField) => (field === 'kcal' ? o.kcal : o.protein);
+const formatField = (n: number, field: NutritionField) => (field === 'kcal' ? formatKcal(n) : String(Math.round(n)));
+const bucketTitle = (key: string, mode: BucketMode) => `${mode === 'week' ? 'Week of ' : ''}${bucketLabel(key, mode)}`;
+
+/** One card in place of both nutrition charts when no food was logged in the range. */
+export function FoodEmptySection() {
+  return (
+    <Card testID="progress-food-empty">
+      <SectionLabel>CALORIES AND PROTEIN</SectionLabel>
+      <EmptyState
+        title="No food logged in this range"
+        message="Log what you eat in the Food tab and the daily averages show up here."
+        action={<Button title="Go to Food" onPress={() => router.navigate('/(tabs)/food')} />}
+      />
+    </Card>
+  );
+}
+
 export function NutritionSection({
-  title,
-  testID,
   field,
-  unitLabel,
-  data,
-  mode,
-  from,
-  to,
+  span,
+  buckets,
   goals,
-  loggedAnything,
 }: {
-  title: string;
-  testID: string;
-  field: 'kcal' | 'protein';
-  unitLabel: string;
-  data: NutritionBucket[];
-  mode: BucketMode;
-  from: string;
-  to: string;
+  field: NutritionField;
+  span: Span;
+  /** At least one of them has a logged day (the screen shows FoodEmptySection otherwise). */
+  buckets: NutritionBucket[];
   goals: Record<string, Goals>;
-  loggedAnything: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [days, setDays] = useState(false);
-  if (!loggedAnything) {
-    return (
-      <Card testID={testID}>
-        <SectionLabel>{title}</SectionLabel>
-        <EmptyState
-          title="No food logged in this range"
-          message="Log what you eat in the Food tab and the daily averages show up here."
-          action={<Button title="Go to Food" onPress={() => router.navigate('/(tabs)/food')} />}
-        />
-      </Card>
-    );
-  }
+  const { title, testID, unit } = FIELD[field];
+  const { mode } = span;
   const avgOf = (b: NutritionBucket) => (field === 'kcal' ? b.avgKcal : b.avgProtein);
   const goalOf = (b: NutritionBucket) => (field === 'kcal' ? b.goalKcal : b.goalProtein);
-  const fmt = (n: number) => (field === 'kcal' ? formatKcal(n) : String(Math.round(n)));
-  const bars: Bar[] = data.map((b) => ({ key: b.key, value: avgOf(b), label: bucketLabel(b.key, mode) }));
+  const fmt = (n: number) => formatField(n, field);
+  const bars: Bar[] = buckets.map((b) => ({ key: b.key, value: avgOf(b), label: bucketLabel(b.key, mode) }));
   // Until a bar is tapped, show the latest bucket that has food in it.
-  const lastLogged = data.reduce((acc, b, i) => (b.loggedDays > 0 ? i : acc), data.length - 1);
-  const index = Math.min(picked ?? lastLogged, data.length - 1);
-  const sel = data[index];
-  const prefix = mode === 'week' ? 'Week of ' : '';
+  const lastLogged = buckets.reduce((acc, b, i) => (b.loggedDays > 0 ? i : acc), buckets.length - 1);
+  const sel = buckets[Math.min(picked ?? lastLogged, buckets.length - 1)];
   const avg = avgOf(sel);
   const goal = goalOf(sel);
   const summary =
     avg == null
-      ? `${prefix}${bucketLabel(sel.key, mode)} · nothing logged`
-      : `${prefix}${bucketLabel(sel.key, mode)} · avg ${fmt(avg)}${goal != null ? ` of ${fmt(goal)}` : ''} ${unitLabel} · ${sel.loggedDays} logged ${sel.loggedDays === 1 ? 'day' : 'days'}`;
+      ? `${bucketTitle(sel.key, mode)} · nothing logged`
+      : `${bucketTitle(sel.key, mode)} · avg ${fmt(avg)}${goal != null ? ` of ${fmt(goal)}` : ''} ${unit} · ${sel.loggedDays} logged ${sel.loggedDays === 1 ? 'day' : 'days'}`;
   return (
     <Card testID={testID}>
       <SectionLabel>{title}</SectionLabel>
       <T variant="small" muted>
-        {mode === 'week' ? 'Average per logged day, per week. The tick is your goal.' : 'Average per logged day, monthly averages. The tick is your goal.'}
+        {`Average per logged day, ${mode === 'week' ? 'per week' : 'monthly averages'}. The tick is your goal.`}
       </T>
       <BarChart
         bars={bars}
-        refValues={data.map(goalOf)}
+        refValues={buckets.map(goalOf)}
         formatY={fmt}
-        selected={index}
+        selected={buckets.indexOf(sel)}
         onSelect={setPicked}
         accessibilityLabel={`${title} chart. Tap a bar for that ${mode}.`}
         testID={`${testID}-chart`}
@@ -172,59 +181,35 @@ export function NutritionSection({
         </T>
         <Button title="Days" variant="secondary" onPress={() => setDays(true)} testID={`${testID}-days`} />
       </Row>
-      <DaysSheet
-        visible={days}
-        onClose={() => setDays(false)}
-        bucket={sel}
-        mode={mode}
-        from={from}
-        to={to}
-        goals={goals}
-        field={field}
-        unitLabel={unitLabel}
-        fmt={fmt}
-      />
+      <DaysSheet visible={days} onClose={() => setDays(false)} bucket={sel} span={span} goals={goals} field={field} />
     </Card>
   );
 }
 
-function bucketEnd(key: string, mode: BucketMode): string {
-  if (mode === 'week') return addDays(key, 6);
-  const [y, m] = key.split('-').map(Number);
-  const last = new Date(y, m, 0); // day 0 of next month = last day of this one
-  return `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
-}
-
+/** Each day of the selected bucket (inside the range) against that day's own goal. */
 function DaysSheet({
   visible,
   onClose,
   bucket,
-  mode,
-  from,
-  to,
+  span,
   goals,
   field,
-  unitLabel,
-  fmt,
 }: {
   visible: boolean;
   onClose: () => void;
   bucket: NutritionBucket;
-  mode: BucketMode;
-  from: string;
-  to: string;
+  span: Span;
   goals: Record<string, Goals>;
-  field: 'kcal' | 'protein';
-  unitLabel: string;
-  fmt: (n: number) => string;
+  field: NutritionField;
 }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const { mode, from, to } = span;
+  const { unit } = FIELD[field];
   const start = bucket.key < from ? from : bucket.key;
   const endRaw = bucketEnd(bucket.key, mode);
   const end = endRaw > to ? to : endRaw;
-  const dates: string[] = [];
-  for (let i = 0, n = Math.max(0, daysBetween(start, end)); i <= n && dates.length < 400; i++) dates.push(addDays(start, i));
+  const dates = Array.from({ length: Math.max(0, daysBetween(start, end) + 1) }, (_, i) => addDays(start, i));
   const byDate = new Map(bucket.days.map((d) => [d.date, d]));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -247,15 +232,14 @@ function DaysSheet({
           testID="progress-days-sheet"
         >
           <T variant="small" muted weight="600" style={{ padding: space.lg }}>
-            {mode === 'week' ? 'Week of ' : ''}
-            {bucketLabel(bucket.key, mode)}
+            {bucketTitle(bucket.key, mode)}
           </T>
           <ScrollView>
             {dates.map((d) => {
               const day = byDate.get(d);
               const goal = goals[d];
-              const value = day ? (field === 'kcal' ? day.kcal : day.protein) : null;
-              const goalValue = goal ? (field === 'kcal' ? goal.kcal : goal.protein) : null;
+              const value = day ? fieldValue(day, field) : null;
+              const goalValue = goal ? fieldValue(goal, field) : null;
               return (
                 <View
                   key={d}
@@ -263,7 +247,9 @@ function DaysSheet({
                 >
                   <T>{formatDateLabel(d, to)}</T>
                   <T muted={value == null}>
-                    {value == null ? 'Not logged' : `${fmt(value)}${goalValue != null ? ` / ${fmt(goalValue)}` : ''} ${unitLabel}`}
+                    {value == null
+                      ? 'Not logged'
+                      : `${formatField(value, field)}${goalValue != null ? ` / ${formatField(goalValue, field)}` : ''} ${unit}`}
                   </T>
                 </View>
               );
@@ -279,18 +265,19 @@ function DaysSheet({
 /* ───────── Training ───────── */
 
 export function TrainingSection({
+  span,
   workouts,
   volume,
-  mode,
   unit,
   hasWorkouts,
 }: {
+  span: Span;
   workouts: BucketValue[];
   volume: BucketValue[];
-  mode: BucketMode;
   unit: WeightUnit;
   hasWorkouts: boolean;
 }) {
+  const { mode } = span;
   const [tab, setTab] = useState<'workouts' | 'volume'>('workouts');
   if (!hasWorkouts) {
     return (
@@ -304,7 +291,8 @@ export function TrainingSection({
   const source = tab === 'workouts' ? workouts : volume;
   const bars: Bar[] = source.map((b) => ({
     key: b.key,
-    value: tab === 'workouts' ? (b.value ? b.value : null) : b.value == null ? null : fromKg(b.value, unit),
+    // No workouts that week is a gap, not a zero-height bar.
+    value: b.value ? (tab === 'workouts' ? b.value : fromKg(b.value, unit)) : null,
     label: bucketLabel(b.key, mode),
   }));
   const fmt = (v: number) => (tab === 'workouts' ? String(Math.round(v)) : v >= 1000 ? `${round1(v / 1000)}k` : String(Math.round(v)));

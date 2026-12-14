@@ -3,7 +3,7 @@
  */
 import { createTestDb } from '@/test/nodeDb';
 
-import { finishedWorkoutDates, firstDataDate, nutritionDays, trainingSets } from '../progress';
+import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '../progress';
 import { migrateDb } from '../schema';
 import type { Db } from '../types';
 
@@ -103,17 +103,25 @@ describe('progress queries', () => {
     expect(await finishedWorkoutDates(db, '2026-12-01', '2026-12-31')).toEqual(['2026-12-02', '2026-12-02']);
   });
 
-  it('finds the earliest data across diary, workouts and weigh-ins', async () => {
+  it('finds where each kind of data starts, and the last weigh-in', async () => {
     const db = await freshDb();
-    expect(await firstDataDate(db)).toBeNull();
+    expect(await dataBounds(db)).toEqual({ firstFood: null, firstWorkout: null, firstWeighIn: null, lastWeighIn: null });
     await food(db, 'a', '2026-12-05', 1, 1);
-    expect(await firstDataDate(db)).toBe('2026-12-05');
-    await db.runAsync(
-      `INSERT INTO body_weights (id, date, weight_kg, source, created_at, updated_at) VALUES ('bw', '2026-11-20', 80, 'app', ${TS})`,
-    );
-    expect(await firstDataDate(db)).toBe('2026-11-20');
+    for (const [id, date] of [['bw1', '2026-11-20'], ['bw2', '2026-12-01']]) {
+      await db.runAsync(
+        `INSERT INTO body_weights (id, date, weight_kg, source, created_at, updated_at) VALUES (?, ?, 80, 'app', ${TS})`,
+        id,
+        date,
+      );
+    }
     await exercise(db, 'bench', 'chest');
     await workout(db, 'active', '2026-01-01', 'active', 'bench', []); // unfinished: ignored
-    expect(await firstDataDate(db)).toBe('2026-11-20');
+    await workout(db, 'done', '2026-12-03', 'done', 'bench', []);
+    expect(await dataBounds(db)).toEqual({
+      firstFood: '2026-12-05',
+      firstWorkout: '2026-12-03',
+      firstWeighIn: '2026-11-20',
+      lastWeighIn: '2026-12-01',
+    });
   });
 });

@@ -427,8 +427,17 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
           <T variant="caption" muted>
             {HEALTH_FRESHNESS}
           </T>
-          {status.granted.length < 3 ? (
-            <Button title="Allow the rest" variant="secondary" onPress={health.connect} />
+          {status.granted.includes('Weight') && !status.history ? (
+            <T variant="small" muted>
+              Health Connect only shares weigh-ins from the last 30 days until you allow past data.
+            </T>
+          ) : null}
+          {status.granted.length < 3 || !status.history ? (
+            <Button
+              title={status.granted.length < 3 ? 'Allow the rest' : 'Allow past data'}
+              variant="secondary"
+              onPress={health.connect}
+            />
           ) : null}
           <Button title="Manage in Health Connect" variant="ghost" onPress={openHealthSettings} />
         </>

@@ -3,12 +3,12 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { T } from '@/components/ui';
-import { linearScale, linePath, niceAxis, type Point } from '@/lib/chart';
+import { fitsAxis, linearScale, linePath, niceAxis, type Point } from '@/lib/chart';
 import { space, useTheme } from '@/theme';
 
 /**
  * A small line chart on react-native-svg: round y ticks, first/last date on the x axis, and the
- * latest value marked. The maths lives in src/lib/chart.ts. Reused by the Progress tab later.
+ * latest value marked. The maths lives in src/lib/chart.ts. Used by the exercise page and Progress.
  */
 export function LineChart({
   points,
@@ -43,10 +43,11 @@ export function LineChart({
     );
   }
 
-  const all = line ? [...points, ...line] : points;
+  const smooth = line && line.length > 0 ? line : undefined;
+  const all = smooth ? [...points, ...smooth] : points;
   const ys = all.map((p) => p.y);
   const axis = niceAxis(Math.min(...ys), Math.max(...ys));
-  const showRef = refLine != null && refLine.y >= axis.lo && refLine.y <= axis.hi;
+  const showRef = refLine != null && fitsAxis(ys, refLine.y);
   const left = 44;
   const right = 12;
   const top = 10;
@@ -57,8 +58,8 @@ export function LineChart({
   const sx = linearScale(x0, x1, left, Math.max(left, width - right));
   const sy = linearScale(axis.lo, axis.hi, height - bottom, top);
   const screen = points.map((p) => ({ x: sx(p.x), y: sy(p.y) }));
-  const lineScreen = line ? line.map((p) => ({ x: sx(p.x), y: sy(p.y) })) : screen;
-  const lastPoint = line && line.length > 0 ? line[line.length - 1] : points[points.length - 1];
+  const lineScreen = smooth ? smooth.map((p) => ({ x: sx(p.x), y: sy(p.y) })) : screen;
+  const lastPoint = smooth ? smooth[smooth.length - 1] : points[points.length - 1];
   const last = lineScreen[lineScreen.length - 1];
 
   return (
@@ -96,12 +97,12 @@ export function LineChart({
             </>
           ) : null}
           {lineScreen.length > 1 ? <Path d={linePath(lineScreen)} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" /> : null}
-          {line
+          {smooth
             ? screen.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={2.5} fill={c.textMuted} opacity={0.55} />)
             : screen.map((p, i) => (
                 <Circle key={i} cx={p.x} cy={p.y} r={i === screen.length - 1 ? 5 : 3} fill={i === screen.length - 1 ? c.highlight : c.accent} />
               ))}
-          {line ? <Circle cx={last.x} cy={last.y} r={5} fill={c.highlight} /> : null}
+          {smooth ? <Circle cx={last.x} cy={last.y} r={5} fill={c.highlight} /> : null}
           <SvgText
             x={Math.min(last.x, width - right)}
             y={Math.max(top + 10, last.y - 10)}

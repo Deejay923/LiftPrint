@@ -93,21 +93,32 @@ export async function importHealthWeights(db: Db, records: readonly HealthWeight
     const prev = perDay.get(date);
     if (!prev || new Date(prev.time).getTime() < t.getTime()) perDay.set(date, r);
   }
+  if (perDay.size === 0) return 0;
+  const dates = [...perDay.keys()].sort();
   let changed = 0;
   await db.withTransactionAsync(async () => {
+    // Two lookups for the whole import, not two per day: a full Health Connect history is years long.
+    const rows = await db.getAllAsync<{ date: string; source: string; weight_kg: number }>(
+      `SELECT date, source, weight_kg FROM body_weights WHERE date >= ? AND date <= ?`,
+      dates[0],
+      dates[dates.length - 1],
+    );
+    const have = new Map(rows.map((r) => [r.date, r]));
+    const tombstones = await db.getAllAsync<{ key: string }>(
+      `SELECT key FROM deleted_rows WHERE tbl = 'body_weights' AND key >= ? AND key <= ?`,
+      dates[0],
+      dates[dates.length - 1],
+    );
+    const deleted = new Set(tombstones.map((t) => t.key));
     for (const [date, r] of perDay) {
-      const existing = await db.getFirstAsync<{ source: string; weight_kg: number }>(
-        `SELECT source, weight_kg FROM body_weights WHERE date = ?`,
-        date,
-      );
+      const existing = have.get(date);
       if (existing) {
         if (existing.source !== 'health_connect' || Math.abs(existing.weight_kg - r.kg) < 0.0005) continue;
         await db.runAsync(`UPDATE body_weights SET weight_kg = ?, updated_at = ? WHERE date = ?`, r.kg, nowIso(), date);
         changed++;
         continue;
       }
-      const gone = await db.getFirstAsync(`SELECT 1 FROM deleted_rows WHERE tbl = 'body_weights' AND key = ?`, date);
-      if (gone) continue;
+      if (deleted.has(date)) continue;
       const now = nowIso();
       await db.runAsync(
         `INSERT INTO body_weights (id, date, weight_kg, weight_input, input_unit, source, created_at, updated_at)
