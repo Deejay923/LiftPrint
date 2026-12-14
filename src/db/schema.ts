@@ -1,12 +1,13 @@
 import { SEED_EXERCISES, SEED_VERSION, seedExerciseId, seedFlags } from '@/data/exercises';
-import { nowIso } from '@/lib/dates';
+import { nowIso, toLocalDate } from '@/lib/dates';
 import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/tdee';
 
 import { ensureBuiltinSchemes } from './schemes';
+import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -24,6 +25,8 @@ export const TABLES = [
   'saved_meal_items',
   'diary_entries',
   'body_weights',
+  'goal_history',
+  'progress_photos',
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
@@ -43,6 +46,8 @@ export const TABLE_KEY: Record<TableName, string> = {
   saved_meal_items: 'id',
   diary_entries: 'id',
   body_weights: 'date',
+  goal_history: 'date',
+  progress_photos: 'id',
 };
 
 const TS = `created_at TEXT NOT NULL, updated_at TEXT NOT NULL`;
@@ -385,6 +390,31 @@ CREATE INDEX IF NOT EXISTS idx_foods_barcode_norm ON foods(barcode_norm);
 CREATE INDEX IF NOT EXISTS idx_foods_source ON foods(source, source_id);
 `;
 
+/**
+ * V8 (stage 7): goal_history keeps the goals that were set on each date they changed, so past days
+ * are judged against the goals of that time. progress_photos is created now and used from 7c.
+ */
+const V8 = `
+CREATE TABLE IF NOT EXISTS goal_history (
+  date TEXT PRIMARY KEY NOT NULL,
+  kcal REAL NOT NULL,
+  protein REAL NOT NULL,
+  carbs REAL NOT NULL,
+  fat REAL NOT NULL,
+  ${TS}
+);
+
+CREATE TABLE IF NOT EXISTS progress_photos (
+  id TEXT PRIMARY KEY NOT NULL,
+  date TEXT NOT NULL,
+  file TEXT NOT NULL,
+  note TEXT,
+  ${TS}
+);
+
+CREATE INDEX IF NOT EXISTS idx_progress_photos_date ON progress_photos(date);
+`;
+
 /** Same format as nowIso(), so it compares with updated_at as text. */
 const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 
@@ -490,12 +520,51 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 7;
   }
-  // Future: if (version < 8) { ... version = 8; }
+  if (version < 8) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(V8);
+      await seedGoalHistory(db);
+      await db.execAsync(`PRAGMA user_version = 8`);
+    });
+    version = 8;
+  }
+  // Future: if (version < 9) { ... version = 9; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await ensureBuiltinSchemes(db);
   await seedExercises(db);
+}
+
+/**
+ * V8 step: one goal_history row from the current goals, dated the earliest diary or workout day
+ * (or today). There is no record of earlier goals, so every past day is judged against these.
+ */
+async function seedGoalHistory(db: Db): Promise<void> {
+  const exists = await db.getFirstAsync(`SELECT 1 FROM goal_history LIMIT 1`);
+  if (exists) return;
+  const rows = await db.getAllAsync<{ key: string; value: string }>(
+    `SELECT key, value FROM settings WHERE key IN ('kcalGoal','proteinGoal','carbsGoal','fatGoal')`,
+  );
+  const num = (key: string, fallback: number) => {
+    const r = rows.find((x) => x.key === key);
+    const n = r ? Number(JSON.parse(r.value)) : NaN;
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const first = await db.getFirstAsync<{ d: string | null }>(
+    `SELECT MIN(d) AS d FROM (SELECT MIN(date) AS d FROM diary_entries UNION ALL SELECT MIN(local_date) AS d FROM workouts)`,
+  );
+  const now = nowIso();
+  await db.runAsync(
+    `INSERT INTO goal_history (date, kcal, protein, carbs, fat, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    first?.d ?? toLocalDate(),
+    num('kcalGoal', DEFAULT_SETTINGS.kcalGoal),
+    num('proteinGoal', DEFAULT_SETTINGS.proteinGoal),
+    num('carbsGoal', DEFAULT_SETTINGS.carbsGoal),
+    num('fatGoal', DEFAULT_SETTINGS.fatGoal),
+    now,
+    now,
+  );
 }
 
 /**

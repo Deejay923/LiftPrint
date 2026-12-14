@@ -4,6 +4,7 @@ import { DEFAULT_BAR, DEFAULT_PLATES } from '@/lib/plates';
 import { DEFAULT_COMPOUND_SCHEME, DEFAULT_ISOLATION_SCHEME } from '@/lib/schemes';
 import type { WeightUnit } from '@/lib/units';
 
+import { recordGoals } from './goals';
 import type { Db } from './types';
 
 export interface Settings {
@@ -121,6 +122,11 @@ export async function saveSettings(db: Db, patch: Partial<Settings>): Promise<vo
         JSON.stringify(value),
         now,
       );
+    }
+    // Past days keep the goals they were set under (goal_history), so note every change here.
+    if (['kcalGoal', 'proteinGoal', 'carbsGoal', 'fatGoal'].some((k) => k in patch)) {
+      const g = await loadSettings(db);
+      await recordGoals(db, { kcal: g.kcalGoal, protein: g.proteinGoal, carbs: g.carbsGoal, fat: g.fatGoal });
     }
   });
 }
