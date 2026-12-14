@@ -11,13 +11,19 @@ appId: com.dj923.fitnessapp
 - runFlow: subflows/quick-start.yaml
 - tapOn: "Progress"
 - assertVisible: "Log your first weigh-in on Today"
-- assertVisible: "Finish a workout to see training trends"
+- scrollUntilVisible:
+    element:
+      text: "Finish a workout to see training trends"
 
 - runFlow:
     file: subflows/import-backup.yaml
     env:
       BACKUP: liftprint-DEMO-backup.json
 - tapOn: "Progress"
+- scrollUntilVisible:
+    element:
+      id: "range-all"
+    direction: UP
 - tapOn:
     id: "range-all"
 - assertVisible:

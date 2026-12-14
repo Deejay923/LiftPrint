@@ -140,7 +140,9 @@ export function NutritionSection({
   const goalOf = (b: NutritionBucket) => (field === 'kcal' ? b.goalKcal : b.goalProtein);
   const fmt = (n: number) => (field === 'kcal' ? formatKcal(n) : String(Math.round(n)));
   const bars: Bar[] = data.map((b) => ({ key: b.key, value: avgOf(b), label: bucketLabel(b.key, mode) }));
-  const index = Math.min(picked ?? data.length - 1, data.length - 1);
+  // Until a bar is tapped, show the latest bucket that has food in it.
+  const lastLogged = data.reduce((acc, b, i) => (b.loggedDays > 0 ? i : acc), data.length - 1);
+  const index = Math.min(picked ?? lastLogged, data.length - 1);
   const sel = data[index];
   const prefix = mode === 'week' ? 'Week of ' : '';
   const avg = avgOf(sel);
