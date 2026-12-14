@@ -39,7 +39,9 @@ export async function pickPhoto(source: 'camera' | 'library', exerciseId: string
         : 'Photo access is off for LiftPrint. Turn it on in Android Settings → Apps → LiftPrint → Permissions.',
     );
   }
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [4, 3], quality: 0.7 };
+  // No crop step: Android's cropper can't be skipped and locks to one shape, which cut most of a
+  // portrait photo. The exercise page sizes the frame to the photo instead.
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
   const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled || !result.assets?.length) return null;
 

@@ -166,7 +166,6 @@ function About({
   onPrefs: (prefs: Parameters<typeof updateExercisePrefs>[2]) => Promise<boolean>;
   onReload: () => Promise<void>;
 }) {
-  const { c } = useTheme();
   const aw = useActiveWorkout();
   const [editingNote, setEditingNote] = useState(false);
   const [photoMenu, setPhotoMenu] = useState(false);
@@ -222,7 +221,7 @@ function About({
     <>
       {photo ? (
         <Pressable onPress={() => setPhotoMenu(true)} accessibilityRole="button" accessibilityLabel="Your photo. Change or remove it">
-          <Image source={{ uri: photo }} style={[styles.photo, { backgroundColor: c.surfaceAlt }]} resizeMode="cover" testID="exercise-photo" />
+          <ExercisePhoto uri={photo} />
         </Pressable>
       ) : null}
 
@@ -583,11 +582,36 @@ function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Frame shapes a photo may take: from a little taller than wide (4:5) to landscape (4:3). */
+const PHOTO_MIN_RATIO = 4 / 5;
+const PHOTO_MAX_RATIO = 4 / 3;
+
+/**
+ * The photo at its own shape, so a portrait shot isn't squeezed into a landscape box. Very tall
+ * or very wide photos are clamped and trimmed a little at the edges rather than taking the screen.
+ */
+function ExercisePhoto({ uri }: { uri: string }) {
+  const { c } = useTheme();
+  const [ratio, setRatio] = useState(PHOTO_MAX_RATIO);
+  return (
+    <Image
+      source={{ uri }}
+      style={[styles.photo, { aspectRatio: ratio, backgroundColor: c.surfaceAlt }]}
+      resizeMode="cover"
+      testID="exercise-photo"
+      onLoad={(e) => {
+        const { width, height } = e.nativeEvent.source;
+        if (width > 0 && height > 0) setRatio(Math.min(PHOTO_MAX_RATIO, Math.max(PHOTO_MIN_RATIO, width / height)));
+      }}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   header: { paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, gap: space.sm },
   iconBtn: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xxl * 2 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg },
+  photo: { width: '100%', borderRadius: radius.lg },
   recordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   chip: { borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, justifyContent: 'center' },
 });
