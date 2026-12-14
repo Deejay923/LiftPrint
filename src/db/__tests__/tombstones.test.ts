@@ -56,6 +56,17 @@ describe('tombstones', () => {
     expect(await count(db, 'diary_entries')).toBe(0);
   });
 
+  it('restoreDeleted brings a deleted row back once, and forgets that it was deleted', async () => {
+    const { db, entry, meal } = await filled();
+    const old = await snapshot(db);
+    await deleteEntry(db, entry);
+    await deleteSavedMeal(db, meal);
+    await importBackup(db, old, 'merge', { restoreDeleted: true });
+    expect(await count(db, 'diary_entries')).toBe(1);
+    expect(await count(db, 'saved_meal_items')).toBe(1);
+    expect(await tombstones(db)).toEqual([]);
+  });
+
   it('merging an older backup does not duplicate an edited saved meal', async () => {
     const { db, meal } = await filled();
     const old = await snapshot(db);

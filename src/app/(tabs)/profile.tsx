@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, Switch, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
 import { ExperiencePicker } from '@/components/ExperiencePicker';
@@ -26,9 +26,12 @@ import { space, useTheme } from '@/theme';
 export default function Profile() {
   const db = useSQLiteContext();
   const { settings, update, reload } = useSettings();
+  const { c } = useTheme();
   const aw = useActiveWorkout();
   const [editingGoals, setEditingGoals] = useState(false);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  /** One import only: never saved, and switched back off after every import. */
+  const [restoreDeleted, setRestoreDeleted] = useState(false);
   const health = useHealth();
 
   const exportData = async () => {
@@ -45,7 +48,7 @@ export default function Profile() {
   const runImport = async (mode: 'replace' | 'merge') => {
     setBusy('import');
     try {
-      const res = await pickAndImportBackup(db, mode);
+      const res = await pickAndImportBackup(db, mode, { restoreDeleted: mode === 'merge' && restoreDeleted });
       if (res) {
         await reload();
         // The backup may hold a workout in progress: show it (and its resume banner) now.
@@ -57,17 +60,26 @@ export default function Profile() {
       Dialog.alert('Import failed', msg);
     } finally {
       setBusy(null);
+      setRestoreDeleted(false);
     }
   };
 
   const confirmImport = () =>
     aw.full
       ? Dialog.alert('Workout in progress', 'Finish or discard the workout in progress first, then import the backup.')
-      : Dialog.alert('Import backup', 'Replace deletes everything on this phone first. Merge keeps both, newest edit wins.', [
+      : Dialog.alert(
+          'Import backup',
+          `Replace deletes everything on this phone first. Merge keeps both, newest edit wins${
+            restoreDeleted
+              ? ', and brings back anything you deleted on this phone that the backup still has.'
+              : '. Things you deleted on this phone stay deleted.'
+          }`,
+          [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Merge', onPress: () => runImport('merge') },
       { text: 'Replace all', style: 'destructive', onPress: () => runImport('replace') },
-    ]);
+          ],
+        );
 
   return (
     <Screen>
@@ -199,6 +211,24 @@ export default function Profile() {
           <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={exportData} />
           <Button title="Import backup" variant="secondary" loading={busy === 'import'} disabled={busy != null} onPress={confirmImport} />
         </View>
+        <Row style={{ justifyContent: 'space-between', gap: space.md }}>
+          <T weight="600" style={{ flex: 1 }}>
+            Bring back things I deleted
+          </T>
+          <Switch
+            testID="restore-deleted"
+            accessibilityLabel="Bring back things I deleted, on the next merge import"
+            value={restoreDeleted}
+            onValueChange={setRestoreDeleted}
+            trackColor={{ false: c.surfaceAlt, true: c.accent }}
+            thumbColor={c.surface}
+          />
+        </Row>
+        <T variant="caption" muted>
+          Only for undoing a mistake: turn it on if you deleted something by accident and an older backup
+          still has it. It applies to the next Merge import only, then switches off. Normally leave it off,
+          or a merge would also bring back everything you deleted on purpose since that backup.
+        </T>
       </Card>
     </Screen>
   );

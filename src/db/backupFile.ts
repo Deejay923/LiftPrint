@@ -24,12 +24,16 @@ export async function shareBackup(db: Db): Promise<void> {
 }
 
 /** Lets the user pick a backup file and imports it. Returns null if they cancel. */
-export async function pickAndImportBackup(db: Db, mode: ImportMode): Promise<ImportResult | null> {
+export async function pickAndImportBackup(
+  db: Db,
+  mode: ImportMode,
+  opts: { restoreDeleted?: boolean } = {},
+): Promise<ImportResult | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: ['application/json', 'text/plain', '*/*'],
     copyToCacheDirectory: true,
   });
   if (result.canceled) return null;
   const text = await new File(result.assets[0].uri).text();
-  return importBackup(db, parseBackup(text), mode);
+  return importBackup(db, parseBackup(text), mode, opts);
 }

@@ -77,9 +77,16 @@ export interface ImportResult {
  * deleted, and a row the backup's phone deleted is removed here unless it was edited here since.
  * A row skipped that way takes its children with it (or, for an optional link such as an entry's
  * food, the link is cleared), as the delete did.
+ * `restoreDeleted` (merge only, off by default) ignores this phone's deletions for this import, so
+ * rows deleted here by mistake come back from the backup (and are no longer remembered as deleted).
  * Runs in one transaction, so a bad file changes nothing.
  */
-export async function importBackup(db: Db, backup: Backup, mode: ImportMode): Promise<ImportResult> {
+export async function importBackup(
+  db: Db,
+  backup: Backup,
+  mode: ImportMode,
+  opts: { restoreDeleted?: boolean } = {},
+): Promise<ImportResult> {
   // Replace would delete the workout on screen; merge can clash with the backup's own
   // in-progress workout (only one may be active). Either way the user should finish first.
   const active = await db.getFirstAsync(`SELECT id FROM workouts WHERE status = 'active' LIMIT 1`);
@@ -104,7 +111,7 @@ export async function importBackup(db: Db, backup: Backup, mode: ImportMode): Pr
       await applyTombstones(db, tombstones);
     }
     const local = new Map<string, string>();
-    if (mode === 'merge') {
+    if (mode === 'merge' && !opts.restoreDeleted) {
       for (const t of await db.getAllAsync<Tombstone>(`SELECT tbl, key, deleted_at FROM deleted_rows`)) {
         local.set(`${t.tbl}\u0000${t.key}`, t.deleted_at);
       }
