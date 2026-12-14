@@ -1,21 +1,20 @@
-# Exercise pages (stage 3b): log a lift, open its page from the summary, check About, History
-# and Records, then browse the Exercises library and its ▶ preview.
+# Exercise pages (stage 3b): open the seeded bench workout, open the lift's page from it, check
+# About, History and Records, then browse the Exercises library and its ▶ preview.
+# Logging the lift is log-workout's job: this flow starts from the SEED backup.
 # Photo capture is checked by hand on the Pixel (the emulator camera is unreliable).
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/seed.yaml
 - tapOn: "Workout"
-- runFlow: subflows/start-bench.yaml
-- tapOn:
-    text: "Skip rest"
-    optional: true
-- tapOn:
-    id: "finish-workout"
-- tapOn:
-    id: "dialog-default"
-- assertVisible: "Workout complete"
+# Its History row, by title: the seeded Chest routine's card also lists Bench Press.
+- scrollUntilVisible:
+    element:
+      text: "Evening workout · .*"
+- tapOn: "Evening workout · .*"
+- assertVisible:
+    id: "workout-stats"
 
-# Summary → the exercise's page.
+# The workout → the exercise's page.
 - tapOn:
     id: "past-exercise-name"
 - assertVisible:
@@ -30,7 +29,7 @@ appId: com.dj923.fitnessapp
     element:
       id: "soreness-note"
 
-# History: the session just logged, which opens the workout.
+# History: the seeded session, which opens the workout.
 - tapOn: "History"
 - assertVisible:
     id: "exercise-session"
@@ -49,8 +48,7 @@ appId: com.dj923.fitnessapp
 - back
 - tapOn:
     id: "exercise-back"
-- tapOn:
-    id: "summary-done"
+- back
 
 # The Exercises library: search, ▶ preview, then the full page.
 - scrollUntilVisible:

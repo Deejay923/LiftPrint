@@ -1,0 +1,11 @@
+# A fresh app with the SEED backup's data: a finished bench workout (135 lb × 10), the "Chest"
+# routine and the "Zebra bar" food (barcode 3017620422003, servings 1 bar / 2 bars).
+# Use instead of building that data through the UI; the flows that test creating it are
+# log-workout, routine and food-diary. Source: src/test/seedData.ts. Lands on Profile.
+appId: com.dj923.fitnessapp
+---
+- runFlow: quick-start.yaml
+- runFlow:
+    file: import-backup.yaml
+    env:
+      BACKUP: liftprint-SEED-backup.json

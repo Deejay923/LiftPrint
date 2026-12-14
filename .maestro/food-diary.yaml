@@ -2,13 +2,14 @@
 # saved meals, and "Calories + protein only" mode.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Food"
 - assertVisible:
     id: "food-eaten"
     text: "0 / .* kcal"
 
-# 1. Create a custom food per serving with grams, and log 1.5 of it for breakfast.
+# 1. Create a custom food per serving with grams, a second serving and a barcode, and log 1.5 of
+#    it for breakfast. The only flow that creates a food: others use the SEED backup's Zebra bar.
 - tapOn:
     id: "add-food-breakfast"
 - tapOn:
@@ -36,13 +37,39 @@ appId: com.dj923.fitnessapp
 - hideKeyboard
 - scrollUntilVisible:
     element:
+      id: "add-serving"
+- tapOn:
+    id: "add-serving"
+- tapOn:
+    id: "extra-name-0"
+- inputText: "2 bars"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "extra-size-0"
+- tapOn:
+    id: "extra-size-0"
+- inputText: "100"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "custom-barcode"
+- tapOn:
+    id: "custom-barcode"
+- inputText: "3017620422003"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
       id: "custom-save"
 - tapOn:
     id: "custom-save"
 
-# 2. Amount screen: 1.5 bars = 300 kcal.
+# 2. Amount screen: both servings are offered; 1.5 bars = 300 kcal.
 - assertVisible:
     id: "food-quantity"
+- assertVisible:
+    id: "unit-chips"
+- assertVisible: "2 bars"
 - tapOn:
     id: "food-quantity"
 - eraseText: 10

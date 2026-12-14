@@ -37,7 +37,7 @@ function addDays(date: string, days: number): string {
 /** Rounds to a plate-friendly 5 lb. */
 const r5 = (lb: number) => Math.round(lb / 5) * 5;
 
-interface DemoSet {
+export interface DemoSet {
   type?: SetType;
   lb?: number;
   kg?: number;
@@ -52,7 +52,7 @@ interface DemoSet {
   resistance?: number;
 }
 
-interface DemoExercise {
+export interface DemoExercise {
   slug: string;
   sets: DemoSet[];
   notes?: string;
@@ -168,7 +168,12 @@ export async function buildDemoDb(db: Db): Promise<void> {
     heightUnit: 'in',
     profile: { sex: 'male', age: 30, heightCm: 178, weightKg: DEMO_BODYWEIGHT_KG, activity: 'moderate', goal: 'gain' },
   });
-  for (const wk of demoWorkouts()) {
+  await insertWorkouts(db, demoWorkouts());
+}
+
+/** Inserts finished workouts (all sets ticked) into a migrated database. Shared with the seed backup. */
+export async function insertWorkouts(db: Db, workouts: readonly DemoWorkout[]): Promise<void> {
+  for (const wk of workouts) {
     // 5 pm US Eastern / 2 pm Pacific: the same calendar day in any US time zone.
     const start = `${wk.date}T21:00:00.000Z`;
     const end = new Date(new Date(start).getTime() + 65 * 60_000).toISOString();

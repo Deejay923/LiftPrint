@@ -3,7 +3,7 @@ appId: com.dj923.fitnessapp
 tags:
   - smoke
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Workout"
 - runFlow: subflows/start-bench.yaml
 - stopApp

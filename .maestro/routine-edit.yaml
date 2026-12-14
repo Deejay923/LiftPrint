@@ -2,23 +2,15 @@
 # chip (with definitions), switch equipment, and replace from the "Similar" list.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+# Building a routine is routine.yaml's job: this flow edits the seeded "Chest" routine.
+- runFlow: subflows/seed.yaml
 - tapOn: "Workout"
-- tapOn:
-    id: "new-routine"
-- tapOn:
-    id: "routine-name"
-- inputText: "Chest"
-- hideKeyboard
-- tapOn:
-    id: "routine-add-exercise"
-- tapOn:
-    id: "exercise-search"
-- inputText: "bench barbell"
-- tapOn: "Bench Press \\(Barbell\\)"
-- tapOn:
-    id: "add-selected"
-# Compound default: Heavy compound, 4 sets.
+- scrollUntilVisible:
+    element:
+      text: "Edit Chest"
+- tapOn: "Edit Chest"
+- assertVisible: "Edit routine"
+# Seeded as the builder adds a compound: Heavy compound, 4 sets.
 - assertVisible: "Heavy compound.*"
 - assertVisible: "Set 4 options"
 - tapOn:

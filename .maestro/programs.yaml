@@ -1,7 +1,7 @@
 # Add the PPL starter program, start Push, finish, and see Pull as "Up next".
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Workout"
 - tapOn:
     id: "starter-programs"

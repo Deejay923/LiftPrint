@@ -3,7 +3,7 @@ appId: com.dj923.fitnessapp
 tags:
   - smoke
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Workout"
 - runFlow: subflows/start-bench.yaml
 - assertVisible:
@@ -20,6 +20,11 @@ tags:
     id: "dialog-default"
 # Finish opens the summary screen (no routine, so it offers Save as routine).
 - assertVisible: "Workout complete"
+# First session of the lift: the baseline, so no records.
+- assertVisible: ".*first session sets the baseline.*"
+- assertVisible:
+    id: "past-set"
+    text: "135 lb × 10"
 - assertVisible:
     id: "save-as-routine"
 - tapOn:

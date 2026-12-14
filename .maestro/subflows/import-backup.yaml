@@ -1,0 +1,32 @@
+# Profile → Import backup → Replace with a fixture from the emulator's Downloads.
+# Usage:  - runFlow:
+#             file: subflows/import-backup.yaml
+#             env:
+#               BACKUP: liftprint-SEED-backup.json
+# Needs an onboarded app (Profile is a tab) and the fixtures pushed:  node scripts/push-test-backups.mjs
+# (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
+appId: com.dj923.fitnessapp
+---
+- tapOn: "Profile"
+# Import backup is near the bottom of a long page: at the default speed the scroll took 15–19 s
+# against a 20 s limit, and failed now and then. Faster swipes, and room to spare.
+- scrollUntilVisible:
+    element:
+      text: "Import backup"
+    speed: 80
+    timeout: 45000
+- tapOn: "Import backup"
+- tapOn:
+    id: "dialog-destructive" # Replace all
+# The system file picker: the file is usually listed straight away; otherwise go to Downloads.
+- runFlow:
+    when:
+      notVisible: ${BACKUP}
+    commands:
+      - tapOn:
+          label: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: ${BACKUP}
+- assertVisible: "Import complete"
+- tapOn:
+    id: "dialog-default"

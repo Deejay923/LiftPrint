@@ -2,32 +2,16 @@
 # Aug–Nov 2026) with Profile → Import backup → Replace, then check History's month headers and
 # paging, PR badges, and an exercise page's records, chart and animation angles.
 #
-# Needs the fixture on the emulator first:  node scripts/push-demo-backup.mjs
+# Needs the fixtures on the emulator first:  node scripts/push-test-backups.mjs
 # (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
 # Fixture source: src/test/demoData.ts, checked by src/test/__tests__/demoData.test.ts.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element:
-      text: "Import backup"
-- tapOn: "Import backup"
-- tapOn:
-    id: "dialog-destructive" # Replace all
-
-# The system file picker: the file is usually listed straight away; otherwise go to Downloads.
+- runFlow: subflows/quick-start.yaml
 - runFlow:
-    when:
-      notVisible: "liftprint-DEMO-backup.json"
-    commands:
-      - tapOn:
-          label: "Show roots"
-      - tapOn: "Downloads"
-- tapOn: "liftprint-DEMO-backup.json"
-- assertVisible: "Import complete"
-- tapOn:
-    id: "dialog-default"
+    file: subflows/import-backup.yaml
+    env:
+      BACKUP: liftprint-DEMO-backup.json
 
 # History: newest month first, with the month's total in the header.
 - tapOn: "Workout"

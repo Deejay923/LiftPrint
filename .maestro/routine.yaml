@@ -1,7 +1,7 @@
 # Build a routine, start it, log one set, finish, and get the "update routine?" prompt.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Workout"
 - tapOn:
     id: "new-routine"

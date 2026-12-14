@@ -1,30 +1,16 @@
-# Log a workout, see the summary, open it from History, edit the reps, then delete it.
+# Open the seeded workout from History, edit the reps, then delete it.
+# Logging it and its summary are log-workout's job: this flow starts from the SEED backup.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/seed.yaml
 - tapOn: "Workout"
-- runFlow: subflows/start-bench.yaml
-- tapOn:
-    text: "Skip rest"
-    optional: true
-- tapOn:
-    id: "finish-workout"
-- tapOn:
-    id: "dialog-default"
-- assertVisible: "Workout complete"
-# First session of the lift: the baseline, so no records.
-- assertVisible: ".*first session sets the baseline.*"
-- assertVisible:
-    id: "past-set"
-    text: "135 lb × 10"
-- tapOn:
-    id: "summary-done"
 
-# Open it again from the History list on the Workout tab.
+# Open it from the History list on the Workout tab.
+# Its History row, by title: the seeded Chest routine's card also lists Bench Press.
 - scrollUntilVisible:
     element:
-      text: ".*Bench Press \\(Barbell\\).*"
-- tapOn: ".*Bench Press \\(Barbell\\).*"
+      text: "Evening workout · .*"
+- tapOn: "Evening workout · .*"
 - assertVisible:
     id: "workout-stats"
 - tapOn:

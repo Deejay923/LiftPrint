@@ -1,7 +1,7 @@
 # 2b: change scheme mid-workout → guided line; switch equipment; remove a set; plates; warm-ups.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: onboarding.yaml
+- runFlow: subflows/quick-start.yaml
 - tapOn: "Workout"
 - runFlow: subflows/start-bench.yaml
 - tapOn:

@@ -7,25 +7,13 @@ import { exerciseHistory, workoutCountsByMonth } from '@/db/history';
 import { migrateDb } from '@/db/schema';
 import { bestsFor } from '@/lib/prs';
 import { buildDemoBackup, DEMO_DELOAD_WEEK, DEMO_MISSED_LEGS_WEEK, DEMO_WEEKS, demoWorkouts } from '@/test/demoData';
+import { expectMatchesFixture } from '@/test/fixtureFile';
 import { createTestDb } from '@/test/nodeDb';
 
 /**
- * The backup the Maestro flow history-demo.yaml imports (scripts/push-demo-backup.sh copies it to
- * the emulator). Regenerate after a schema or seed change with:
- *   UPDATE_DEMO_FIXTURE=1 npx jest src/test/__tests__/demoData.test.ts
+ * The backup the Maestro flow history-demo.yaml imports (scripts/push-test-backups.mjs copies it to
+ * the emulators). Regenerate after a schema or seed change with:  UPDATE_FIXTURES=1 npx jest src/test
  */
-// Node built-ins via require, like src/test/nodeDb.ts (the app's tsconfig has no Node types).
-/* eslint-disable @typescript-eslint/no-require-imports */
-const fs = require('node:fs') as {
-  existsSync(p: string): boolean;
-  mkdirSync(p: string, o: { recursive: boolean }): void;
-  readFileSync(p: string, enc: 'utf8'): string;
-  writeFileSync(p: string, data: string): void;
-};
-const path = require('node:path') as { join(...p: string[]): string; dirname(p: string): string };
-/* eslint-enable @typescript-eslint/no-require-imports */
-// Jest runs from the project root.
-const FIXTURE = path.join(process.cwd(), '.maestro', 'fixtures', 'liftprint-DEMO-backup.json');
 
 async function demo() {
   const db = createTestDb();
@@ -101,11 +89,6 @@ describe('demo history', () => {
 
   it('matches the committed Maestro fixture', async () => {
     const { backup } = await demo();
-    const text = JSON.stringify(backup, null, 1) + '\n';
-    if (process.env.UPDATE_DEMO_FIXTURE === '1' || !fs.existsSync(FIXTURE)) {
-      fs.mkdirSync(path.dirname(FIXTURE), { recursive: true });
-      fs.writeFileSync(FIXTURE, text);
-    }
-    expect(fs.readFileSync(FIXTURE, 'utf8')).toBe(text);
+    expectMatchesFixture('liftprint-DEMO-backup.json', backup);
   });
 });

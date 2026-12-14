@@ -54,7 +54,8 @@
     "test:watch": "jest --watchAll",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "e2e": "node scripts/push-demo-backup.mjs && maestro test .maestro"
+    "e2e": "node scripts/push-test-backups.mjs && maestro test .maestro",
+    "e2e:parallel": "node scripts/push-test-backups.mjs emulator-5554 && node scripts/push-test-backups.mjs emulator-5556 && maestro test --device emulator-5554,emulator-5556 --shard-split 2 .maestro"
   },
   "jest": {
     "preset": "jest-expo",
