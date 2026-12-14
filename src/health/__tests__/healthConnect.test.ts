@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as HC from 'react-native-health-connect';
 
-import { dayRange, getHealthStatus, grantedReadTypes, readHealthDay, readLatestWeight, readWeightHistory } from '../healthConnect';
+import { connectHealth, dayRange, getHealthStatus, grantedReadTypes, readHealthDay, readLatestWeight, readWeightHistory } from '../healthConnect';
 
 jest.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
@@ -62,12 +62,31 @@ describe('getHealthStatus', () => {
 
   it('reports granted read types', async () => {
     hc.getGrantedPermissions.mockResolvedValue([{ accessType: 'read', recordType: 'Steps' }] as never);
-    expect(await getHealthStatus()).toEqual({ kind: 'available', granted: ['Steps'] });
+    expect(await getHealthStatus()).toEqual({ kind: 'available', granted: ['Steps'], history: false });
+  });
+
+  it('reports whether reading older than 30 days is allowed', async () => {
+    hc.getGrantedPermissions.mockResolvedValue([
+      { accessType: 'read', recordType: 'Weight' },
+      { accessType: 'read', recordType: 'ReadHealthDataHistory' },
+    ] as never);
+    expect(await getHealthStatus()).toEqual({ kind: 'available', granted: ['Weight'], history: true });
   });
 
   it('treats a native error as unavailable instead of crashing', async () => {
     hc.getSdkStatus.mockRejectedValue(new Error('boom'));
     expect(await getHealthStatus()).toEqual({ kind: 'unavailable' });
+  });
+});
+
+describe('connectHealth', () => {
+  it('asks for the history permission along with the read types', async () => {
+    hc.getSdkStatus.mockResolvedValue(3);
+    hc.initialize.mockResolvedValue(true as never);
+    hc.getGrantedPermissions.mockResolvedValue([] as never);
+    await connectHealth();
+    const asked = hc.requestPermission.mock.calls[0][0] as { recordType: string }[];
+    expect(asked.map((p) => p.recordType)).toEqual(['Steps', 'ActiveCaloriesBurned', 'Weight', 'ReadHealthDataHistory']);
   });
 });
 

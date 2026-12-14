@@ -58,5 +58,6 @@ export function useHealth() {
   }, [refresh]);
 
   const granted = status?.kind === 'available' ? status.granted : [];
-  return { status, day, updatedAt, granted, connected: granted.length > 0, refresh, connect };
+  const history = status?.kind === 'available' ? status.history : false;
+  return { status, day, updatedAt, granted, history, connected: granted.length > 0, refresh, connect };
 }

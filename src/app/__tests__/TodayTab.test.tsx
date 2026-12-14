@@ -123,7 +123,7 @@ describe('Today tab', () => {
     }
     await saveSettings(mockDb, { unit: 'kg' });
     await show();
-    expect(await screen.findByText('−1.0 kg vs last week')).toBeTruthy();
+    expect(await screen.findByText('−1.0 kg vs the 2 weeks before')).toBeTruthy();
   });
 
   it('says there are not enough weigh-ins yet', async () => {

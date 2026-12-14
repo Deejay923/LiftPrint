@@ -11,7 +11,7 @@ function renderCard(props: Partial<Parameters<typeof HealthCard>[0]> = {}) {
   const onConnect = jest.fn();
   return render(
     <HealthCard
-      status={{ kind: 'available', granted: [...ALL] }}
+      status={{ kind: 'available', granted: [...ALL], history: true }}
       day={{ steps: 8412, activeKcal: 420, weight: { kg: toKg(184.6, 'lb'), time: new Date().toISOString() } }}
       unit="lb"
       updatedAt={null}
@@ -28,7 +28,7 @@ describe('HealthCard', () => {
   });
 
   it('offers to connect when nothing is granted', async () => {
-    const onConnect = await renderCard({ status: { kind: 'available', granted: [] }, day: null });
+    const onConnect = await renderCard({ status: { kind: 'available', granted: [], history: true }, day: null });
     await fireEvent.press(screen.getByRole('button', { name: 'Connect Health Connect' }));
     expect(onConnect).toHaveBeenCalled();
   });
@@ -49,7 +49,7 @@ describe('HealthCard', () => {
   });
 
   it('hides what was not granted', async () => {
-    await renderCard({ status: { kind: 'available', granted: ['Steps'] } });
+    await renderCard({ status: { kind: 'available', granted: ['Steps'], history: true } });
     expect(screen.getByTestId('health-steps')).toBeOnTheScreen();
     expect(screen.queryByTestId('health-active-kcal')).toBeNull();
     expect(screen.queryByTestId('health-weight')).toBeNull();

@@ -60,7 +60,7 @@ export function WeightSection({
         {headline}
       </T>
       <T variant="small" muted>
-        Last 7 days vs the 7 before
+        Last 7 days vs the 2 weeks before
       </T>
       {goal != null && !goalOnChart ? (
         <T variant="small" muted testID="progress-weight-goal">

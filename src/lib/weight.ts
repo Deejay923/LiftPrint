@@ -26,12 +26,13 @@ function windowAverage(rows: readonly DatedWeight[], from: string, to: string): 
 }
 
 /**
- * The last 7 days' average weight against the 7 days before (today and the 6 days before it, then
- * the 7 before those). Each window needs MIN_WEIGH_INS weigh-ins, else there's no trend yet.
+ * The last 7 days' average weight (today and the 6 days before) against the 14 days before those.
+ * The baseline is two weeks wide because most people don't weigh in daily, and one thin week
+ * shouldn't hide the trend. Each window needs MIN_WEIGH_INS weigh-ins, else there's no trend yet.
  */
 export function weightTrend(rows: readonly DatedWeight[], today: string): WeightTrend {
   const cur = windowAverage(rows, addDays(today, -6), today);
-  const prev = windowAverage(rows, addDays(today, -13), addDays(today, -7));
+  const prev = windowAverage(rows, addDays(today, -20), addDays(today, -7));
   if (cur.n < MIN_WEIGH_INS || prev.n < MIN_WEIGH_INS) return { kind: 'not-enough' };
   return { kind: 'ok', currentAvgKg: cur.avg, previousAvgKg: prev.avg, deltaKg: cur.avg - prev.avg };
 }
@@ -41,12 +42,12 @@ export function formatWeight(kg: number, unit: WeightUnit): string {
   return `${(Math.round(fromKg(kg, unit) * 10) / 10).toFixed(1)} ${unit}`;
 }
 
-/** "+0.4 lb vs last week" / "−0.4 kg vs last week" / "No change vs last week". */
+/** "+0.4 lb vs the 2 weeks before" / "−0.4 kg vs the 2 weeks before" / "No change vs before". */
 export function trendLine(t: WeightTrend, unit: WeightUnit): string {
   if (t.kind === 'not-enough') return 'Not enough weigh-ins yet';
   const d = Math.round(fromKg(Math.abs(t.deltaKg), unit) * 10) / 10;
-  if (d === 0) return 'No change vs last week';
-  return `${t.deltaKg < 0 ? '−' : '+'}${d.toFixed(1)} ${unit} vs last week`;
+  if (d === 0) return 'No change vs before';
+  return `${t.deltaKg < 0 ? '−' : '+'}${d.toFixed(1)} ${unit} vs the 2 weeks before`;
 }
 
 export const SCALE_NOTE =

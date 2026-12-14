@@ -21,14 +21,14 @@ describe('weightTrend', () => {
   it('needs MIN_WEIGH_INS in each window', () => {
     expect(MIN_WEIGH_INS).toBe(2);
     const cur = [row('2026-12-09', 80), row('2026-12-11', 80), row('2026-12-14', 80)];
-    const prev = [row('2026-12-01', 80)];
+    const prev = [row('2026-11-30', 80)];
     expect(weightTrend([...cur, ...prev], TODAY).kind).toBe('not-enough');
     expect(weightTrend([...cur, ...prev, row('2026-12-07', 80)], TODAY).kind).toBe('ok');
   });
 
   it('puts the window edges on the right days', () => {
-    // 12-08 is the first day of the current window, 12-07 the last of the previous, 12-01 the first of that.
-    const rows = [row('2026-11-30', 90), row('2026-12-01', 80), row('2026-12-02', 80), row('2026-12-07', 80), row('2026-12-08', 79), row('2026-12-09', 79), row('2026-12-14', 79), row('2026-12-15', 50)];
+    // 12-08 is the first day of the current window, 12-07 the last of the baseline, 11-24 its first day.
+    const rows = [row('2026-11-23', 90), row('2026-11-24', 80), row('2026-12-01', 80), row('2026-12-02', 80), row('2026-12-07', 80), row('2026-12-08', 79), row('2026-12-09', 79), row('2026-12-14', 79), row('2026-12-15', 50)];
     const t = weightTrend(rows, TODAY);
     expect(t.kind === 'ok' && t.deltaKg).toBeCloseTo(-1, 5);
   });
@@ -42,9 +42,9 @@ describe('formatting', () => {
 
   it('words the trend, with a real minus sign', () => {
     const ok = (d: number) => ({ kind: 'ok' as const, currentAvgKg: 80 + d, previousAvgKg: 80, deltaKg: d });
-    expect(trendLine(ok(-0.4), 'kg')).toBe('−0.4 kg vs last week');
-    expect(trendLine(ok(0.25), 'kg')).toBe('+0.3 kg vs last week');
-    expect(trendLine(ok(0.01), 'kg')).toBe('No change vs last week');
+    expect(trendLine(ok(-0.4), 'kg')).toBe('−0.4 kg vs the 2 weeks before');
+    expect(trendLine(ok(0.25), 'kg')).toBe('+0.3 kg vs the 2 weeks before');
+    expect(trendLine(ok(0.01), 'kg')).toBe('No change vs before');
     expect(trendLine({ kind: 'not-enough' }, 'kg')).toBe('Not enough weigh-ins yet');
   });
 });
@@ -59,6 +59,14 @@ describe('trendHeadline', () => {
     expect(trendHeadline(none, 'kg', null, TODAY)).toBe('Not enough weigh-ins yet');
   });
   it('passes a real trend through', () => {
-    expect(trendHeadline({ kind: 'ok', currentAvgKg: 80, previousAvgKg: 81, deltaKg: -1 }, 'kg', TODAY, TODAY)).toBe('−1.0 kg vs last week');
+    expect(trendHeadline({ kind: 'ok', currentAvgKg: 80, previousAvgKg: 81, deltaKg: -1 }, 'kg', TODAY, TODAY)).toBe('−1.0 kg vs the 2 weeks before');
   });
+});
+
+it('uses a two-week baseline, so a thin previous week does not hide the trend', () => {
+  const rows = [row('2026-12-05', 81), row('2026-11-26', 81), row('2026-12-09', 80), row('2026-12-12', 80)];
+  const t = weightTrend(rows, TODAY);
+  expect(t.kind).toBe('ok');
+  // 11-24 is the first day of the baseline (20 days back); 11-23 is out.
+  expect(weightTrend([row('2026-11-23', 81), row('2026-12-05', 81), row('2026-12-09', 80), row('2026-12-12', 80)], TODAY).kind).toBe('not-enough');
 });

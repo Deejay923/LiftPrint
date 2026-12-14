@@ -25,7 +25,13 @@ export type HealthRecordType = 'Steps' | 'ActiveCaloriesBurned' | 'Weight';
 
 export const READ_TYPES: HealthRecordType[] = ['Steps', 'ActiveCaloriesBurned', 'Weight'];
 
-const READ_PERMISSIONS = READ_TYPES.map((recordType) => ({ accessType: 'read' as const, recordType }));
+/**
+ * Without this extra permission Health Connect only returns data from the 30 days before the user
+ * first allowed access, however far back we ask. It is requested together with the read types.
+ */
+const HISTORY_PERMISSION = { accessType: 'read' as const, recordType: 'ReadHealthDataHistory' as const };
+
+const READ_PERMISSIONS = [...READ_TYPES.map((recordType) => ({ accessType: 'read' as const, recordType })), HISTORY_PERMISSION];
 
 export type HealthStatus =
   /** Not Android, or Health Connect isn't on this phone. */
@@ -33,7 +39,7 @@ export type HealthStatus =
   /** Health Connect is installed but needs an update from the Play Store. */
   | { kind: 'needs_update' }
   /** Available; `granted` lists which of our read types the user allowed (may be empty). */
-  | { kind: 'available'; granted: HealthRecordType[] };
+  | { kind: 'available'; granted: HealthRecordType[]; /** The user allowed reading data older than 30 days. */ history: boolean };
 
 export interface LatestWeight {
   kg: number;
@@ -59,6 +65,10 @@ export function grantedReadTypes(granted: { accessType?: string; recordType?: st
   return READ_TYPES.filter((t) => granted.some((p) => p.accessType === 'read' && p.recordType === t));
 }
 
+export function hasHistoryPermission(granted: { accessType?: string; recordType?: string }[]): boolean {
+  return granted.some((p) => p.accessType === 'read' && p.recordType === 'ReadHealthDataHistory');
+}
+
 export async function getHealthStatus(): Promise<HealthStatus> {
   if (Platform.OS !== 'android') return { kind: 'unavailable' };
   try {
@@ -66,7 +76,8 @@ export async function getHealthStatus(): Promise<HealthStatus> {
     if (sdk === SdkAvailabilityStatus.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) return { kind: 'needs_update' };
     if (sdk !== SdkAvailabilityStatus.SDK_AVAILABLE) return { kind: 'unavailable' };
     if (!(await initialize())) return { kind: 'unavailable' };
-    return { kind: 'available', granted: grantedReadTypes(await getGrantedPermissions()) };
+    const permissions = await getGrantedPermissions();
+    return { kind: 'available', granted: grantedReadTypes(permissions), history: hasHistoryPermission(permissions) };
   } catch {
     return { kind: 'unavailable' };
   }

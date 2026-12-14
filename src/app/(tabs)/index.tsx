@@ -54,7 +54,7 @@ export default function Today() {
       dayTotals(db, today),
       goalsOn(db, today, current),
       getWeighIn(db, today),
-      listWeighIns(db, addDays(today, -13), today),
+      listWeighIns(db, addDays(today, -20), today),
       loadSuggestion(db),
       workoutsDoneOn(db, today),
     ]);
@@ -76,7 +76,7 @@ export default function Today() {
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
-  useWeightSync(health.granted, health.updatedAt, () => void load());
+  useWeightSync(health.granted, health.updatedAt, () => void load(), health.history);
 
   const onRefresh = async () => {
     setRefreshing(true);

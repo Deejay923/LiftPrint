@@ -84,7 +84,7 @@ describe('Progress tab', () => {
     }
     await saveSettings(mockDb, { unit: 'kg' });
     await show();
-    expect(await screen.findByTestId('progress-weight-headline')).toHaveTextContent('−1.0 kg vs last week');
+    expect(await screen.findByTestId('progress-weight-headline')).toHaveTextContent('−1.0 kg vs the 2 weeks before');
     expect(screen.queryByText('Log your first weigh-in on Today')).toBeNull();
   });
 

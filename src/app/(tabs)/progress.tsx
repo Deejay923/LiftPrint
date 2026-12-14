@@ -64,10 +64,10 @@ export default function Progress() {
     const first = rangeStart(range, today) ?? (await firstDataDate(db)) ?? today;
     const from = first > today ? today : first;
     const current = { kcal: kcalGoal, protein: proteinGoal, carbs: carbsGoal, fat: fatGoal };
-    // Weigh-ins from 6 days earlier so the 7-day average is complete at the start of the range.
+    // Only the weigh-ins the chart draws, so the average line never starts above its own dots.
     const [weighIns, recent, any, days, goals, sets, workoutDates] = await Promise.all([
-      listWeighIns(db, addDays(from, -6), today),
-      listWeighIns(db, addDays(today, -13), today),
+      listWeighIns(db, from, today),
+      listWeighIns(db, addDays(today, -20), today),
       hasAnyWeighIn(db),
       nutritionDays(db, from, today),
       goalsForRange(db, from, today, current),
