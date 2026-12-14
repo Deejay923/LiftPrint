@@ -1,7 +1,7 @@
 /** Log calories without a food: ?date=&meal= adds, ?entryId= edits one. Blank kcal is worked out from the macros. */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -87,7 +87,11 @@ export default function QuickAdd() {
   };
 
   /** No confirmation: the Undo bar replaces it. */
+  const removing = useRef(false);
   const remove = async () => {
+    // A second tap would snapshot nothing, replace the Undo with an empty one and go back twice.
+    if (removing.current) return;
+    removing.current = true;
     try {
       const snapshot = await snapshotEntries(db, [p.entryId!]);
       await deleteEntry(db, p.entryId!);
@@ -97,6 +101,7 @@ export default function QuickAdd() {
         diaryEvents.emit();
       });
     } catch (e) {
+      removing.current = false;
       Dialog.alert("Couldn't delete", e instanceof Error ? e.message : String(e));
     }
   };

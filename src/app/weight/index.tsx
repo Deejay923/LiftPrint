@@ -1,7 +1,7 @@
 /** Weight history: every weigh-in, newest first. Add one for a past day, edit or delete any. */
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { toKg } from '@/lib/units';
 import { formatWeight } from '@/lib/weight';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';
+import { weightEvents } from '@/state/weightEvents';
 import { space, useTheme } from '@/theme';
 
 export default function WeightHistory() {
@@ -40,6 +41,7 @@ export default function WeightHistory() {
       void load();
     }, [load]),
   );
+  useEffect(() => weightEvents.subscribe(() => void load()), [load]);
 
   const fail = (what: string) => (e: unknown) => Dialog.alert(`Couldn't ${what}`, e instanceof Error ? e.message : String(e));
 
@@ -53,9 +55,10 @@ export default function WeightHistory() {
       const snapshot = [{ table: 'body_weights' as const, rows: await snapshotRows(db, 'body_weights', 'date', [w.date]) }];
       await deleteWeighIn(db, w.date);
       await load();
+      // The undo may run after this screen is gone: it only touches the database and tells screens.
       showUndo('Weigh-in deleted', async () => {
         await restoreRows(db, snapshot);
-        await load();
+        weightEvents.emit();
       });
     } catch (e) {
       fail('delete the weigh-in')(e);
@@ -77,7 +80,7 @@ export default function WeightHistory() {
                 ADD A WEIGH-IN
               </T>
               <DateSwitcher date={date} onChange={(d) => setDate(d > toLocalDate() ? toLocalDate() : d)} />
-              <Button title={`Enter weight for ${formatDateLabel(date)}`} onPress={() => setEditing({ date } as WeighIn)} testID="weight-add-enter" />
+              <Button title={`Enter weight for ${formatDateLabel(date)}`} onPress={() => setEditing(rows?.find((w) => w.date === date) ?? ({ date } as WeighIn))} testID="weight-add-enter" />
               <Button title="Close" variant="ghost" onPress={() => setAdding(false)} />
             </Card>
           ) : undefined

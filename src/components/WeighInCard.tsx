@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { Dialog } from '@/components/Dialog';
 import { PromptSheet } from '@/components/Sheet';
 import { Button, Card, Row, T } from '@/components/ui';
 import type { WeighIn } from '@/db/bodyweight';
@@ -78,7 +79,9 @@ export function WeighInCard({
         validate={(t) => weightError(t, unit)}
         onSubmit={(t) => {
           const input = parseWeightInput(t, unit)!;
-          void onSave(toKg(input, unit), input);
+          void Promise.resolve()
+            .then(() => onSave(toKg(input, unit), input))
+            .catch((e: unknown) => Dialog.alert("Couldn't save the weight", e instanceof Error ? e.message : String(e)));
         }}
         onClose={() => setAsking(false)}
       />

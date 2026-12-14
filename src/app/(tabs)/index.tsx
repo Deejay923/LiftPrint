@@ -24,6 +24,7 @@ import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { diaryEvents } from '@/state/diaryEvents';
 import { historyEvents } from '@/state/historyEvents';
 import { useSettings } from '@/state/SettingsContext';
+import { weightEvents } from '@/state/weightEvents';
 import { space, useTheme } from '@/theme';
 
 export default function Today() {
@@ -74,6 +75,7 @@ export default function Today() {
   // An undo can change the diary or history behind this screen.
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
+  useEffect(() => weightEvents.subscribe(() => void load()), [load]);
   useWeightSync(health.granted, health.updatedAt, () => void load());
 
   const onRefresh = async () => {

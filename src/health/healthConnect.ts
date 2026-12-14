@@ -108,7 +108,10 @@ export async function readLatestWeight(now = new Date()): Promise<LatestWeight |
   return { kg: r.weight.inKilograms, time: r.time };
 }
 
-/** Every weigh-in since `since` (at most 20 pages of 500), for the weight history. Null when it can't be read. */
+/**
+ * Every weigh-in since `since` (at most 20 pages of 500), for the weight history. Null when it can't
+ * be read. Newest first, so if the cap is ever hit it's the oldest readings that are left out.
+ */
 export async function readWeightHistory(since: Date, now = new Date()): Promise<{ kg: number; time: string }[] | null> {
   const out: { kg: number; time: string }[] = [];
   let pageToken: string | undefined;
@@ -116,7 +119,7 @@ export async function readWeightHistory(since: Date, now = new Date()): Promise<
     const res = await safe(() =>
       readRecords('Weight', {
         timeRangeFilter: { operator: 'between', startTime: since.toISOString(), endTime: now.toISOString() },
-        ascendingOrder: true,
+        ascendingOrder: false,
         pageSize: 500,
         pageToken,
       }),

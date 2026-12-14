@@ -548,7 +548,13 @@ async function seedGoalHistory(db: Db): Promise<void> {
   );
   const num = (key: string, fallback: number) => {
     const r = rows.find((x) => x.key === key);
-    const n = r ? Number(JSON.parse(r.value)) : NaN;
+    let n = NaN;
+    try {
+      // A corrupt value must not abort the migration (the app wouldn't open); loadSettings ignores it too.
+      if (r) n = Number(JSON.parse(r.value));
+    } catch {
+      n = NaN;
+    }
     return Number.isFinite(n) ? n : fallback;
   };
   const first = await db.getFirstAsync<{ d: string | null }>(
