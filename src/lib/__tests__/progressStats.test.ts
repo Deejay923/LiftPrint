@@ -125,20 +125,26 @@ describe('hardSetsByMuscle', () => {
 });
 
 describe('muscleTable', () => {
-  it('divides by every week in the range, empty ones included, and sorts by this week', () => {
+  it('divides by the range\'s weeks, empty ones included, and sorts by this week', () => {
     const sets = [
       set({ date: '2026-12-07', primary_muscle: 'lats', secondary_muscles: '[]' }),
       set({ date: '2026-12-07', primary_muscle: 'lats', secondary_muscles: '[]' }),
       set({ date: '2026-12-14', primary_muscle: 'chest', secondary_muscles: '[]' }),
       set({ date: '2026-11-01', primary_muscle: 'quads', secondary_muscles: '[]' }), // outside the range
     ];
-    // 4 weeks: 23 Nov, 30 Nov, 7 Dec, 14 Dec
-    const rows = muscleTable(sets, '2026-12-14', '2026-11-23', '2026-12-14', 1);
+    // exactly 4 weeks: 23 Nov .. 20 Dec
+    const rows = muscleTable(sets, '2026-12-14', '2026-11-23', '2026-12-20', 1);
     expect(rows).toEqual([
       { muscle: 'chest', thisWeek: 1, avgPerWeek: 0.25 },
       { muscle: 'lats', thisWeek: 0, avgPerWeek: 0.5 },
     ]);
   });
+});
+
+it('does not dilute a range that ends mid-week', () => {
+  const sets = [set({ date: '2026-12-14', primary_muscle: 'chest', secondary_muscles: '[]' })];
+  // 14 days = 2 weeks
+  expect(muscleTable(sets, '2026-12-14', '2026-12-01', '2026-12-14', 1)[0].avgPerWeek).toBeCloseTo(1 / 2, 5);
 });
 
 describe('weeklyVolume and workoutsPerBucket', () => {

@@ -179,7 +179,8 @@ export interface MuscleRow {
 
 /**
  * One row per muscle with sets in the range: this week's hard sets and the average per week over
- * the whole range (empty weeks count). Sorted by this week, then the average, then name.
+ * the whole range (empty weeks count; the divisor is days / 7, at least 1). Sorted by this week, then the
+ * average, then name.
  */
 export function muscleTable(
   sets: readonly TrainingSet[],
@@ -191,7 +192,8 @@ export function muscleTable(
   const inRangeSets = sets.filter((s) => s.date >= rangeFrom && s.date <= rangeTo);
   const total = hardSetsByMuscle(inRangeSets);
   const week = hardSetsByMuscle(inRangeSets.filter((s) => s.date >= thisWeekStart));
-  const weeks = Math.max(1, buckets(rangeFrom, rangeTo, 'week', weekStart).length);
+  // Exact days / 7, not whole week buckets, so a range that starts or ends mid-week isn't diluted.
+  const weeks = Math.max(1, (daysBetween(rangeFrom, rangeTo) + 1) / 7);
   return Object.keys(total)
     .map((muscle) => ({ muscle, thisWeek: week[muscle] ?? 0, avgPerWeek: total[muscle] / weeks }))
     .sort((a, b) => b.thisWeek - a.thisWeek || b.avgPerWeek - a.avgPerWeek || a.muscle.localeCompare(b.muscle));

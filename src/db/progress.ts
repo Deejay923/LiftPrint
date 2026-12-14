@@ -57,3 +57,8 @@ export async function firstDataDate(db: Db): Promise<string | null> {
   );
   return r?.d ?? null;
 }
+
+/** Whether any weigh-in exists at all, to tell "no data yet" from "none in this range". */
+export async function hasAnyWeighIn(db: Db): Promise<boolean> {
+  return (await db.getFirstAsync(`SELECT 1 AS x FROM body_weights LIMIT 1`)) != null;
+}
