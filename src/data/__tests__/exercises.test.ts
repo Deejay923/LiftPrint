@@ -53,10 +53,10 @@ describe('built-in exercise library', () => {
     }
   });
 
-  it('gives full write-ups (steps + cues + mistakes) to at least 40 lifts', () => {
-    const full = SEED_EXERCISES.filter((e) => e.steps?.length && e.cues?.length && e.mistakes?.length);
-    expect(full.length).toBeGreaterThanOrEqual(40);
-    for (const e of full) {
+  it('gives every exercise a full write-up (steps + cues + mistakes)', () => {
+    const missing = SEED_EXERCISES.filter((e) => !(e.steps?.length && e.cues?.length && e.mistakes?.length)).map((e) => e.slug);
+    expect(missing).toEqual([]);
+    for (const e of SEED_EXERCISES) {
       expect(e.steps!.length).toBeGreaterThanOrEqual(3);
       for (const line of [...e.steps!, ...e.cues!, ...e.mistakes!]) {
         expect(line.trim().length).toBeGreaterThan(3);

@@ -1,0 +1,83 @@
+# Months of history (stage 3b): import the DEMO backup (17 weeks of push / pull / legs,
+# Aug–Nov 2026) with Profile → Import backup → Replace, then check History's month headers and
+# paging, PR badges, and an exercise page's records, chart and animation angles.
+#
+# Needs the fixture on the emulator first:  node scripts/push-demo-backup.mjs
+# (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
+# Fixture source: src/test/demoData.ts, checked by src/test/__tests__/demoData.test.ts.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      text: "Import backup"
+- tapOn: "Import backup"
+- tapOn:
+    id: "dialog-destructive" # Replace all
+
+# The system file picker: the file is usually listed straight away; otherwise go to Downloads.
+- runFlow:
+    when:
+      notVisible: "liftprint-DEMO-backup.json"
+    commands:
+      - tapOn:
+          label: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: "liftprint-DEMO-backup.json"
+- assertVisible: "Import complete"
+- tapOn:
+    id: "dialog-default"
+
+# History: newest month first, with the month's total in the header.
+- tapOn: "Workout"
+- scrollUntilVisible:
+    element:
+      id: "history-see-all"
+- tapOn:
+    id: "history-see-all"
+- assertVisible: "NOVEMBER 2026 · 13 WORKOUTS"
+- assertVisible: "DEMO Run · .*" # the most recent session (Sat 28 Nov)
+- assertVisible: "🏆 .*" # PR badges on the rows
+# Paging: the oldest month only loads after scrolling through the later ones.
+- scrollUntilVisible:
+    element:
+      text: "OCTOBER 2026 · 14 WORKOUTS"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "AUGUST 2026 · 14 WORKOUTS"
+    timeout: 60000
+- back
+
+# Bench: four months of progression, ending at 195 lb.
+- scrollUntilVisible:
+    element:
+      id: "exercise-library"
+    direction: UP
+- tapOn:
+    id: "exercise-library"
+- tapOn:
+    id: "exercise-search"
+- inputText: "bench press"
+- hideKeyboard
+- tapOn: "Bench Press \\(Barbell\\)"
+- assertVisible:
+    id: "exercise-title"
+    text: "Bench Press \\(Barbell\\)"
+# The animation's second angle (from the feet: the elbow tuck).
+- assertVisible:
+    id: "exercise-animation"
+- tapOn: "Front"
+- assertVisible:
+    id: "exercise-animation"
+- tapOn: "Records"
+- assertVisible:
+    id: "line-chart"
+- assertVisible: "PERSONAL RECORDS"
+- assertVisible: "Heaviest"
+- assertVisible: "195 lb"
+- tapOn: "History"
+- assertVisible:
+    id: "exercise-session"
+    index: 0

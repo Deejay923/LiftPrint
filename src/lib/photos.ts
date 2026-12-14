@@ -1,0 +1,55 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+
+/**
+ * Your own exercise photos (machine setup, seat position). The picked image is copied into the
+ * app's document directory and only its relative name is stored (exercises.photo_uri), so the
+ * path survives app updates. Backups keep the name but not the image (Profile → Backup says so).
+ */
+const DIR = 'exercise-photos';
+
+export class PhotoPermissionError extends Error {}
+
+/** The file URI for a stored name, or null. */
+export function photoUri(name: string | null | undefined): string | null {
+  if (!name) return null;
+  try {
+    const f = new File(Paths.document, name);
+    return f.exists ? f.uri : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Opens the camera or the gallery; returns the stored name, or null if cancelled. */
+export async function pickPhoto(source: 'camera' | 'library', exerciseId: string): Promise<string | null> {
+  const perm =
+    source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    throw new PhotoPermissionError(
+      source === 'camera'
+        ? 'Camera access is off for LiftPrint. Turn it on in Android Settings → Apps → LiftPrint → Permissions.'
+        : 'Photo access is off for LiftPrint. Turn it on in Android Settings → Apps → LiftPrint → Permissions.',
+    );
+  }
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [4, 3], quality: 0.7 };
+  const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  if (result.canceled || !result.assets?.length) return null;
+
+  new Directory(Paths.document, DIR).create({ idempotent: true, intermediates: true });
+  const safe = exerciseId.replace(/[^a-zA-Z0-9-]/g, '_');
+  const name = `${DIR}/${safe}-${Date.now()}.jpg`;
+  await new File(result.assets[0].uri).copy(new File(Paths.document, name));
+  return name;
+}
+
+/** Removes a stored photo file. Missing files are fine. */
+export function deletePhoto(name: string | null | undefined): void {
+  if (!name) return;
+  try {
+    const f = new File(Paths.document, name);
+    if (f.exists) f.delete();
+  } catch {
+    // Best effort: an orphaned file costs a little space, nothing else.
+  }
+}

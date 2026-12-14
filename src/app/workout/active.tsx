@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
@@ -22,6 +22,8 @@ import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
 import { isCompound, isUnilateral } from '@/lib/exercise';
+import { firstTimeGuidance } from '@/lib/guidance';
+import { photoUri } from '@/lib/photos';
 import { alignPrevious } from '@/lib/previous';
 import { bumpedWeight, failureFeedback, isFirstFailure, progressionFor } from '@/lib/progression';
 import { describeHit, type PrHit } from '@/lib/prs';
@@ -208,6 +210,7 @@ export default function ActiveWorkout() {
     const { entry, index } = exMenu;
     const ex = entry.exercise;
     const opts: SheetOption[] = [
+      { label: 'How to, history & records', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } }) },
       { label: entry.we.notes ? 'Edit note' : 'Add note for today', onPress: () => setPrompt({ kind: 'notes', weId: entry.we.id, initial: entry.we.notes ?? '' }) },
       {
         label: ex.setup_note ? 'Edit machine setup' : 'Add machine setup (seat, pin…)',
@@ -468,6 +471,14 @@ const ExerciseCard = memo(function ExerciseCard({
   const guide = guided ? guidedLine(entry.sets, window) : null;
   const anyFailure = entry.sets.some((s) => s.target_to_failure && !s.completed);
   const nothingDone = !entry.sets.some((s) => s.completed);
+  // Never logged: say how to find a starting weight (no made-up numbers). It stays until the first
+  // tick, not the first keystroke: hiding it mid-typing shifts the row and the field loses a digit.
+  const firstTime =
+    previous.length === 0 && nothingDone
+      ? firstTimeGuidance({ log_type: ex.log_type, load_type: ex.load_type, equipment: ex.equipment, compound: isCompound(ex) }, firstRange(entry))
+      : null;
+  const photo = photoUri(ex.photo_uri);
+  const openPage = () => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } });
   const offerWarmups =
     isCompound(ex) && ex.log_type === 'weight_reps' && nothingDone && !entry.sets.some((s) => s.type === 'warmup');
   const lastOpen = [...entry.sets].reverse().find((s) => !s.completed);
@@ -492,10 +503,17 @@ const ExerciseCard = memo(function ExerciseCard({
   return (
     <Card style={{ gap: space.xs }}>
       <Row style={{ justifyContent: 'space-between' }}>
+        {photo ? (
+          <Pressable onPress={openPage} accessibilityRole="button" accessibilityLabel={`Your photo of ${ex.name}`}>
+            <Image source={{ uri: photo }} style={[styles.thumb, { backgroundColor: c.surfaceAlt }]} testID="exercise-thumb" />
+          </Pressable>
+        ) : null}
         <View style={{ flex: 1 }}>
-          <T variant="title" numberOfLines={2}>
-            {ex.name}
-          </T>
+          <Pressable onPress={openPage} accessibilityRole="link" accessibilityLabel={ex.name} accessibilityHint="Opens how to, history and records" testID="exercise-name">
+            <T variant="title" numberOfLines={2}>
+              {ex.name}
+            </T>
+          </Pressable>
           <T variant="small" muted>
             {MUSCLE_LABEL[ex.primary_muscle] ?? ex.primary_muscle} · {EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment}
             {perSide ? ' · each side' : ''}
@@ -523,6 +541,11 @@ const ExerciseCard = memo(function ExerciseCard({
       </Row>
       {hint ? (
         <ProgressionHint hint={hint} entry={entry} prevAligned={prevAligned} onPatch={onPatch} />
+      ) : null}
+      {firstTime ? (
+        <T variant="small" muted testID="first-time-guidance">
+          💡 {firstTime}
+        </T>
       ) : null}
       {ex.setup_note ? (
         <View style={[styles.note, { backgroundColor: c.surfaceAlt }]}>
@@ -719,4 +742,5 @@ const styles = StyleSheet.create({
   content: { padding: space.md, gap: space.md, paddingBottom: space.xxl * 3 },
   colHeader: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, paddingLeft: STRIPE },
   note: { borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  thumb: { width: 48, height: 48, borderRadius: radius.sm },
 });

@@ -48,6 +48,8 @@ export default function RootLayout() {
               <Stack.Screen name="workout/edit" options={{ headerShown: false }} />
               <Stack.Screen name="workout/history" options={{ headerShown: false }} />
               <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="exercise/library" options={{ headerShown: false }} />
+              <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="routine/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="scheme/guide" options={{ headerShown: false, presentation: 'modal' }} />

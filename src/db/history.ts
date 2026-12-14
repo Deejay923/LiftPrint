@@ -40,6 +40,18 @@ export async function exerciseHistory(
   );
 }
 
+/** Names and dates of some workouts, by id (for an exercise's history list). */
+export async function workoutNames(db: Db, ids: string[]): Promise<Map<string, { name: string; local_date: string }>> {
+  const out = new Map<string, { name: string; local_date: string }>();
+  if (ids.length === 0) return out;
+  const rows = await db.getAllAsync<{ id: string; name: string; local_date: string }>(
+    `SELECT id, name, local_date FROM workouts WHERE id IN (${ids.map(() => '?').join(', ')})`,
+    ...ids,
+  );
+  for (const r of rows) out.set(r.id, { name: r.name, local_date: r.local_date });
+  return out;
+}
+
 export interface WorkoutListItem {
   workout: WorkoutRow;
   exerciseNames: string[];

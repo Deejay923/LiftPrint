@@ -4,6 +4,8 @@ import { formatDuration } from '@/lib/dates';
 import { isPerSide } from '@/lib/load';
 import { displayWeight, distanceUnitFor, formatNumber, metresTo, type WeightUnit } from '@/lib/units';
 
+import { formatMachine } from './cardio';
+
 import type { ExerciseFlags } from './exercise';
 
 type LabelledSet = SetType | { type: SetType; to_failure?: number | boolean; rep_max?: number | null };
@@ -59,8 +61,15 @@ export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 
 }
 
 /** A logged set with units, for reading back: "100 kg × 5", "BW +10 kg × 8", "20 kg assist × 8". */
-export function formatLoggedSet(set: SetRow, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'>, unit: WeightUnit): string {
-  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') return formatPrevious(set, ex, unit);
+export function formatLoggedSet(
+  set: SetRow,
+  ex: Pick<ExerciseFlags, 'log_type' | 'load_type'> & { id?: string },
+  unit: WeightUnit,
+): string {
+  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') {
+    const machine = ex.id ? formatMachine(set, ex.id, distanceUnitFor(unit)) : '';
+    return [formatPrevious(set, ex, unit), machine].filter((x) => x && x !== '–').join(' · ') || '–';
+  }
   const w = weightText(set, unit);
   const rw = set.right_weight_kg != null ? rightWeightText(set, unit) : '';
   const weights = rw && rw !== w ? `${w}/${rw}` : w;
@@ -86,6 +95,9 @@ export function copyFromPrevious(prev: SetRow): SetPatch {
     reps_right: prev.reps_right,
     duration_s: prev.duration_s,
     distance_m: prev.distance_m,
+    incline_pct: prev.incline_pct,
+    speed_kmh: prev.speed_kmh,
+    resistance: prev.resistance,
   };
 }
 

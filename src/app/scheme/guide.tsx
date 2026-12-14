@@ -13,6 +13,7 @@ import {
   SCHEME_DISCLAIMER,
   timeCostMinutes,
 } from '@/lib/schemes';
+import { SORENESS_NOTE } from '@/lib/guidance';
 import { space, useTheme } from '@/theme';
 
 export default function SchemeGuide() {
@@ -71,6 +72,9 @@ export default function SchemeGuide() {
 
         <T variant="caption" muted center>
           Times are per exercise, including rests. {SCHEME_DISCLAIMER}
+        </T>
+        <T variant="caption" muted center testID="soreness-note">
+          {SORENESS_NOTE}
         </T>
       </ScrollView>
     </SafeAreaView>

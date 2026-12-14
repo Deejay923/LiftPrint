@@ -58,6 +58,14 @@
           }
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to use your photos for exercise setup pictures.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera for exercise setup photos and food barcodes.",
+          "microphonePermission": false
+        }
+      ],
       "expo-font",
       "expo-asset",
       "react-native-health-connect"

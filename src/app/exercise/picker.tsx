@@ -5,41 +5,17 @@ import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { ExerciseFilterBar, FilterChip as Chip, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
+import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
-import {
-  EQUIPMENT_LABEL,
-  MUSCLE_GROUP,
-  MUSCLE_LABEL,
-  type Equipment,
-  type Muscle,
-  type MuscleGroup,
-} from '@/data/exercises';
+import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
 import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/exercises';
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
-import { matchesSearch } from '@/lib/search';
 import { similarExercises } from '@/lib/similar';
 import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { pickerResult } from '@/state/pickerResult';
 import { radius, space, touch, useTheme } from '@/theme';
-
-const GROUPS: MuscleGroup[] = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio'];
-
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      style={[styles.chip, { backgroundColor: active ? c.accent : c.surfaceAlt }]}
-    >
-      <T variant="small" weight="600" color={active ? c.accentText : c.text}>
-        {label}
-      </T>
-    </Pressable>
-  );
-}
 
 export default function ExercisePicker() {
   const db = useSQLiteContext();
@@ -52,9 +28,10 @@ export default function ExercisePicker() {
    */
   const { for: target, replace, similar } = useLocalSearchParams<{ for?: string; replace?: string; similar?: string }>();
   const [all, setAll] = useState<ExerciseRow[]>([]);
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  const filter = useExerciseFilter(all);
+  const { query, setQuery, group, shown } = filter;
   const [selected, setSelected] = useState<string[]>([]);
+  const [preview, setPreview] = useState<ExerciseRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
 
@@ -63,14 +40,6 @@ export default function ExercisePicker() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db]);
-
-  const shown = useMemo(
-    () =>
-      all.filter(
-        (e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesSearch(e.name, query)),
-      ),
-    [all, group, query],
-  );
 
   /** Replace mode, before any search or filter: the closest swaps for the exercise going out. */
   const suggestions = useMemo(() => {
@@ -160,6 +129,7 @@ export default function ExercisePicker() {
             </T>
           </View>
         ) : null}
+        <PreviewButton name={item.name} onPress={() => setPreview(item)} />
       </Pressable>
     );
   };
@@ -175,13 +145,7 @@ export default function ExercisePicker() {
             <T variant="title">{replace ? 'Replace exercise' : 'Add exercises'}</T>
             <Button title="New" variant="ghost" onPress={() => setCreating(true)} accessibilityLabel="Create custom exercise" />
           </Row>
-          <Field value={query} onChangeText={setQuery} placeholder="Search, e.g. db row" accessibilityLabel="Search exercises" autoCorrect={false} testID="exercise-search" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} keyboardShouldPersistTaps="handled">
-            <Chip label="All" active={group == null} onPress={() => setGroup(null)} />
-            {GROUPS.map((g) => (
-              <Chip key={g} label={g} active={group === g} onPress={() => setGroup(group === g ? null : g)} />
-            ))}
-          </ScrollView>
+          <ExerciseFilterBar {...filter} />
         </View>
 
         <FlatList
@@ -227,6 +191,23 @@ export default function ExercisePicker() {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+
+      <ExercisePreviewSheet
+        exercise={preview}
+        actionLabel={replace ? 'Replace with this' : preview && selected.includes(preview.id) ? undefined : 'Add'}
+        onAction={() => {
+          const id = preview!.id;
+          setPreview(null);
+          if (replace) void pickReplacement(id);
+          else setSelected((s) => (s.includes(id) ? s : [...s, id]));
+        }}
+        onOpenPage={() => {
+          const id = preview!.id;
+          setPreview(null);
+          router.push({ pathname: '/exercise/[id]', params: { id } });
+        }}
+        onClose={() => setPreview(null)}
+      />
 
       <CustomExerciseForm
         visible={creating}

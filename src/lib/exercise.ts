@@ -26,3 +26,8 @@ export function hasWeight(ex: Pick<ExerciseFlags, 'log_type'>): boolean {
 export function hasReps(ex: Pick<ExerciseFlags, 'log_type'>): boolean {
   return ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
 }
+
+/** A YouTube search for good form videos ("Watch how"): no API, no key, nothing to install. */
+export function youtubeUrl(name: string): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
+}

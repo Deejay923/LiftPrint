@@ -5,6 +5,7 @@ import { SetLabelChip } from '@/components/SetLabelChip';
 import { T } from '@/components/ui';
 import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
+import { kmhFrom, kmhTo, machineSettings, resistanceLabel, speedUnitFor } from '@/lib/cardio';
 import { formatDuration, parseDuration } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
 import { describePlates, platesFor } from '@/lib/plates';
@@ -22,7 +23,7 @@ import {
 } from '@/lib/units';
 import { radius, space, touch, useTheme } from '@/theme';
 
-type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance';
+type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance' | 'incline' | 'speed' | 'resistance';
 
 /** Column widths shared with the header row in the exercise card. */
 export const COL = { label: 44, check: 48 } as const;
@@ -43,6 +44,10 @@ function useFieldText(value: string, parse: (t: string) => number | null = parse
   }
   return [text, setText];
 }
+
+/** Placeholder for a machine setting: last time's value if there was one, else the field name. */
+const prevText = (v: number | null | undefined, suffix: string, fallback: string): string =>
+  v == null ? fallback : `${formatNumber(v, 1)}${suffix}`;
 
 const int = (t: string): number | null => {
   const n = parseDecimal(t);
@@ -89,6 +94,11 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   const [right, setRight] = useFieldText(set.reps_right == null ? '' : String(set.reps_right));
   const [duration, setDuration] = useFieldText(set.duration_s == null ? '' : formatDuration(set.duration_s), parseDuration);
   const [distance, setDistance] = useFieldText(set.distance_m == null ? '' : formatNumber(metresTo(set.distance_m, du), 2));
+  const [incline, setIncline] = useFieldText(set.incline_pct == null ? '' : formatNumber(set.incline_pct, 1));
+  const [speed, setSpeed] = useFieldText(set.speed_kmh == null ? '' : formatNumber(kmhTo(set.speed_kmh, du), 1));
+  const [level, setLevel] = useFieldText(set.resistance == null ? '' : formatNumber(set.resistance, 1));
+  const machine = log === 'duration' || log === 'distance_duration' ? machineSettings(exercise.id) : [];
+  const su = speedUnitFor(du);
 
   const patch = (p: SetPatch) => onPatch(set.id, p);
 
@@ -163,11 +173,16 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
     if (key === 'left') patch({ reps_left: Math.max(0, (set.reps_left ?? 0) + delta) });
     if (key === 'right') patch({ reps_right: Math.max(0, (set.reps_right ?? 0) + delta) });
     if (key === 'duration') patch({ duration_s: Math.max(0, (set.duration_s ?? 0) + delta * 15) });
+    if (key === 'incline') patch({ incline_pct: Math.max(0, Math.round(((set.incline_pct ?? 0) + delta * 0.5) * 10) / 10) });
+    if (key === 'speed') patch({ speed_kmh: kmhFrom(Math.max(0, Math.round((kmhTo(set.speed_kmh ?? 0, du) + delta * 0.1) * 10) / 10), du) });
+    if (key === 'resistance') patch({ resistance: Math.max(0, (set.resistance ?? 0) + delta) });
   };
 
   const stepLabels = (key: FieldKey): [string, string] => {
     if (key === 'weight' || key === 'rightWeight') return [`−${WEIGHT_INCREMENT[unit]}`, `+${WEIGHT_INCREMENT[unit]}`];
     if (key === 'duration') return ['−15s', '+15s'];
+    if (key === 'incline') return ['−0.5%', '+0.5%'];
+    if (key === 'speed') return ['−0.1', '+0.1'];
     return ['−1', '+1'];
   };
 
@@ -248,6 +263,24 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
             Right side weight
           </T>
           {weightField('rightWeight', rightWeight, setRightWeight, setRightValue, unit)}
+          <View style={{ width: COL.check }} />
+        </View>
+      ) : null}
+
+      {machine.length > 0 ? (
+        <View style={[styles.row, { paddingLeft: COL.label + space.xs }]} testID="machine-settings">
+          <T variant="small" muted style={{ flex: 1 }}>
+            Settings
+          </T>
+          {machine.includes('incline')
+            ? input('incline', incline, (t) => { setIncline(t); patch({ incline_pct: parseDecimal(t) }); }, prevText(previous?.incline_pct, '%', 'incline %'), 'Incline (%)')
+            : null}
+          {machine.includes('speed')
+            ? input('speed', speed, (t) => { setSpeed(t); const v = parseDecimal(t); patch({ speed_kmh: v == null ? null : kmhFrom(v, du) }); }, prevText(previous?.speed_kmh == null ? null : kmhTo(previous.speed_kmh, du), '', su), `Speed (${su})`)
+            : null}
+          {machine.includes('resistance')
+            ? input('resistance', level, (t) => { setLevel(t); patch({ resistance: parseDecimal(t) }); }, prevText(previous?.resistance, '', resistanceLabel(exercise.id).toLowerCase()), resistanceLabel(exercise.id))
+            : null}
           <View style={{ width: COL.check }} />
         </View>
       ) : null}

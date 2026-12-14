@@ -5,7 +5,7 @@ import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/
 import { ensureBuiltinSchemes } from './schemes';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -281,6 +281,17 @@ ALTER TABLE routines ADD COLUMN folder TEXT;
 CREATE INDEX IF NOT EXISTS idx_workouts_routine ON workouts(routine_id);
 `;
 
+/**
+ * V4 (stage 3b): your own exercise photo, and cardio machine settings on sets. Speed is stored in
+ * km/h and shown in mph or km/h (it follows the distance unit), like weights in kg.
+ */
+const V4_COLUMNS: { table: 'exercises' | 'sets'; name: string; type: string }[] = [
+  { table: 'exercises', name: 'photo_uri', type: 'TEXT' },
+  { table: 'sets', name: 'incline_pct', type: 'REAL' },
+  { table: 'sets', name: 'speed_kmh', type: 'REAL' },
+  { table: 'sets', name: 'resistance', type: 'REAL' },
+];
+
 /** Runs on every launch (SQLiteProvider onInit). Idempotent. */
 export async function migrateDb(db: Db): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -317,7 +328,20 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 3;
   }
-  // Future: if (version < 4) { ... version = 4; }
+  if (version < 4) {
+    await db.withTransactionAsync(async () => {
+      // Each ALTER is skipped if its column exists already (see V3).
+      for (const col of V4_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(`PRAGMA user_version = 4`);
+    });
+    version = 4;
+  }
+  // Future: if (version < 5) { ... version = 5; }
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await ensureBuiltinSchemes(db);
@@ -383,7 +407,7 @@ export async function seedExercises(db: Db): Promise<void> {
     for (const ex of SEED_EXERCISES) {
       const flags = seedFlags(ex);
       // Only seed-owned columns are updated on conflict. User-owned ones (archived, *_override,
-      // setup_note, weaker_side, default_scheme_id) are never touched by a seed update.
+      // setup_note, weaker_side, default_scheme_id, photo_uri) are never touched by a seed update.
       await db.runAsync(
         `INSERT INTO exercises (id, name, primary_muscle, secondary_muscles, equipment, log_type,
            steps, cues, mistakes, is_compound, load_type, is_unilateral, is_custom, archived, created_at, updated_at)

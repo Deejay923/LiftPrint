@@ -26,6 +26,7 @@ const exercise = (p: Partial<ExerciseRow> = {}): ExerciseRow => ({
   setup_note: null,
   weaker_side: null,
   default_scheme_id: null,
+  photo_uri: null,
   ...p,
 });
 
@@ -45,6 +46,9 @@ const set = (p: Partial<SetData> = {}): SetData => ({
   bodyweight_kg: null,
   duration_s: null,
   distance_m: null,
+  incline_pct: null,
+  speed_kmh: null,
+  resistance: null,
   target_rep_min: 8,
   target_rep_max: 12,
   target_to_failure: 0,
@@ -129,6 +133,27 @@ describe('SetRow', () => {
     const { onPatch } = await renderRow({ exercise: exercise({ log_type: 'distance_duration' }) });
     await fireEvent.changeText(screen.getByLabelText('Distance (mi)'), '2');
     expect(onPatch).toHaveBeenCalledWith('s1', { distance_m: 2 * 1609.344 });
+  });
+
+  it('shows only the machine settings a cardio machine has, speed in mph for lb users', async () => {
+    const treadmill = exercise({ id: 'seed:incline-walk', log_type: 'distance_duration', equipment: 'cardio_machine' });
+    const { onPatch } = await renderRow({ exercise: treadmill, previous: set({ incline_pct: 12, speed_kmh: 4.828032 }) });
+    expect(screen.getByTestId('machine-settings')).toBeTruthy();
+    expect(screen.getByLabelText('Incline (%)').props.placeholder).toBe('12%');
+    expect(screen.getByLabelText('Speed (mph)').props.placeholder).toBe('3');
+    expect(screen.queryByLabelText('Level')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Speed (mph)'), '3.5');
+    expect(onPatch).toHaveBeenCalledWith('s1', { speed_kmh: expect.closeTo(5.6327, 3) });
+  });
+
+  it('asks a rower for its damper and outdoor runs for nothing extra', async () => {
+    await renderRow({ exercise: exercise({ id: 'seed:rowing-machine', log_type: 'distance_duration' }) });
+    expect(screen.getByLabelText('Damper')).toBeTruthy();
+  });
+
+  it('has no settings row for outdoor cardio', async () => {
+    await renderRow({ exercise: exercise({ id: 'seed:outdoor-run', log_type: 'distance_duration' }) });
+    expect(screen.queryByTestId('machine-settings')).toBeNull();
   });
 
   it('shows steppers for the focused field', async () => {

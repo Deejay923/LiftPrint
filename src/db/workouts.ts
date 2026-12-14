@@ -48,6 +48,10 @@ export interface SetRow {
   bodyweight_kg: number | null;
   duration_s: number | null;
   distance_m: number | null;
+  /** Cardio machine settings (V4): treadmill incline %, speed in km/h, resistance level. */
+  incline_pct: number | null;
+  speed_kmh: number | null;
+  resistance: number | null;
   target_rep_min: number | null;
   target_rep_max: number | null;
   target_to_failure: number;
@@ -94,6 +98,9 @@ export type SetPatch = Partial<
     | 'bodyweight_kg'
     | 'duration_s'
     | 'distance_m'
+    | 'incline_pct'
+    | 'speed_kmh'
+    | 'resistance'
     | 'rest_after_s'
   >
 >;
@@ -111,6 +118,9 @@ const SET_PATCH_COLUMNS = [
   'bodyweight_kg',
   'duration_s',
   'distance_m',
+  'incline_pct',
+  'speed_kmh',
+  'resistance',
   'rest_after_s',
 ] as const;
 
@@ -122,6 +132,9 @@ const COPY_COLUMNS = [
   'input_unit',
   'right_weight_kg',
   'right_weight_input',
+  'incline_pct',
+  'speed_kmh',
+  'resistance',
   'target_rep_min',
   'target_rep_max',
   'target_to_failure',
@@ -321,6 +334,9 @@ const SET_VALUE_COLUMNS = [
   'bodyweight_kg',
   'duration_s',
   'distance_m',
+  'incline_pct',
+  'speed_kmh',
+  'resistance',
   'target_rep_min',
   'target_rep_max',
   'target_to_failure',
@@ -575,9 +591,9 @@ async function insertPlannedSets(
     }
     await db.runAsync(
       `INSERT INTO sets (id, workout_exercise_id, position, type, weight_kg, weight_input, input_unit,
-         right_weight_kg, right_weight_input, target_rep_min, target_rep_max, target_to_failure, target_rir,
-         rest_after_s, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         right_weight_kg, right_weight_input, incline_pct, speed_kmh, resistance, target_rep_min, target_rep_max,
+         target_to_failure, target_rir, rest_after_s, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       newId(),
       weId,
       position + i,
@@ -587,6 +603,10 @@ async function insertPlannedSets(
       weight.input_unit,
       right.kg,
       right.input,
+      // Cardio machine settings carry over from last time, like weights.
+      prev?.incline_pct ?? null,
+      prev?.speed_kmh ?? null,
+      prev?.resistance ?? null,
       p.target_rep_min,
       p.target_rep_max,
       p.target_to_failure ? 1 : 0,

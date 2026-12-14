@@ -24,6 +24,8 @@ export interface ExerciseRow {
   setup_note: string | null;
   weaker_side: 'L' | 'R' | null;
   default_scheme_id: string | null;
+  /** Your own photo: a file name in the app's document directory (see src/lib/photos.ts). */
+  photo_uri: string | null;
 }
 
 export async function listExercises(db: Db): Promise<ExerciseRow[]> {
@@ -68,10 +70,10 @@ export async function createCustomExercise(db: Db, input: NewCustomExercise): Pr
 
 /** The user-owned columns; a seed update never overwrites these. */
 export type ExercisePrefs = Partial<
-  Pick<ExerciseRow, 'setup_note' | 'weaker_side' | 'compound_override' | 'unilateral_override' | 'default_scheme_id'>
+  Pick<ExerciseRow, 'setup_note' | 'weaker_side' | 'compound_override' | 'unilateral_override' | 'default_scheme_id' | 'photo_uri'>
 >;
 
-const PREF_COLUMNS = ['setup_note', 'weaker_side', 'compound_override', 'unilateral_override', 'default_scheme_id'];
+const PREF_COLUMNS = ['setup_note', 'weaker_side', 'compound_override', 'unilateral_override', 'default_scheme_id', 'photo_uri'];
 
 export async function updateExercisePrefs(db: Db, id: string, prefs: ExercisePrefs): Promise<void> {
   const cols = Object.keys(prefs).filter((k) => PREF_COLUMNS.includes(k));

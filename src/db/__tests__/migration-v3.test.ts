@@ -5,7 +5,7 @@ import { seedExerciseId } from '@/data/exercises';
 import { suggestGoals, tdee, type BodyProfile } from '@/lib/tdee';
 import { createTestDb } from '@/test/nodeDb';
 
-import { migrateDb } from '../schema';
+import { migrateDb, SCHEMA_VERSION } from '../schema';
 import { loadSettings } from '../settings';
 
 const T = '2026-01-01T00:00:00.000Z';
@@ -40,7 +40,7 @@ describe('migration v2 → v3', () => {
   it('adds routine folders and keeps workouts', async () => {
     const db = await v2Db({ kcalGoal: 2500 });
     await migrateDb(db);
-    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(3);
+    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(SCHEMA_VERSION);
     expect(await db.getFirstAsync(`SELECT name, folder FROM routines`)).toEqual({ name: 'Push', folder: null });
     expect(await db.getFirstAsync(`SELECT routine_id FROM workouts WHERE id = 'w'`)).toEqual({ routine_id: 'r' });
     expect((await loadSettings(db)).kcalGoal).toBe(2500);

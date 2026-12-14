@@ -1,0 +1,119 @@
+import { FIGURES, figureFor } from '@/data/figures';
+import { SEED_EXERCISES, seedExerciseId } from '@/data/exercises';
+
+import { blendPose, drawFigure, ease, figureBounds, LIMB, poseAt, project, solveJoint, solveJoint3, solve3D, type V, type V3 } from '../figure';
+
+const dist = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const dist3 = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+describe('figure rig', () => {
+  it('solves a joint at the right lengths, on the chosen side', () => {
+    const a: V = [0, 0];
+    const b: V = [0, 40];
+    const fwd = solveJoint(a, b, 23, 22, -1);
+    const back = solveJoint(a, b, 23, 22, 1);
+    expect(dist(a, fwd)).toBeCloseTo(23, 5);
+    expect(dist(fwd, b)).toBeCloseTo(22, 5);
+    expect(fwd[0]).toBeGreaterThan(0); // in front (+x)
+    expect(back[0]).toBeLessThan(0);
+  });
+
+  it('solves a 3D joint toward its pole', () => {
+    const a: V3 = [0, 0, 0];
+    const b: V3 = [0, 30, 0];
+    const out = solveJoint3(a, b, 18, 17, [1, 0, 0]);
+    expect(dist3(a, out)).toBeCloseTo(18, 5);
+    expect(dist3(out, b)).toBeCloseTo(17, 5);
+    expect(out[0]).toBeGreaterThan(0);
+    expect(out[2]).toBeCloseTo(0, 5);
+  });
+
+  it('straightens toward a target that is out of reach', () => {
+    const j = solveJoint([0, 0], [100, 0], 10, 10, 1);
+    expect(j[0]).toBeCloseTo(10, 1);
+    expect(Math.abs(j[1])).toBeLessThan(0.5);
+  });
+
+  it('eases in and out and clamps', () => {
+    expect(ease(0)).toBe(0);
+    expect(ease(1)).toBe(1);
+    expect(ease(0.5)).toBeCloseTo(0.5);
+    expect(ease(-1)).toBe(0);
+    expect(ease(2)).toBe(1);
+  });
+});
+
+describe('exercise figures', () => {
+  const slugs = new Set(SEED_EXERCISES.map((e) => e.slug));
+
+  const views = Object.entries(FIGURES).flatMap(([slug, fig]) => fig.views.map((v) => [`${slug}:${v.view}`, slug, v] as const));
+
+  it.each(Object.keys(FIGURES))('%s belongs to a seed exercise and has distinct views', (slug) => {
+    expect(slugs.has(slug)).toBe(true);
+    const names = FIGURES[slug].views.map((v) => v.view);
+    expect(names.length).toBeGreaterThan(0);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it.each(views)('%s draws cleanly', (_name, slug, view) => {
+    const fig = FIGURES[slug];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const paths = drawFigure(fig, view, t);
+      for (const d of Object.values(paths)) expect(d).not.toMatch(/NaN|Infinity/);
+      expect(paths.near.length).toBeGreaterThan(10);
+    }
+    const [, , w, h] = figureBounds(fig, view);
+    expect(w / h).toBeCloseTo(1.2, 5);
+  });
+
+  it.each(Object.keys(FIGURES))('%s keeps its limbs the same length all the way through', (slug) => {
+    const fig = FIGURES[slug];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(fig, t);
+      for (const s of [j.near, j.far]) {
+        expect(dist3(s.hip, s.knee)).toBeCloseTo(LIMB.thigh, 3);
+        expect(dist3(s.knee, s.ankle)).toBeCloseTo(LIMB.shin, 3);
+        expect(dist3(s.shoulder, s.elbow)).toBeCloseTo(LIMB.upperArm, 3);
+        expect(dist3(s.elbow, s.hand)).toBeCloseTo(LIMB.forearm, 3);
+      }
+    }
+  });
+
+  it.each(Object.keys(FIGURES).filter((s) => FIGURES[s].ground !== false))('%s keeps a planted foot planted', (slug) => {
+    const fig = FIGURES[slug];
+    // Feet that don't move between the poses must not slide while the rest of the body moves.
+    if (fig.start.foot[0] !== fig.end.foot[0] || fig.start.foot[1] !== fig.end.foot[1]) return;
+    const a = solve3D(fig.start).near.ankle;
+    for (const t of [0.3, 0.6, 1]) {
+      const b = solve3D(blendPose(fig.start, fig.end, t, fig.arc)).near.ankle;
+      expect(dist3(a, b)).toBeLessThan(1.5);
+    }
+  });
+
+  it('keeps a raised arm almost straight all the way up (lateral raise)', () => {
+    const fig = FIGURES['lateral-raise'];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(fig, t);
+      // Shoulder to hand within 2 units of a fully straight arm.
+      expect(dist3(j.near.shoulder, j.near.hand)).toBeGreaterThan(LIMB.upperArm + LIMB.forearm - 2);
+    }
+  });
+
+  it('presses the bar straight up (overhead press, side view)', () => {
+    const fig = FIGURES['overhead-press'];
+    const xs = [0, 0.25, 0.5, 0.75, 1].map((t) => project(poseAt(fig, t).j.near.hand, 'side')[0]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(1.5);
+  });
+
+  it('points the elbows down and out at the top of a pull-up', () => {
+    const { j } = poseAt(FIGURES['pull-up'], 1);
+    expect(j.near.elbow[0]).toBeGreaterThan(j.near.shoulder[0]); // out
+    expect(j.near.elbow[1]).toBeGreaterThan(j.near.hand[1]); // below the hands
+  });
+
+  it('looks figures up by exercise id', () => {
+    expect(figureFor(seedExerciseId('back-squat'))).toBe(FIGURES['back-squat']);
+    expect(figureFor(seedExerciseId('pec-deck'))).toBeNull();
+    expect(figureFor('custom-123')).toBeNull();
+  });
+});

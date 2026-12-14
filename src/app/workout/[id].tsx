@@ -306,9 +306,17 @@ export default function PastWorkout() {
           const labels = setLabels(entry.sets.map((s) => ({ type: s.type, to_failure: s.target_to_failure, rep_max: s.target_rep_max })));
           return (
             <Card key={entry.we.id} style={{ gap: space.xs }}>
-              <T variant="title" numberOfLines={2}>
-                {entry.exercise.name}
-              </T>
+              <Pressable
+                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: entry.exercise.id } })}
+                accessibilityRole="link"
+                accessibilityLabel={entry.exercise.name}
+                accessibilityHint="Opens how to, history and records"
+                testID="past-exercise-name"
+              >
+                <T variant="title" numberOfLines={2}>
+                  {entry.exercise.name} ›
+                </T>
+              </Pressable>
               {entry.we.notes ? (
                 <T variant="small" muted>
                   📝 {entry.we.notes}

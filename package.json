@@ -16,6 +16,7 @@
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
+    "expo-image-picker": "~58.0.10",
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-notifications": "~58.1.11",
@@ -28,9 +29,11 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-health-connect": "5.2.0",
+    "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
-    "react-native-svg": "15.16.0"
+    "react-native-svg": "15.16.0",
+    "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",
@@ -51,7 +54,7 @@
     "test:watch": "jest --watchAll",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "e2e": "maestro test .maestro"
+    "e2e": "node scripts/push-demo-backup.mjs && maestro test .maestro"
   },
   "jest": {
     "preset": "jest-expo",

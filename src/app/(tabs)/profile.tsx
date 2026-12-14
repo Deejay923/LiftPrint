@@ -176,7 +176,8 @@ export default function Profile() {
       <Card>
         <T variant="small" muted>
           Everything is stored only on this phone. Export a backup regularly (save it to Drive or email
-          it to yourself) so you can restore it after reinstalling or on a new phone.
+          it to yourself) so you can restore it after reinstalling or on a new phone. Your exercise photos
+          aren’t in the backup: on a new phone you’d need to add them again.
         </T>
         <View style={{ gap: space.sm }}>
           <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={exportData} />
