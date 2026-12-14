@@ -18,7 +18,7 @@ import { toLocalDate } from '@/lib/dates';
 import { looksWrong } from '@/lib/foodQuality';
 import { sourceLabel } from '@/lib/foodSources';
 import { snapshotOf } from '@/lib/foodItems';
-import { defaultPortion, formatGrams, formatKcal, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
+import { defaultPortion, formatGrams, formatKcal, isServingKey, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
@@ -87,6 +87,9 @@ export default function FoodDetail() {
   const valid = quantity != null && quantity > 0;
   const options = food ? unitOptions(food) : [];
   const unitOk = !food || options.some((o) => o.key === unit);
+  /** "Number of servings" for a serving unit (scanned foods open on one), "Amount (g)" for weights and volumes. */
+  const servingUnit = isServingKey(unit);
+  const amountFieldLabel = servingUnit ? 'Number of servings' : `Amount (${options.find((o) => o.key === unit)?.label ?? unit})`;
 
   let preview: (Nutrients & { amount: number | null }) | null = null;
   if (valid) {
@@ -176,13 +179,13 @@ export default function FoodDetail() {
           ) : null}
 
           <Field
-            label="Amount"
+            label={amountFieldLabel}
             value={qtyText}
             onChangeText={setQtyText}
             keyboardType="decimal-pad"
             selectTextOnFocus
             testID="food-quantity"
-            error={qtyText !== '' && !valid ? 'Enter an amount above 0.' : null}
+            error={qtyText !== '' && !valid ? (servingUnit ? 'Enter a number of servings above 0.' : 'Enter an amount above 0.') : null}
           />
 
           {food && unitOk ? (
