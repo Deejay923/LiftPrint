@@ -1,4 +1,4 @@
-import { addDays } from '@/lib/dates';
+import { addDays, daysBetween } from '@/lib/dates';
 import { fromKg, type WeightUnit } from '@/lib/units';
 
 export interface DatedWeight {
@@ -51,3 +51,15 @@ export function trendLine(t: WeightTrend, unit: WeightUnit): string {
 
 export const SCALE_NOTE =
   'Water, salt, carbs and digestion swing the scale 1–2 kg in a day. The week-to-week average is the real direction.';
+
+/**
+ * The line under the weight heading on Progress. Like trendLine, but when the real reason for no
+ * trend is that you haven't weighed in lately, it says so (and when) instead of "not enough".
+ */
+export function trendHeadline(t: WeightTrend, unit: WeightUnit, lastDate: string | null, today: string): string {
+  if (t.kind === 'ok') return trendLine(t, unit);
+  if (lastDate == null) return 'Not enough weigh-ins yet';
+  const days = daysBetween(lastDate, today);
+  if (days >= 7) return `No weigh-ins in the last 7 days (last one ${days} days ago)`;
+  return 'Not enough weigh-ins yet';
+}

@@ -21,7 +21,7 @@ import {
   type MuscleRow,
   type NutritionBucket,
 } from '@/lib/progressStats';
-import { trendLine, weightTrend } from '@/lib/weight';
+import { trendHeadline, weightTrend } from '@/lib/weight';
 import { diaryEvents } from '@/state/diaryEvents';
 import { historyEvents } from '@/state/historyEvents';
 import { useSettings } from '@/state/SettingsContext';
@@ -86,7 +86,7 @@ export default function Progress() {
       dots: series.dots.filter(keep),
       avg: series.avg.filter(keep),
       hasWeighIn: any,
-      headline: trendLine(weightTrend(recent, today), unit),
+      headline: trendHeadline(weightTrend(recent, today), unit, weighIns.length ? weighIns[weighIns.length - 1].date : null, today),
       nutrition: weeklyNutrition(days, goals, mode, weekStart, from, today),
       goals,
       workouts: workoutsPerBucket(workoutDates, mode, weekStart, from, today),

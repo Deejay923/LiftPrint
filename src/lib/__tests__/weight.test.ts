@@ -1,4 +1,4 @@
-import { formatWeight, MIN_WEIGH_INS, trendLine, weightTrend } from '../weight';
+import { formatWeight, MIN_WEIGH_INS, trendHeadline, trendLine, weightTrend } from '../weight';
 
 const row = (date: string, weight_kg: number) => ({ date, weight_kg });
 const TODAY = '2026-12-14';
@@ -46,5 +46,19 @@ describe('formatting', () => {
     expect(trendLine(ok(0.25), 'kg')).toBe('+0.3 kg vs last week');
     expect(trendLine(ok(0.01), 'kg')).toBe('No change vs last week');
     expect(trendLine({ kind: 'not-enough' }, 'kg')).toBe('Not enough weigh-ins yet');
+  });
+});
+
+describe('trendHeadline', () => {
+  const none = { kind: 'not-enough' as const };
+  it('says how long ago the last weigh-in was when there are none this week', () => {
+    expect(trendHeadline(none, 'kg', '2026-11-27', TODAY)).toBe('No weigh-ins in the last 7 days (last one 17 days ago)');
+  });
+  it('keeps the generic line when weighing in recently, or never', () => {
+    expect(trendHeadline(none, 'kg', '2026-12-13', TODAY)).toBe('Not enough weigh-ins yet');
+    expect(trendHeadline(none, 'kg', null, TODAY)).toBe('Not enough weigh-ins yet');
+  });
+  it('passes a real trend through', () => {
+    expect(trendHeadline({ kind: 'ok', currentAvgKg: 80, previousAvgKg: 81, deltaKg: -1 }, 'kg', TODAY, TODAY)).toBe('−1.0 kg vs last week');
   });
 });
