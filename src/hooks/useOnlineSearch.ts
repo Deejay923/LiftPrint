@@ -35,9 +35,11 @@ const cached = (s: OnlineSourceId, q: string) => {
 export const clearOnlineCache = () => cache.clear();
 
 /**
- * Food search beyond your own foods. USDA generic foods come from the bundled offline database as you
- * type (2+ characters, no pause, no network). Online, USDA branded foods run as you type (after a pause, 3+ characters); Open Food Facts only
- * when `searchOff()` is called, because it allows 10 searches a minute and bans over-users.
+ * Food search beyond your own foods:
+ * - `generic`: USDA generic foods from the bundled offline database, as you type (2+ characters, no
+ *   pause, no network);
+ * - `foods`: online. USDA branded as you type (after a pause, 3+ characters); Open Food Facts only
+ *   when `searchOff()` is called, because it allows 10 searches a minute and bans over-users.
  * `have` holds "source:id" of foods already saved locally, so they aren't listed twice.
  */
 export function useOnlineSearch(query: string, have: ReadonlySet<string>) {

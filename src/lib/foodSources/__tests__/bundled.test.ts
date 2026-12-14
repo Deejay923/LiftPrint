@@ -4,10 +4,11 @@ import { migrateDb } from '@/db/schema';
 import { createTestDb } from '@/test/nodeDb';
 
 import { writeBundle } from '../bundleBuild';
-import { normaliseForSearch, rankBundleRows, shortName } from '../bundleText';
+import { distinctShortNames, rankBundleRows, shortName } from '../bundleText';
 import { searchBundled } from '../bundled';
 import { saveOnlineFood } from '../index';
 import { mergeOnline } from '../merge';
+import { normaliseForSearch } from '../text';
 import { onlineKey } from '../types';
 import { usdaToFood, type UsdaFood } from '../usda';
 
@@ -25,6 +26,9 @@ describe('normaliseForSearch', () => {
     expect(normaliseForSearch('  Beef,  top-sirloin ')).toBe('beef top sirloin');
     expect(normaliseForSearch('')).toBe('');
   });
+  it('drops accents, so "jalapeño" finds "jalapeno"', () => {
+    expect(normaliseForSearch('Peppers, Jalapeño')).toBe('peppers jalapeno');
+  });
 });
 
 describe('shortName', () => {
@@ -36,6 +40,7 @@ describe('shortName', () => {
     ['Beef, round, knuckle, tip side, steak, separable lean and fat , trimmed to 0" fat, select, raw', 'Beef round, knuckle, tip side, raw'],
     ['Beans, yellow, mature seeds, cooked, boiled, without salt', 'Beans, yellow, boiled'],
     ['Pulled pork in barbecue sauce', 'Pulled pork in barbecue sauce'],
+    ["Oats (Includes foods for USDA's Food Distribution Program)", 'Oats'],
   ])('%s → %s', (raw, short) => {
     expect(shortName(raw)).toBe(short);
   });
@@ -51,6 +56,24 @@ describe('shortName', () => {
   });
 });
 
+describe('distinctShortNames', () => {
+  it('never gives two foods the same first line', () => {
+    const names = [
+      'Beef, carcass, separable lean and fat, choice, raw',
+      'Beef, carcass, separable lean and fat, select, raw',
+      'Chicken, breast, boneless, skinless, raw',
+      'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw',
+      'Cheese, cheddar',
+      "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",
+      'Onions, raw',
+    ];
+    const out = distinctShortNames(names);
+    expect(new Set(out.map((n) => n.toLowerCase())).size).toBe(names.length);
+    expect(out[6]).toBe('Onions, raw'); // no clash: still shortened as usual
+    expect(out[0]).toBe(names[0]); // differ only in dropped words: full description
+  });
+});
+
 describe('rankBundleRows', () => {
   const row = (name: string) => ({ name, short_name: name, search: normaliseForSearch(name) });
   it('puts whole words over prefixes, mid-word hits last, then shorter names', () => {
@@ -60,6 +83,20 @@ describe('rankBundleRows', () => {
   it('prefers a name that starts with the first word', () => {
     const rows = [row('Bananas, dehydrated, or banana powder'), row('Chips, banana'), row('Bananas, raw')];
     expect(rankBundleRows(rows, 'banana').map((r) => r.name)[0]).toBe('Bananas, raw');
+  });
+  it('puts the food itself before things made from it', () => {
+    const rice = [row('Rice crackers'), row('Rice, white, long-grain, regular, raw')];
+    expect(rankBundleRows(rice, 'rice')[0].name).toBe('Rice, white, long-grain, regular, raw');
+    const chicken = [row('Chicken breast, roll, oven-roasted'), row('Chicken, broilers or fryers, breast, meat only, cooked, roasted')];
+    expect(rankBundleRows(chicken, 'chicken breast')[0].name).toBe('Chicken, broilers or fryers, breast, meat only, cooked, roasted');
+    const beef = [row('Fast foods, nachos, with cheese, beans, ground beef'), row('Beef, ground, 90% lean meat / 10% fat, raw')];
+    expect(rankBundleRows(beef, 'ground beef')[0].name).toBe('Beef, ground, 90% lean meat / 10% fat, raw');
+    const sweet = [row('Sweet potato leaves, raw'), row('Sweet potato, cooked, baked')];
+    expect(rankBundleRows(sweet, 'sweet potatoes')[0].name).toBe('Sweet potato, cooked, baked');
+  });
+  it('treats -y and -ies as the same word', () => {
+    const rows = [row('Strawberry jam'), row('Strawberries, raw')];
+    expect(rankBundleRows(rows, 'strawberry')[0].name).toBe('Strawberries, raw');
   });
 });
 
@@ -101,6 +138,8 @@ describe('fixture bundle', () => {
         ],
       }),
     ),
+    // The same food in Foundation and SR Legacy: one row, the one with household servings
+    { ...bulk.srBananas, fdcId: 999, description: 'BANANAS, RAW', dataType: 'Foundation', foodPortions: [] },
     // 30 more bananas so the limit has something to cut
     ...Array.from({ length: 30 }, (_, i): UsdaFood => ({
       fdcId: 5000 + i,
@@ -116,7 +155,9 @@ describe('fixture bundle', () => {
   } as unknown as Parameters<typeof searchBundled>[0];
 
   it('writes foods with calories and counts the rest as dropped', () => {
-    expect(result).toEqual({ written: foods.length - 1, dropped: 1 });
+    expect(result).toEqual({ written: foods.length - 2, dropped: 1, duplicates: 1 });
+    expect(raw.prepare(`SELECT fdc_id FROM foods WHERE search = 'bananas raw'`).all()).toEqual([{ fdc_id: '173944' }]);
+    expect(raw.prepare(`SELECT value FROM meta WHERE key = 'row_count'`).get()).toEqual({ value: String(foods.length - 2) });
     expect(raw.prepare(`SELECT value FROM meta WHERE key = 'release'`).get()).toEqual({ value: '2026-10' });
   });
 

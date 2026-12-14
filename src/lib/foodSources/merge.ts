@@ -1,5 +1,6 @@
 import { normaliseBarcode } from '../barcode';
 
+import { searchWords } from './text';
 import { onlineKey, type OnlineFood } from './types';
 
 const completeness = (f: OnlineFood) => (f.fiber != null ? 1 : 0) + (f.servings.length > 0 ? 1 : 0) + (f.protein + f.carbs + f.fat > 0 ? 1 : 0);
@@ -36,13 +37,11 @@ export function dedupeByBarcode(foods: readonly OnlineFood[]): OnlineFood[] {
   return out;
 }
 
-const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-
 /** Share of the query's words found in the food's brand + name (0..1). */
 export function matchScore(f: Pick<OnlineFood, 'name' | 'brand'>, query: string): number {
-  const q = tokens(query);
+  const q = searchWords(query);
   if (q.length === 0) return 0;
-  const hay = tokens(`${f.brand ?? ''} ${f.name}`);
+  const hay = searchWords(`${f.brand ?? ''} ${f.name}`);
   const hit = q.filter((t) => hay.some((h) => h === t || h.startsWith(t))).length;
   return hit / q.length;
 }

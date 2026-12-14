@@ -67,4 +67,10 @@ appId: com.dj923.fitnessapp
     timeout: 10000
 - assertVisible: "USDA generic foods"
 - tapOn: "Add Bananas, raw.*"
+# ...and "+" logs it, still offline: it's in the diary under Lunch.
+- tapOn: "Close"
+- assertVisible:
+    id: "entry-Bananas, raw"
+- assertVisible:
+    id: "meal-kcal-lunch" # only shown once the meal has an entry
 - setAirplaneMode: disabled
