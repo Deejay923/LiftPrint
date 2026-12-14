@@ -230,6 +230,11 @@ export default function Profile() {
           or a merge would also bring back everything you deleted on purpose since that backup.
         </T>
       </Card>
+
+      <SectionTitle>About</SectionTitle>
+      <T variant="caption" muted>
+        Food data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).
+      </T>
     </Screen>
   );
 }

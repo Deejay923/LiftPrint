@@ -15,6 +15,8 @@ import { addFoodEntry, deleteEntry, getEntry, updateEntry, type DiaryEntryRow } 
 import { getFood, type Food } from '@/db/foods';
 import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
+import { looksWrong } from '@/lib/foodQuality';
+import { SOURCE_LABEL } from '@/lib/foodSources';
 import { snapshotOf } from '@/lib/foodItems';
 import { defaultPortion, formatGrams, formatKcal, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
@@ -161,6 +163,17 @@ export default function FoodDetail() {
               {food.brand}
             </T>
           ) : null}
+          {food && food.source !== 'custom' ? (
+            <T variant="small" muted testID="food-source">
+              {SOURCE_LABEL[food.source as keyof typeof SOURCE_LABEL] ?? food.source}
+              {food.edited ? ' · edited' : ''}
+            </T>
+          ) : null}
+          {food && food.base !== 'serving' && food.source !== 'custom' && !food.edited && looksWrong(food) ? (
+            <T variant="small" color={c.danger} testID="food-check-label">
+              Check the label: the calories and the macros don’t add up. Edit the food if the numbers are wrong.
+            </T>
+          ) : null}
 
           <Field
             label="Amount"
@@ -229,19 +242,18 @@ export default function FoodDetail() {
             onPress={() => void submit()}
           />
 
-          {editing ? (
-            <Row style={{ gap: space.sm }}>
-              {food && food.source === 'custom' ? (
-                <Button
-                  title="Edit food"
-                  variant="secondary"
-                  style={{ flex: 1 }}
-                  onPress={() => router.push({ pathname: '/food/custom', params: { id: food.id } })}
-                />
-              ) : null}
-              <Button title="Delete entry" variant="secondary" style={{ flex: 1 }} onPress={remove} testID="entry-delete" />
-            </Row>
-          ) : null}
+          <Row style={{ gap: space.sm }}>
+            {food ? (
+              <Button
+                title="Edit food"
+                variant="secondary"
+                style={{ flex: 1 }}
+                testID="edit-food"
+                onPress={() => router.push({ pathname: '/food/custom', params: { id: food.id } })}
+              />
+            ) : null}
+            {editing ? <Button title="Delete entry" variant="secondary" style={{ flex: 1 }} onPress={remove} testID="entry-delete" /> : null}
+          </Row>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

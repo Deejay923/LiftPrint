@@ -39,8 +39,11 @@ export function isValidBarcode(code: string): boolean {
   return [12, 13, 14].includes(code.length) && gs1Valid(code);
 }
 
-/** The code to look a scanned UPC-E up under: its UPC-A form. */
-export function canonicalBarcode(code: string): string {
-  if (code.length === 8 && !gs1Valid(code)) return expandUpcE(code) ?? code;
+/**
+ * The code to look a scan up under. Some 8-digit codes are valid as both EAN-8 and UPC-E, so the
+ * scanner's own type decides: UPC-E scans are expanded to their UPC-A.
+ */
+export function canonicalBarcode(code: string, type?: string): string {
+  if (type === 'upc_e' || type === 'upce') return expandUpcE(code) ?? code;
   return code;
 }

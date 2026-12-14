@@ -6,14 +6,16 @@
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
 import { Button, EmptyState, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry } from '@/db/diary';
-import { listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
+import { getFood, listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
+import { useOnlineSearch } from '@/hooks/useOnlineSearch';
+import { SOURCE_LABEL, failureMessage, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
 import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
 import { MEAL_LABEL, parseMeal } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
@@ -39,6 +41,10 @@ export default function AddFood() {
   const [meals, setMeals] = useState<SavedMealSummary[]>([]);
   const [results, setResults] = useState<Food[] | null>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  /** Foods already saved locally, so the online section doesn't list them twice. */
+  const have = useMemo(() => new Set((results ?? []).filter((f) => f.source_id).map((f) => `${f.source}:${f.source_id}`)), [results]);
+  const online = useOnlineSearch(query, have);
   /** The newest query, so a slow search for older text can't replace newer results. */
   const queryRef = useRef('');
 
@@ -96,6 +102,34 @@ export default function AddFood() {
     }
   };
 
+  /** Saves the online food (once) and opens it; "+" adds the default amount straight away. */
+  const openOnline = async (o: OnlineFood) => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      openFood({ id: await saveOnlineFood(db, o) } as Food);
+    } catch (e) {
+      Dialog.alert("Couldn't open that", e instanceof Error ? e.message : String(e));
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const quickAddOnline = async (o: OnlineFood) => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      const id = await saveOnlineFood(db, o);
+      const f = (await getFood(db, id))!;
+      await quickAdd(f);
+      flashAdded(`${o.source}:${o.source_id}`);
+    } catch (e) {
+      Dialog.alert("Couldn't add that", e instanceof Error ? e.message : String(e));
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const addMeal = async (m: SavedMealSummary) => {
     try {
       if ((await addSavedMealToDiary(db, m.id, date, meal)) === 0) {
@@ -142,6 +176,69 @@ export default function AddFood() {
     );
   };
 
+  const renderOnline = (o: OnlineFood) => {
+    const p = defaultPortion(o);
+    const n = nutrientsFor(o, p.quantity, p.unit);
+    const label = amountLabel({ ...p, unit_label: servingLabel(o, p.unit) });
+    const id = `${o.source}:${o.source_id}`;
+    const source = [SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
+    return (
+      <Row key={id} style={[styles.row, { borderBottomColor: c.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${o.name}${o.brand ? `, ${o.brand}` : ''}. ${source}. Choose amount`}
+          onPress={() => void openOnline(o)}
+          style={{ flex: 1, minHeight: touch.large, justifyContent: 'center' }}
+        >
+          <T weight="500" numberOfLines={1}>
+            {o.name}
+          </T>
+          <T variant="small" muted numberOfLines={1}>
+            {[o.brand, label, `${formatKcal(n.kcal)} kcal`].filter(Boolean).join(' · ')}
+          </T>
+          <T variant="caption" color={o.suspect ? c.danger : c.textMuted} numberOfLines={1}>
+            {source}
+            {o.suspect ? ' · Check the label' : ''}
+          </T>
+        </Pressable>
+        <PlusButton added={justAdded === id} label={`Add ${o.name}, ${label}`} onPress={() => void quickAddOnline(o)} />
+      </Row>
+    );
+  };
+
+  const onlineSection = searching ? (
+    <View testID="online-results">
+      {online.foods.length > 0 ? (
+        <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
+          Online
+        </T>
+      ) : null}
+      {online.foods.map(renderOnline)}
+      {online.usda.state === 'loading' ? <T variant="small" muted style={styles.note}>Searching USDA…</T> : null}
+      {online.off.state === 'loading' ? <T variant="small" muted style={styles.note}>Searching Open Food Facts…</T> : null}
+      {online.usda.state === 'error' ? (
+        <Row style={styles.note}>
+          <T variant="small" muted style={{ flex: 1 }}>{failureMessage('USDA', online.usda.failure!)}</T>
+          <Button title="Try again" variant="ghost" onPress={online.retryUsda} />
+        </Row>
+      ) : null}
+      {online.off.state === 'error' ? (
+        <Row style={styles.note}>
+          <T variant="small" muted style={{ flex: 1 }}>{failureMessage('Open Food Facts', online.off.failure!)}</T>
+          <Button title="Try again" variant="ghost" onPress={online.searchOff} />
+        </Row>
+      ) : null}
+      {online.off.state === 'idle' ? (
+        <Button title={`Search Open Food Facts for “${query.trim()}”`} variant="secondary" onPress={online.searchOff} testID="search-off" style={{ marginTop: space.md }} />
+      ) : null}
+      {online.off.state === 'done' && online.usda.state !== 'loading' && online.foods.length === 0 ? (
+        <T variant="small" muted style={styles.note}>
+          {usdaEnabled() ? 'Nothing found online.' : 'Nothing found on Open Food Facts.'}
+        </T>
+      ) : null}
+    </View>
+  ) : undefined;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -152,15 +249,26 @@ export default function AddFood() {
             <T variant="title">{forMeal ? 'Add to meal' : `Add to ${MEAL_LABEL[meal]}`}</T>
             <View style={{ width: 70 }} />
           </Row>
-          <Field
-            placeholder="Search your foods"
-            value={query}
-            onChangeText={onQuery}
-            autoCorrect={false}
-            returnKeyType="search"
-            testID="food-search"
-            accessibilityLabel="Search your foods"
-          />
+          <Row style={{ alignItems: 'flex-start' }}>
+            <Field
+              placeholder="Search foods"
+              value={query}
+              onChangeText={onQuery}
+              onSubmitEditing={online.searchOff}
+              autoCorrect={false}
+              returnKeyType="search"
+              testID="food-search"
+              accessibilityLabel="Search foods"
+              style={{ flex: 1 }}
+            />
+            <Button
+              title="Scan"
+              variant="secondary"
+              testID="scan-barcode"
+              accessibilityLabel="Scan a barcode"
+              onPress={() => router.push({ pathname: '/food/scan', params: forMeal ? { for: 'savedMeal' } : { date, meal } })}
+            />
+          </Row>
           {searching ? null : <Segmented options={tabs} value={tab} onChange={setTab} />}
         </View>
 
@@ -200,9 +308,10 @@ export default function AddFood() {
             keyExtractor={(f) => f.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
+            ListFooterComponent={onlineSection}
             ListEmptyComponent={
               <EmptyState
-                title={searching ? `No match for “${query.trim()}”` : tab === 'mine' ? 'No foods of your own yet' : 'No foods yet'}
+                title={searching ? `No match for “${query.trim()}” in your foods` : tab === 'mine' ? 'No foods of your own yet' : 'No foods yet'}
                 message={
                   searching
                     ? 'Create it from its nutrition label.'
@@ -259,6 +368,7 @@ function PlusButton({ added, label, onPress }: { added: boolean; label: string; 
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 },
+  note: { paddingVertical: space.sm, alignItems: 'center' },
   row: { borderBottomWidth: StyleSheet.hairlineWidth, gap: space.md },
   plus: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row', gap: space.sm, padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth },

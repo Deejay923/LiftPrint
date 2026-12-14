@@ -1,0 +1,106 @@
+# Food search and barcodes. No live API is called for results: it types barcodes that are saved
+# locally (found without the network) and one valid unknown barcode (the lookup finds nothing or
+# fails, and either way the custom-food form is one tap away with the barcode filled in).
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Food"
+
+# 1. Create a food with a barcode and a second serving.
+- tapOn:
+    id: "add-food-breakfast"
+- tapOn:
+    id: "create-food"
+- tapOn:
+    id: "custom-name"
+- inputText: "Zebra bar"
+- tapOn:
+    id: "custom-serving-name"
+- eraseText: 30
+- inputText: "1 bar"
+- tapOn:
+    id: "custom-serving-size"
+- inputText: "50"
+- tapOn:
+    id: "custom-kcal"
+- inputText: "200"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "add-serving"
+- tapOn:
+    id: "add-serving"
+- tapOn:
+    id: "extra-name-0"
+- inputText: "2 bars"
+- tapOn:
+    id: "extra-size-0"
+- inputText: "100"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "custom-barcode"
+- tapOn:
+    id: "custom-barcode"
+- inputText: "3017620422003"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "custom-save"
+- tapOn:
+    id: "custom-save"
+- assertVisible:
+    id: "unit-chips"
+- assertVisible: "2 bars"
+- tapOn:
+    id: "food-submit"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "200 kcal"
+
+# 2. Search as you type finds it locally.
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "food-search"
+- inputText: "zebra"
+- assertVisible: "Zebra bar"
+
+# 3. Typing its barcode on the scan screen opens it, with no network needed.
+- tapOn:
+    id: "scan-barcode"
+- tapOn:
+    id: "barcode-input"
+- inputText: "3017620422003"
+- tapOn:
+    id: "barcode-lookup"
+- assertVisible:
+    id: "unit-chips"
+- assertVisible: "Zebra bar"
+- tapOn: "Back"
+
+# 4. A bad check digit is refused; a valid unknown one ends at the custom form with the barcode in it.
+- tapOn:
+    id: "scan-barcode"
+- tapOn:
+    id: "barcode-input"
+- inputText: "1234567890123"
+- tapOn:
+    id: "barcode-lookup"
+- assertVisible: ".*doesn.t look right.*"
+- tapOn:
+    id: "barcode-input"
+- eraseText: 20
+- inputText: "4006381333931"
+- tapOn:
+    id: "barcode-lookup"
+- extendedWaitUntil:
+    visible:
+      id: "custom-name"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "custom-barcode"
+- assertVisible:
+    id: "custom-barcode"
+    text: "4006381333931"

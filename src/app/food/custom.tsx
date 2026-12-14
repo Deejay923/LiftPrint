@@ -15,7 +15,9 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { createFood, deleteFood, entriesUsingFood, getFood, reapplyFoodToEntries, updateFood, type FoodInput } from '@/db/foods';
 import { formatDateLabel } from '@/lib/dates';
-import { per100FromLabel, type FoodBase, type FoodServing, type Nutrients } from '@/lib/nutrition';
+import { isValidBarcode } from '@/lib/barcode';
+import { SOURCE_LABEL } from '@/lib/foodSources';
+import { newServingId, per100FromLabel, type FoodServing, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
@@ -34,11 +36,19 @@ interface Form {
   carbs: string;
   fat: string;
   fiber: string;
+  barcode: string;
+}
+
+/** An extra serving, shown as text while you edit. The id is what diary entries point at. */
+interface ExtraServing {
+  id: string;
+  label: string;
+  size: string;
 }
 
 const EMPTY: Form = {
   name: '', brand: '', labelMode: 'serving', servingName: '1 serving', servingSize: '', servingBase: 'g',
-  kcal: '', protein: '', carbs: '', fat: '', fiber: '',
+  kcal: '', protein: '', carbs: '', fat: '', fiber: '', barcode: '',
 };
 
 const num = (t: string) => (t.trim() === '' ? 0 : parseDecimal(t));
@@ -48,18 +58,18 @@ export default function CustomFood() {
   const db = useSQLiteContext();
   const { c } = useTheme();
   const { settings } = useSettings();
-  const p = useLocalSearchParams<{ id?: string; date?: string; meal?: string; for?: string; name?: string }>();
+  const p = useLocalSearchParams<{ id?: string; date?: string; meal?: string; for?: string; name?: string; barcode?: string }>();
   const editingId = p.id;
-  const [form, setForm] = useState<Form>({ ...EMPTY, name: p.name ?? '' });
+  const [form, setForm] = useState<Form>({ ...EMPTY, name: p.name ?? '', barcode: p.barcode ?? '' });
   const [showMore, setShowMore] = useState(settings.nutritionMode === 'full');
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
-  /**
-   * Servings beyond the first (foods from stage 6 may have several), and the first one's id. Their
-   * amounts are in the food's base unit, so they're kept only while the base stays the same.
-   */
-  const extra = useRef<{ base: FoodBase; servings: FoodServing[]; firstId?: string }>({ base: 'g', servings: [] });
+  /** Servings after the main one. Sizes are in the food's g or ml. */
+  const [extras, setExtras] = useState<ExtraServing[]>([]);
+  /** The main serving's id, and servings of a per-serving-only food (not editable: their amounts are multiples). */
+  const kept = useRef<{ firstId?: string; multiples: FoodServing[] }>({ multiples: [] });
+  const [source, setSource] = useState<{ source: string; edited: boolean } | null>(null);
 
   useEffect(() => {
     if (!editingId) return;
@@ -67,9 +77,11 @@ export default function CustomFood() {
     void getFood(db, editingId).then((f) => {
       if (!alive) return;
       if (!f) return setMissing(true);
-      extra.current = { base: f.base, servings: f.servings.slice(1), firstId: f.servings[0]?.id };
+      kept.current = { firstId: f.servings[0]?.id, multiples: f.base === 'serving' ? f.servings.slice(1) : [] };
+      setExtras(f.base === 'serving' ? [] : f.servings.slice(1).map((x) => ({ id: x.id, label: x.label, size: formatNumber(x.amount) })));
+      setSource({ source: f.source, edited: f.edited === 1 });
       const first = f.servings[0];
-      const base = { name: f.name, brand: f.brand ?? '', fiber: f.fiber == null ? '' : formatNumber(f.fiber) };
+      const base = { name: f.name, brand: f.brand ?? '', barcode: f.barcode ?? '', fiber: f.fiber == null ? '' : formatNumber(f.fiber) };
       if (f.base === 'serving') {
         setForm({
           ...EMPTY, ...base, labelMode: 'serving', servingName: first?.label ?? '1 serving', servingSize: '',
@@ -104,7 +116,11 @@ export default function CustomFood() {
     kcal: kcal == null || kcal < 0 ? 'Enter the calories (0 or more).' : null,
     macros: [form.protein, form.carbs, form.fat, form.fiber].some((t) => t.trim() !== '' && bad(parseDecimal(t))) ? 'Amounts must be 0 or more.' : null,
     size: form.labelMode === 'serving' && form.servingSize.trim() !== '' && (size == null || size <= 0) ? 'Enter a size above 0, or leave it blank.' : null,
+    extras: extras.some((x) => !x.label.trim() || !(parseDecimal(x.size) != null && parseDecimal(x.size)! > 0)) ? 'Each extra serving needs a name and a size above 0.' : null,
+    barcode: form.barcode.trim() === '' || isValidBarcode(form.barcode.replace(/\s/g, '')) ? null : "That barcode doesn't look right. Check the digits.",
   };
+  /** Extras need a g/ml size to mean anything: not available for a food stored per serving only. */
+  const perServingOnly = form.labelMode === 'serving' && size == null;
   const hasErrors = Object.values(errors).some(Boolean);
 
   const build = (): FoodInput => {
@@ -115,20 +131,30 @@ export default function CustomFood() {
       fat: num(form.fat)!,
       fiber: form.fiber.trim() === '' ? null : parseDecimal(form.fiber),
     };
-    const common = { name: form.name, brand: form.brand.trim() || null };
-    const extras = (base: FoodBase) => (extra.current.base === base ? extra.current.servings : []);
-    // Serving ids are stable, so the extras stay valid when the first serving is dropped.
-    if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: extras(form.servingBase) };
-    const firstId = extra.current.firstId;
+    const common = { name: form.name, brand: form.brand.trim() || null, barcode: form.barcode.replace(/\s/g, '') || null };
+    const more: FoodServing[] = extras.map((x) => ({ id: x.id, label: x.label.trim(), amount: parseDecimal(x.size)! }));
+    // Serving ids are stable, so the extras stay valid however you reorder or remove servings.
+    if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: more };
+    const firstId = kept.current.firstId;
     const serving = form.servingName.trim() || '1 serving';
-    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ id: firstId, label: serving, amount: 1 }, ...extras('serving')] };
+    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ id: firstId, label: serving, amount: 1 }, ...kept.current.multiples] };
     return {
       ...common,
       ...per100FromLabel(label, size),
       base: form.servingBase,
-      servings: [{ id: firstId, label: serving, amount: size }, ...extras(form.servingBase)],
+      servings: [{ id: firstId, label: serving, amount: size }, ...more],
     };
   };
+
+  const moveExtra = (i: number, d: -1 | 1) =>
+    setExtras((xs) => {
+      const j = i + d;
+      if (j < 0 || j >= xs.length) return xs;
+      const next = [...xs];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  const patchExtra = (i: number, patch: Partial<ExtraServing>) => setExtras((xs) => xs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
   const finishCreate = (id: string) => {
     if (p.for === 'savedMeal') router.replace({ pathname: '/food/detail', params: { foodId: id, for: 'savedMeal' } });
@@ -218,6 +244,16 @@ export default function CustomFood() {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScreenHeader title={editingId ? 'Edit food' : 'Create food'} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {source && source.source !== 'custom' ? (
+            <T variant="small" muted testID="custom-source-note">
+              From {SOURCE_LABEL[source.source as keyof typeof SOURCE_LABEL] ?? source.source}. Saving your changes marks it as edited, and it won’t be refreshed from there again.
+            </T>
+          ) : null}
+          {!editingId && p.barcode ? (
+            <T variant="small" muted testID="custom-barcode-note">
+              We couldn’t find this barcode. Add it from the label and it’ll scan instantly next time.
+            </T>
+          ) : null}
           <Field label="Name" value={form.name} onChangeText={(t) => set('name', t)} placeholder="e.g. Protein bar" testID="custom-name" error={err(errors.name)} />
           <Field label="Brand (optional)" value={form.brand} onChangeText={(t) => set('brand', t)} testID="custom-brand" />
 
@@ -285,6 +321,40 @@ export default function CustomFood() {
           )}
           {compact && !showMore ? <T variant="caption" color={c.danger}>{err(errors.macros)}</T> : null}
 
+          {perServingOnly ? null : (
+            <View style={{ gap: space.sm }} testID="extra-servings">
+              <T variant="small" muted weight="600">
+                Other servings
+              </T>
+              <T variant="caption" muted>
+                Sizes in {form.servingBase}. They show as choices when you log this food; the first serving above is the default.
+              </T>
+              {extras.map((x, i) => (
+                <View key={x.id} style={[styles.extra, { borderColor: c.border }]}>
+                  <Field label="Name" value={x.label} onChangeText={(t) => patchExtra(i, { label: t })} placeholder="1 scoop" testID={`extra-name-${i}`} />
+                  <Row style={{ alignItems: 'flex-end' }}>
+                    <Field label={`Size (${form.servingBase})`} value={x.size} onChangeText={(t) => patchExtra(i, { size: t })} keyboardType="decimal-pad" style={{ flex: 1 }} testID={`extra-size-${i}`} />
+                    <Button title="Up" variant="ghost" disabled={i === 0} accessibilityLabel={`Move ${x.label || 'serving'} up`} onPress={() => moveExtra(i, -1)} />
+                    <Button title="Down" variant="ghost" disabled={i === extras.length - 1} accessibilityLabel={`Move ${x.label || 'serving'} down`} onPress={() => moveExtra(i, 1)} />
+                    <Button title="Remove" variant="ghost" accessibilityLabel={`Remove ${x.label || 'serving'}`} onPress={() => setExtras((xs) => xs.filter((_, k) => k !== i))} testID={`extra-remove-${i}`} />
+                  </Row>
+                </View>
+              ))}
+              <T variant="caption" color={c.danger}>{err(errors.extras)}</T>
+              <Button title="Add a serving" variant="secondary" onPress={() => setExtras((xs) => [...xs, { id: newServingId(), label: '', size: '' }])} testID="add-serving" />
+            </View>
+          )}
+
+          <Field
+            label="Barcode (optional)"
+            hint="Scan it from the Add food screen, or type the digits. A saved barcode makes scanning instant."
+            value={form.barcode}
+            onChangeText={(t) => set('barcode', t.replace(/[^\d\s]/g, ''))}
+            keyboardType="number-pad"
+            testID="custom-barcode"
+            error={err(errors.barcode)}
+          />
+
           <Button title={editingId ? 'Save changes' : 'Create food'} large loading={busy} onPress={() => void save()} testID="custom-save" />
           {editingId ? <Button title="Delete food" variant="secondary" onPress={remove} testID="custom-delete" /> : null}
         </ScrollView>
@@ -294,5 +364,6 @@ export default function CustomFood() {
 }
 
 const styles = StyleSheet.create({
+  extra: { gap: space.xs, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: space.md },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
 });

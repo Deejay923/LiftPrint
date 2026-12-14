@@ -1,0 +1,126 @@
+{
+ "totalHits": 58,
+ "currentPage": 1,
+ "totalPages": 58,
+ "pageList": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "foodSearchCriteria": {
+  "dataType": [
+   "SR Legacy"
+  ],
+  "query": "banana",
+  "generalSearchInput": "banana",
+  "pageNumber": 1,
+  "numberOfResultsPerPage": 50,
+  "pageSize": 1,
+  "requireAllWords": false,
+  "foodTypes": [
+   "SR Legacy"
+  ]
+ },
+ "foods": [
+  {
+   "fdcId": 173945,
+   "description": "Bananas, dehydrated, or banana powder",
+   "commonNames": "",
+   "additionalDescriptions": "",
+   "dataType": "SR Legacy",
+   "ndbNumber": 9041,
+   "publishedDate": "2019-04-01",
+   "foodCategory": "Fruits and Fruit Juices",
+   "allHighlightFields": "",
+   "score": 375.32724,
+   "microbes": [],
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "unitName": "G",
+     "value": 3.89,
+     "rank": 600,
+     "indentLevel": 1,
+     "foodNutrientId": 1817996,
+     "dataPoints": 0
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "unitName": "G",
+     "value": 1.81,
+     "rank": 800,
+     "indentLevel": 1,
+     "foodNutrientId": 1818031,
+     "dataPoints": 0
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "unitName": "G",
+     "derivationCode": "NC",
+     "derivationDescription": "Calculated",
+     "derivationId": 49,
+     "value": 88.3,
+     "foodNutrientSourceId": 2,
+     "foodNutrientSourceCode": "4",
+     "foodNutrientSourceDescription": "Calculated or imputed",
+     "rank": 1110,
+     "indentLevel": 2,
+     "foodNutrientId": 1818032,
+     "dataPoints": 0
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "unitName": "KCAL",
+     "derivationCode": "NC",
+     "derivationDescription": "Calculated",
+     "derivationId": 49,
+     "value": 346,
+     "foodNutrientSourceId": 2,
+     "foodNutrientSourceCode": "4",
+     "foodNutrientSourceDescription": "Calculated or imputed",
+     "rank": 300,
+     "indentLevel": 1,
+     "foodNutrientId": 1818033,
+     "dataPoints": 0
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "unitName": "G",
+     "derivationCode": "BFSN",
+     "derivationDescription": "Based on another form of the food or similar food; Concentration adjustment; Solids; Retention factors not used",
+     "derivationId": 16,
+     "value": 9.9,
+     "foodNutrientSourceId": 2,
+     "foodNutrientSourceCode": "4",
+     "foodNutrientSourceDescription": "Calculated or imputed",
+     "rank": 1200,
+     "indentLevel": 3,
+     "foodNutrientId": 1818056,
+     "dataPoints": 0
+    }
+   ],
+   "finalFoodInputFoods": [],
+   "foodMeasures": [],
+   "foodAttributes": [],
+   "foodAttributeTypes": [],
+   "foodVersionIds": []
+  }
+ ]
+}

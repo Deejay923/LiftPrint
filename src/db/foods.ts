@@ -9,6 +9,8 @@ import { newId } from '@/lib/id';
 import { legacyServingId, newServingId, nutrientsFor, parseServings, servingLabel, unitOptions, type FoodBase, type FoodLike, type FoodServing } from '@/lib/nutrition';
 import { matchesSearch } from '@/lib/search';
 
+import type { OnlineFood } from '@/lib/foodSources/types';
+
 import type { Db } from './types';
 
 export interface FoodRow {
@@ -16,6 +18,9 @@ export interface FoodRow {
   source: string;
   source_id: string | null;
   barcode: string | null;
+  barcode_norm: string | null;
+  /** 1 once you've edited an online food: a refresh never overwrites it. */
+  edited: number;
   name: string;
   brand: string | null;
   base: FoodBase;
@@ -65,21 +70,68 @@ export async function createFood(db: Db, input: FoodInput): Promise<string> {
   const id = newId();
   const now = nowIso();
   await db.runAsync(
-    `INSERT INTO foods (id, source, barcode, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
-     VALUES (?, 'custom', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, input.barcode ?? null, input.name.trim(), input.brand?.trim() || null, input.base,
+    `INSERT INTO foods (id, source, barcode, barcode_norm, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
+     VALUES (?, 'custom', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, input.barcode?.trim() || null, normaliseBarcode(input.barcode), input.name.trim(), input.brand?.trim() || null, input.base,
     input.kcal, input.protein, input.carbs, input.fat, input.fiber, servingsJson(input.servings), now, now,
   );
   return id;
 }
 
+/** Saves an edit. Editing an online food marks it `edited`, so refreshing it never overwrites your changes. */
 export async function updateFood(db: Db, id: string, input: FoodInput): Promise<void> {
+  const barcode = input.barcode === undefined ? undefined : input.barcode?.trim() || null;
   await db.runAsync(
     `UPDATE foods SET name = ?, brand = ?, base = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?,
-       servings = ?, updated_at = ? WHERE id = ?`,
+       servings = ?, updated_at = ?, edited = CASE WHEN source = 'custom' THEN 0 ELSE 1 END
+       ${barcode === undefined ? '' : ', barcode = ?, barcode_norm = ?'} WHERE id = ?`,
     input.name.trim(), input.brand?.trim() || null, input.base, input.kcal, input.protein, input.carbs,
-    input.fat, input.fiber, servingsJson(input.servings), nowIso(), id,
+    input.fat, input.fiber, servingsJson(input.servings), nowIso(),
+    ...(barcode === undefined ? [] : [barcode, normaliseBarcode(barcode)]), id,
   );
+}
+
+/**
+ * Saves an online food the first time you open or log it (not for every search result: each row
+ * goes into backups). Finds it by (source, source_id) first, so it's never duplicated; a food you
+ * edited is left as it is.
+ */
+export async function upsertOnlineFood(db: Db, food: OnlineFood): Promise<string> {
+  const existing = await db.getFirstAsync<{ id: string; edited: number }>(
+    `SELECT id, edited FROM foods WHERE source = ? AND source_id = ?`,
+    food.source, food.source_id,
+  );
+  const now = nowIso();
+  if (existing) {
+    if (!existing.edited) {
+      await db.runAsync(
+        `UPDATE foods SET name = ?, brand = ?, base = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?,
+           servings = ?, barcode = ?, barcode_norm = ?, updated_at = ? WHERE id = ?`,
+        food.name, food.brand, food.base, food.kcal, food.protein, food.carbs, food.fat, food.fiber,
+        servingsJson(food.servings), food.barcode, normaliseBarcode(food.barcode), now, existing.id,
+      );
+    }
+    return existing.id;
+  }
+  const id = newId();
+  await db.runAsync(
+    `INSERT INTO foods (id, source, source_id, barcode, barcode_norm, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, food.source, food.source_id, food.barcode, normaliseBarcode(food.barcode), food.name, food.brand, food.base,
+    food.kcal, food.protein, food.carbs, food.fat, food.fiber, servingsJson(food.servings), now, now,
+  );
+  return id;
+}
+
+/** Foods with this barcode (any form of it), the one you used most recently first. */
+export async function findByBarcode(db: Db, code: string): Promise<Food | null> {
+  const norm = normaliseBarcode(code);
+  if (!norm) return null;
+  const row = await db.getFirstAsync<FoodRow>(
+    `SELECT * FROM foods WHERE barcode_norm = ? ORDER BY last_used_at IS NULL, last_used_at DESC, updated_at DESC LIMIT 1`,
+    norm,
+  );
+  return row ? toFood(row) : null;
 }
 
 /** Hard delete. Entries and saved-meal items keep their numbers (food_id becomes null). */
