@@ -97,8 +97,18 @@
       "bubbakoo"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/bubbakoos-burritos/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Birria Tacos",
+      "Build Your Own Burrito",
+      "Chips & Fresh Guacamole",
+      "Bacon Queso Curly Fries",
+      "Fit Body Burrito Bowl"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Value deals (combos) and kids menu left out."
   },
   {
     "slug": "buffalo-wild-wings",
@@ -344,7 +354,18 @@
       "dominos"
     ],
     "menustat": "Dominos",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/dominos/menu/premium",
+    "retrieved": "2025-03-16",
+    "method": "html",
+    "spot_checked": [
+      "Ultimate Pepperoni Hand Tossed Pizza, Large",
+      "Deluxe Hand Tossed Pizza, Medium",
+      "Stuffed Cheesy Bread",
+      "Chocolate Lava Crunch Cake",
+      "Chicken Alfredo Penne Pasta"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Pizzas are per slice. Build-your-own portions (crust, sauce, cheese, each topping per slice) are components."
   },
   {
     "slug": "dunkin",
@@ -454,8 +475,18 @@
       "honey grow"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/honeygrow/menu/premium",
+    "retrieved": "2024-07-10",
+    "method": "html",
+    "spot_checked": [
+      "Sesame Garlic Stir-Fry",
+      "Spicy Garlic Stir-Fry",
+      "Classic Caesar Salad",
+      "Stir-Fry Protein, Roasted Chicken",
+      "Brownies"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Create-your-own parts are components."
   },
   {
     "slug": "hooters",
@@ -652,7 +683,7 @@
     ],
     "menustat": null,
     "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "notes": "Not in MenuStat 2018. Not on Nutritionix (2026-12-14), and the chain publishes no nutrition data; only user-submitted numbers on third-party trackers, which the plan rules out."
   },
   {
     "slug": "noodles-company",
@@ -722,7 +753,18 @@
       "panera"
     ],
     "menustat": "Panera Bread",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/panera-bread/menu/premium",
+    "retrieved": "2026-12-07",
+    "method": "html",
+    "spot_checked": [
+      "Broccoli Cheddar, Bowl",
+      "Bacon Turkey Bravo Sandwich on Tomato Basil, Whole",
+      "Fuji Apple Chicken Salad, Whole",
+      "Mac & Cheese, Bowl",
+      "Caffe Latte, 16 Fl oz"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Catering, kids, drive-thru drink duplicates, group jugs and syrup pumps are left out."
   },
   {
     "slug": "papa-johns",
@@ -767,7 +809,18 @@
       "ph"
     ],
     "menustat": "Pizza Hut",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/pizza-hut/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Pepperoni - Medium Hand Tossed Slice",
+      "Cheese - Large Original Pan Slice",
+      "Meat Lover's - Medium Hand Tossed Slice",
+      "Breadstick",
+      "Boneless Wings - 8 Count"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed. Slices carry the fraction of the pizza the page states. Regional, buffet, Express and limited-time pizzas and the per-slice topping tables are left out."
   },
   {
     "slug": "popeyes",

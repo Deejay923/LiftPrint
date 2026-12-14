@@ -20,6 +20,10 @@ interface Chain {
   keep?: (name: string, section: string) => boolean;
   /** Tidies a name (strip a section prefix the page repeats). */
   rename?: (name: string, section: string) => string;
+  /** Sections matched by pattern, tried after the exact and first-words names in `sections`. */
+  match?: [RegExp, Cat][];
+  /** What one serving is ("1 slice (1/8 pizza)"), when the page says so. */
+  serving?: (name: string, section: string) => string | undefined;
 }
 
 /** Fountain drinks: only the top sellers, in every size (plan: "fountain drinks S/M/L for the top 3"). */
@@ -226,6 +230,121 @@ export const CHAINS: Record<string, Chain> = {
       return s === 'Fresh Fit' ? `${t} (Fresh Fit)` : t;
     },
   },
+  // ---- Chunk 2 ----
+  dominos: {
+    nx: 'dominos',
+    sections: {
+      'Specialty Pizzas': 'pizza',
+      'Breakfast Pizzas': 'pizza',
+      // Per-slice portions of each crust, sauce, cheese and topping, for a pizza built from scratch.
+      'Build Your Own Pizza': 'components',
+      'Build Your Own Hoagie': null,
+      Breads: 'sides',
+      Chicken: 'chicken',
+      Desserts: 'desserts',
+      'Dipping Cups': 'sauces',
+      'Loaded Tots': 'sides',
+      'Oven-Baked Sandwiches': 'sandwiches',
+      'Penne Pasta': 'entrees',
+      'Salads & Salad Dressing': (n) => (/dressing/i.test(n) ? 'sauces' : 'salads'),
+      Hoagies: 'sandwiches',
+    },
+    // Domino's publishes its pizzas per slice (340 kcal for a large specialty pizza is one slice, not the pie).
+    serving: (_n, s) => (/Pizzas$/.test(s) ? '1 slice' : undefined),
+  },
+  'pizza-hut': {
+    nx: 'pizza-hut',
+    sections: {
+      'Deep Dish Pizza': 'pizza',
+      'Pizza Hut Melts': 'sandwiches',
+      Pasta: 'entrees',
+      "P'Zone": 'pizza',
+      Salad: 'salads',
+      'Salad Dressing': 'sauces',
+      Sandwich: 'sandwiches',
+      'Sandwich Sides': 'sides',
+      Wings: 'chicken',
+      Sides: 'sides',
+      'Dipping Sauce': 'sauces',
+      Drinks: 'drinks',
+      Dessert: 'desserts',
+    },
+    match: [
+      // Regional, buffet, Express (airports, Target) and limited-time pizzas are not the core menu.
+      [/^(Regional|Buffet|Express|Small Express)\b|Limited Time/, null],
+      [/^(Personal Pan|Small|Medium|Large) .*Slices\b/, 'pizza'],
+      // Wing sauces are listed once per wing type: name says which.
+      [/^Wing Sauces/, 'sauces'],
+      // Per-slice cheese, crust, sauce and topping portions: the whole slices above already cover them.
+      [/^(Cheese|Crust|Drizzles|Sauce|Toppings|Beer|Buffet Pasta)\b/, null],
+    ],
+    keep: (n, s) => s !== 'Drinks' || /^(16|22|32) oz Fountain - (Coca-Cola|Pepsi|Diet Pepsi|Dr\. Pepper|MTN Dew|Sprite|Brisk|Tropicana Lemonade)/.test(n),
+    rename: (n, s) => (s.startsWith('Wing Sauces - Traditional') ? `${n} (6 wings)` : s.startsWith('Wing Sauces - Boneless') ? `${n} (8 boneless)` : n),
+    serving: (_n, s) => {
+      const m = s.match(/1 slice = (1\/\d+)/);
+      return m ? `1 slice (${m[1]} pizza)` : undefined;
+    },
+  },
+  'panera-bread': {
+    nx: 'panera-bread',
+    sections: {
+      'Bagels & Spreads': (n) => (/cream cheese|spread|butter/i.test(n) ? 'components' : 'breakfast'),
+      Breads: 'sides',
+      Breakfast: 'breakfast',
+      'Dressings, Sauces & Spreads': 'sauces',
+      Drinks: 'drinks',
+      'Pastries & Sweets': 'desserts',
+      'Salads & Stuffers': 'salads',
+      Sandwiches: 'sandwiches',
+      Sides: 'sides',
+      'Soups & Mac': 'entrees',
+      Catering: null,
+      'Grab N Go': 'sandwiches',
+      Kids: null,
+      'Market Bowls': 'bowls',
+    },
+    // Drinks: the cafe sizes only, no drive-thru duplicates, group jugs, bottles, cans, syrup pumps or other sodas.
+    keep: (n, s) =>
+      s !== 'Drinks' ||
+      (!/drive.?thru|group|serves \d|pump|packet|bottle|\bcan\b|half & half|dasani|fanta|ginger ale|root beer|pibb|starry|powerade|sobe|caffeine free|wild cherry|fruit punch/i.test(n) &&
+        !/^(add|substitute)\b|^sugar$/i.test(n)),
+  },
+  honeygrow: {
+    nx: 'honeygrow',
+    sections: {
+      'Suggested Stir-Fry': 'bowls',
+      'Suggested Salad': 'salads',
+      'Suggested Honeybar': 'desserts',
+    },
+    match: [
+      [/CYO\) (Stir-Fry - Sauce|Salad - Dressings)/, 'sauces'],
+      [/CYO\) Honeybar - Sides/, (n) => (/brownie/i.test(n) ? 'desserts' : 'sides')],
+      [/^Create Your Own/, 'components'],
+    ],
+    rename: (n, s) => {
+      const t = n.replace(/\s*\(GF\)$/, '');
+      const kind = s === 'Suggested Stir-Fry' ? 'Stir-Fry' : s === 'Suggested Salad' ? 'Salad' : s === 'Suggested Honeybar' ? 'Honeybar' : '';
+      return kind && !t.toLowerCase().includes(kind.toLowerCase()) ? `${t} ${kind}` : t;
+    },
+  },
+  'bubbakoos-burritos': {
+    nx: 'bubbakoos-burritos',
+    sections: {
+      'Signature Creations': tacoBell,
+      Burritos: (n) => (/breakfast/i.test(n) ? 'breakfast' : 'tacos-burritos'),
+      'Fusion Fit Bowls': (n) => (/cup of protein/i.test(n) ? 'components' : 'bowls'),
+      'Quesadillas & Chiwawas': 'tacos-burritos',
+      Tacos: 'tacos-burritos',
+      Nachos: 'entrees',
+      'Taco Salads': 'salads',
+      'Veggie Lovers': (n) => (/bowl/i.test(n) ? 'bowls' : /bites/i.test(n) ? 'sides' : 'tacos-burritos'),
+      'Value Deals': null,
+      'Curly Fries & Tater Tots': 'sides',
+      'Chips, Dips & Sides': 'sides',
+      'Kids Menu': null,
+      Sweets: 'desserts',
+    },
+  },
 };
 
 /** Never in a chain's list: meals and kids' meals (log the parts), alcohol, Canada-only, limited-time. */
@@ -272,7 +391,9 @@ export function parsePage(html: string): Parsed {
 /** Section names are matched on their first words: some carry a sentence after them ("Cantina Menu At participating..."). */
 const sectionCat = (chain: Chain, section: string): Cat | undefined => {
   if (section in chain.sections) return chain.sections[section];
-  return undefined;
+  const key = Object.keys(chain.sections).find((k) => section.startsWith(`${k} `));
+  if (key !== undefined) return chain.sections[key];
+  return chain.match?.find(([re]) => re.test(section))?.[1];
 };
 
 export function toItems(chain: Chain, page: Parsed, log: (s: string) => void = console.warn): Item[] {
@@ -293,7 +414,8 @@ export function toItems(chain: Chain, page: Parsed, log: (s: string) => void = c
       if (!macrosAgree(kcal, protein, carbs, fat)) { log(`  dropped, kcal disagrees with macros: ${name}`); continue; }
       if (seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
-      items.push({ item: name, category, kcal, protein, carbs, fat, fiber: r.v['Dietary Fiber (g)'] ?? null });
+      const serving = chain.serving?.(name, sec.name);
+      items.push({ item: name, category, ...(serving ? { serving } : {}), kcal, protein, carbs, fat, fiber: r.v['Dietary Fiber (g)'] ?? null });
     }
   }
   return items;
