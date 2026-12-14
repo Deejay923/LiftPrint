@@ -33,6 +33,10 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "extra-name-0"
 - inputText: "2 bars"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "extra-size-0"
 - tapOn:
     id: "extra-size-0"
 - inputText: "100"
@@ -91,7 +95,7 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "barcode-input"
 - eraseText: 20
-- inputText: "4006381333931"
+- inputText: "00000017"
 - tapOn:
     id: "barcode-lookup"
 - extendedWaitUntil:
@@ -103,4 +107,4 @@ appId: com.dj923.fitnessapp
       id: "custom-barcode"
 - assertVisible:
     id: "custom-barcode"
-    text: "4006381333931"
+    text: "00000017"
