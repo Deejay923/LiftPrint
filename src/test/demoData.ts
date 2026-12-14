@@ -169,6 +169,57 @@ export async function buildDemoDb(db: Db): Promise<void> {
     profile: { sex: 'male', age: 30, heightCm: 178, weightKg: DEMO_BODYWEIGHT_KG, activity: 'moderate', goal: 'gain' },
   });
   await insertWorkouts(db, demoWorkouts());
+  await insertDemoLogs(db);
+}
+
+/** Week of the DEMO history in which the calorie goal goes up (the goal-tick change on Progress). */
+export const DEMO_GOAL_CHANGE_WEEK = 8;
+
+/**
+ * Weigh-ins (Mon, Wed, Fri; a slow lean gain with some wobble) and food (Mon–Fri, two entries a day)
+ * for the Progress charts, plus a calorie-goal change halfway. Dates are fixed, not relative to
+ * today, so the 'All' range shows them whenever the flow runs.
+ */
+export async function insertDemoLogs(db: Db): Promise<void> {
+  const wobble = [0.6, -0.4, 0.2];
+  for (let w = 0; w < DEMO_WEEKS; w++) {
+    const monday = addDays(DEMO_FIRST_DAY, w * 7);
+    for (let i = 0; i < 3; i++) {
+      const date = addDays(monday, i * 2);
+      const lb = Math.round((180 + w * 0.4 + wobble[i]) * 10) / 10;
+      const at = `${date}T12:00:00.000Z`;
+      await db.runAsync(
+        `INSERT INTO body_weights (id, date, weight_kg, weight_input, input_unit, source, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'lb', 'app', ?, ?)`,
+        id('weight', w, i), date, toKg(lb, 'lb'), lb, at, at,
+      );
+    }
+    for (let d = 0; d < 5; d++) {
+      const date = addDays(monday, d);
+      const at = `${date}T18:00:00.000Z`;
+      const meals: [string, string, number, number][] = [
+        ['lunch', 'DEMO Chicken and rice', 850 + ((w * 3 + d) % 4) * 50, 55],
+        ['dinner', 'DEMO Pasta bowl', 1300 + ((w + d * 2) % 5) * 60, 70],
+      ];
+      for (let m = 0; m < meals.length; m++) {
+        const [meal, name, kcal, protein] = meals[m];
+        await db.runAsync(
+          `INSERT INTO diary_entries (id, date, meal, name, kcal, protein, carbs, fat, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id('food', w, d, m), date, meal, name, kcal, protein, Math.round(kcal * 0.11), Math.round(kcal * 0.03), at, at,
+        );
+      }
+    }
+  }
+  // migrateDb seeded one goal_history row dated 'today'; move it to the first day (UPDATE leaves
+  // no tombstone, DELETE would) and add the later change.
+  const at = '2026-08-03T00:00:00.000Z';
+  await db.runAsync(`UPDATE goal_history SET date = ?, kcal = 2500, updated_at = ?, created_at = ?`, DEMO_FIRST_DAY, at, at);
+  await db.runAsync(
+    `INSERT INTO goal_history (date, kcal, protein, carbs, fat, created_at, updated_at)
+     SELECT ?, 2900, protein, carbs, fat, ?, ? FROM goal_history LIMIT 1`,
+    addDays(DEMO_FIRST_DAY, DEMO_GOAL_CHANGE_WEEK * 7), at, at,
+  );
 }
 
 /** Inserts finished workouts (all sets ticked) into a migrated database. Shared with the seed backup. */

@@ -75,6 +75,20 @@ describe('demo history', () => {
     expect(all.some((w) => w.id === `demo-legs-${DEMO_MISSED_LEGS_WEEK}`)).toBe(false);
   });
 
+  it('logs weigh-ins and food for Progress, with a goal change halfway', async () => {
+    const { db } = await demo();
+    const w = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM body_weights`);
+    const d = await db.getFirstAsync<{ n: number; days: number }>(`SELECT COUNT(*) AS n, COUNT(DISTINCT date) AS days FROM diary_entries`);
+    expect(w?.n).toBe(DEMO_WEEKS * 3);
+    expect(d).toEqual({ n: DEMO_WEEKS * 10, days: DEMO_WEEKS * 5 });
+    const goals = await db.getAllAsync<{ date: string; kcal: number }>(`SELECT date, kcal FROM goal_history ORDER BY date`);
+    expect(goals).toEqual([
+      { date: '2026-08-03', kcal: 2500 },
+      { date: '2026-09-28', kcal: 2900 },
+    ]);
+    expect(await db.getAllAsync(`SELECT * FROM deleted_rows`)).toEqual([]);
+  });
+
   it('round-trips through Replace import', async () => {
     const { db, backup } = await demo();
     const target = createTestDb();

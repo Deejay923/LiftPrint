@@ -1,0 +1,59 @@
+# Progress tab (stage 7b): empty states on a fresh app, then the DEMO backup's weigh-ins, food and
+# workouts under the "All" range (the DEMO data has fixed dates, so All always shows it), and the
+# range toggle. Headline numbers are date-relative, so they're covered in Jest
+# (src/app/__tests__/ProgressTab.test.tsx), same reason as today.yaml. The 4W range is only
+# asserted as selected: how much DEMO data falls in it depends on the date the flow runs.
+#
+# Needs the fixtures on the emulator first:  node scripts/push-test-backups.mjs
+# (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- tapOn: "Progress"
+- assertVisible: "Log your first weigh-in on Today"
+- assertVisible: "Finish a workout to see training trends"
+
+- runFlow:
+    file: subflows/import-backup.yaml
+    env:
+      BACKUP: liftprint-DEMO-backup.json
+- tapOn: "Progress"
+- tapOn:
+    id: "range-all"
+- assertVisible:
+    id: "progress-weight"
+- assertVisible:
+    id: "line-chart"
+- scrollUntilVisible:
+    element:
+      id: "progress-kcal-chart"
+- assertVisible:
+    id: "progress-kcal-summary"
+    text: ".*logged days?"
+- scrollUntilVisible:
+    element:
+      id: "progress-training-chart"
+- scrollUntilVisible:
+    element:
+      id: "sets-chest"
+- tapOn:
+    id: "progress-muscles-how"
+- assertVisible: ".*Secondary muscles count as half a set.*"
+
+# The range toggle responds.
+- scrollUntilVisible:
+    element:
+      id: "range-4w"
+    direction: UP
+- tapOn:
+    id: "range-4w"
+- assertVisible:
+    id: "range-4w"
+    selected: true
+- tapOn:
+    id: "range-1y"
+- assertVisible:
+    id: "range-1y"
+    selected: true
+- assertVisible:
+    id: "progress-weight"
