@@ -24,10 +24,10 @@ async function filled() {
   await migrateDb(db);
   const id = await createFood(db, {
     name: 'Bar', brand: null, base: 'g', kcal: 400, protein: 20, carbs: 40, fat: 15, fiber: null,
-    servings: [{ label: '1 bar', amount: 45 }],
+    servings: [{ id: 'l0', label: '1 bar', amount: 45 }],
   });
   const food = (await getFood(db, id))!;
-  const entry = await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food, quantity: 1, unit: 's:0' });
+  const entry = await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food, quantity: 1, unit: 's:l0' });
   const meal = await saveMealFromDiary(db, 'Usual', '2026-02-01', 'breakfast');
   return { db, food, entry, meal };
 }

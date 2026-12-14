@@ -28,11 +28,11 @@ async function freshDb() {
 
 const OATS: FoodInput = {
   name: 'Oats', brand: 'Acme', base: 'g', kcal: 380, protein: 13, carbs: 67, fat: 7, fiber: 10,
-  servings: [{ label: '1 cup', amount: 40 }],
+  servings: [{ id: 'l0', label: '1 cup', amount: 40 }],
 };
 const SLICE: FoodInput = {
   name: 'Toast', brand: null, base: 'serving', kcal: 90, protein: 3, carbs: 17, fat: 1, fiber: null,
-  servings: [{ label: '1 slice', amount: 1 }],
+  servings: [{ id: 'l0', label: '1 slice', amount: 1 }],
 };
 
 async function food(db: Awaited<ReturnType<typeof freshDb>>, input: FoodInput) {
@@ -44,7 +44,7 @@ describe('foods', () => {
     const db = await freshDb();
     const f = await food(db, OATS);
     expect(f.source).toBe('custom');
-    expect(f.servings).toEqual([{ label: '1 cup', amount: 40 }]);
+    expect(f.servings).toEqual([{ id: 'l0', label: '1 cup', amount: 40 }]);
     await updateFood(db, f.id, { ...OATS, name: 'Rolled oats' });
     expect((await getFood(db, f.id))!.name).toBe('Rolled oats');
     expect((await listMyFoods(db)).map((x) => x.name)).toEqual(['Rolled oats']);
@@ -68,9 +68,9 @@ describe('foods', () => {
 
   it('re-applies an edit to entries, skipping removed servings', async () => {
     const db = await freshDb();
-    const f = await food(db, { ...OATS, servings: [{ label: '1 cup', amount: 40 }, { label: '1 scoop', amount: 30 }] });
+    const f = await food(db, { ...OATS, servings: [{ id: 'l0', label: '1 cup', amount: 40 }, { id: 'l1', label: '1 scoop', amount: 30 }] });
     await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 50, unit: 'g' });
-    await addFoodEntry(db, { date: '2026-02-02', meal: 'breakfast', food: f, quantity: 1, unit: 's:1' });
+    await addFoodEntry(db, { date: '2026-02-02', meal: 'breakfast', food: f, quantity: 1, unit: 's:l1' });
     expect(await entriesUsingFood(db, f.id)).toEqual({ count: 2, from: '2026-02-01', to: '2026-02-02' });
     await updateFood(db, f.id, { ...OATS, kcal: 400 });
     expect(await reapplyFoodToEntries(db, f.id)).toEqual({ updated: 1, skipped: 1 });
@@ -85,18 +85,18 @@ describe('diary', () => {
   it('adds in order, groups by meal, touches the food', async () => {
     const db = await freshDb();
     const f = await food(db, OATS);
-    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 1.5, unit: 's:0' });
+    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 1.5, unit: 's:l0' });
     await addQuickEntry(db, { date: '2026-02-01', meal: 'breakfast', name: '', kcal: 300, protein: 10, carbs: 30, fat: 5 });
     await addQuickEntry(db, { date: '2026-02-01', meal: 'snacks', name: 'Bar', kcal: 200, protein: 5, carbs: 20, fat: 8 });
     const day = await dayEntries(db, '2026-02-01');
     expect(day.breakfast.map((e) => e.name)).toEqual(['Oats', 'Quick add']);
     expect(day.breakfast.map((e) => e.position)).toEqual([0, 1]);
-    expect(day.breakfast[0]).toMatchObject({ quantity: 1.5, unit: 's:0', unit_label: '1 cup', amount: 60 });
+    expect(day.breakfast[0]).toMatchObject({ quantity: 1.5, unit: 's:l0', unit_label: '1 cup', amount: 60 });
     expect(day.lunch).toEqual([]);
     const t = await dayTotals(db, '2026-02-01');
     expect(t.kcal).toBeCloseTo(0.6 * 380 + 500);
     const recent = await listRecentFoods(db);
-    expect(recent[0]).toMatchObject({ last_quantity: 1.5, last_unit: 's:0' });
+    expect(recent[0]).toMatchObject({ last_quantity: 1.5, last_unit: 's:l0' });
   });
 
   it('edits the amount and moves between meals, appending at the end', async () => {
@@ -140,7 +140,7 @@ describe('diary', () => {
   it('copies a meal as new rows, and clears and deletes', async () => {
     const db = await freshDb();
     const f = await food(db, SLICE);
-    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 2, unit: 's:0' });
+    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 2, unit: 's:l0' });
     await addQuickEntry(db, { date: '2026-02-01', meal: 'breakfast', name: 'Jam', kcal: 50, protein: 0, carbs: 12, fat: 0 });
     expect(await copyMeal(db, '2026-02-01', 'breakfast', '2026-02-02', 'breakfast')).toBe(2);
     expect(await copyMeal(db, '2026-02-01', 'lunch', '2026-02-02', 'lunch')).toBe(0);

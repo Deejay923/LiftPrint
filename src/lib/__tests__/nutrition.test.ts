@@ -3,6 +3,10 @@ import {
   defaultPortion,
   formatGrams,
   formatKcal,
+  isServingKey,
+  newServingId,
+  parseServings,
+  servingIdOf,
   kcalFromMacros,
   nutrientsFor,
   per100FromLabel,
@@ -21,9 +25,9 @@ const oats: FoodLike = {
   carbs: 67,
   fat: 7,
   fiber: 10,
-  servings: [{ label: '1 cup', amount: 40 }],
+  servings: [{ id: 'l0', label: '1 cup', amount: 40 }],
 };
-const slice: FoodLike = { base: 'serving', kcal: 90, protein: 3, carbs: 17, fat: 1, fiber: null, servings: [{ label: '1 slice', amount: 1 }] };
+const slice: FoodLike = { base: 'serving', kcal: 90, protein: 3, carbs: 17, fat: 1, fiber: null, servings: [{ id: 'l0', label: '1 slice', amount: 1 }] };
 const milk: FoodLike = { base: 'ml', kcal: 50, protein: 3.4, carbs: 5, fat: 2, fiber: null, servings: [] };
 
 describe('per100FromLabel', () => {
@@ -38,13 +42,13 @@ describe('per100FromLabel', () => {
 
 describe('unitOptions', () => {
   it('lists servings first, then g and oz', () => {
-    expect(unitOptions(oats).map((o) => o.key)).toEqual(['s:0', 'g', 'oz']);
+    expect(unitOptions(oats).map((o) => o.key)).toEqual(['s:l0', 'g', 'oz']);
   });
   it('offers fl oz only for ml foods', () => {
     expect(unitOptions(milk).map((o) => o.key)).toEqual(['ml', 'floz']);
   });
   it('offers only servings for a serving-only food', () => {
-    expect(unitOptions(slice).map((o) => o.key)).toEqual(['s:0']);
+    expect(unitOptions(slice).map((o) => o.key)).toEqual(['s:l0']);
   });
 });
 
@@ -60,12 +64,12 @@ describe('nutrientsFor', () => {
     expect(nutrientsFor(oats, 2, 'oz').kcal).toBeCloseTo(nutrientsFor(oats, 2 * G_PER_OZ, 'g').kcal);
   });
   it('uses the serving weight', () => {
-    const n = nutrientsFor(oats, 1.5, 's:0');
+    const n = nutrientsFor(oats, 1.5, 's:l0');
     expect(n.amount).toBeCloseTo(60);
     expect(n.kcal).toBeCloseTo(228);
   });
   it('multiplies a serving-only food and has no amount', () => {
-    const n = nutrientsFor(slice, 2, 's:0');
+    const n = nutrientsFor(slice, 2, 's:l0');
     expect(n.kcal).toBe(180);
     expect(n.amount).toBeNull();
   });
@@ -106,18 +110,42 @@ describe('totals and formatting', () => {
 
 describe('defaultPortion and amountLabel', () => {
   it('defaults to 1 serving, else 100 g', () => {
-    expect(defaultPortion(oats)).toEqual({ quantity: 1, unit: 's:0' });
+    expect(defaultPortion(oats)).toEqual({ quantity: 1, unit: 's:l0' });
     expect(defaultPortion(milk)).toEqual({ quantity: 100, unit: 'ml' });
   });
   it('uses the last amount if its unit still exists', () => {
     expect(defaultPortion({ ...oats, last_quantity: 60, last_unit: 'g' })).toEqual({ quantity: 60, unit: 'g' });
-    expect(defaultPortion({ ...oats, last_quantity: 2, last_unit: 's:3' })).toEqual({ quantity: 1, unit: 's:0' });
+    expect(defaultPortion({ ...oats, last_quantity: 2, last_unit: 's:l3' })).toEqual({ quantity: 1, unit: 's:l0' });
   });
   it('labels amounts', () => {
-    expect(amountLabel({ quantity: 1.5, unit: 's:0', unit_label: '1 bar' })).toBe('1.5 × 1 bar');
-    expect(amountLabel({ quantity: 1, unit: 's:0', unit_label: '1 bar' })).toBe('1 bar');
+    expect(amountLabel({ quantity: 1.5, unit: 's:l0', unit_label: '1 bar' })).toBe('1.5 × 1 bar');
+    expect(amountLabel({ quantity: 1, unit: 's:l0', unit_label: '1 bar' })).toBe('1 bar');
     expect(amountLabel({ quantity: 150, unit: 'g', unit_label: null })).toBe('150 g');
     expect(amountLabel({ quantity: 5, unit: 'floz', unit_label: null })).toBe('5 fl oz');
     expect(amountLabel({ quantity: 1, unit: null, unit_label: null })).toBe('');
+  });
+});
+
+describe('stable serving ids', () => {
+  const two: FoodLike = { ...oats, servings: [{ id: 'a', label: '1 cup', amount: 40 }, { id: 'b', label: '1 bowl', amount: 80 }] };
+  it('keys follow the id, not the position', () => {
+    expect(unitOptions(two).map((o) => o.key)).toEqual(['s:a', 's:b', 'g', 'oz']);
+    const reordered: FoodLike = { ...two, servings: [two.servings[1], two.servings[0]] };
+    expect(nutrientsFor(reordered, 1, 's:b').amount).toBe(80);
+  });
+  it('serving-only foods look the serving up by id', () => {
+    const f: FoodLike = { ...slice, servings: [{ id: 'a', label: 'half', amount: 0.5 }, { id: 'b', label: 'whole', amount: 1 }] };
+    expect(nutrientsFor(f, 1, 's:a').kcal).toBe(45);
+  });
+  it('isServingKey / servingIdOf', () => {
+    expect(isServingKey('s:abc')).toBe(true);
+    expect(isServingKey('g')).toBe(false);
+    expect(servingIdOf('s:abc')).toBe('abc');
+  });
+  it('parseServings gives id-less servings their legacy id by position', () => {
+    expect(parseServings('[{"label":"a","amount":1},{"label":"b","amount":2}]').map((s) => s.id)).toEqual(['l0', 'l1']);
+  });
+  it('newServingId starts with a letter', () => {
+    expect(newServingId()).toMatch(/^[a-z][a-z0-9]+$/);
   });
 });

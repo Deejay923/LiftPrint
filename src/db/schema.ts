@@ -3,9 +3,10 @@ import { nowIso } from '@/lib/dates';
 import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/tdee';
 
 import { ensureBuiltinSchemes } from './schemes';
+import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -369,6 +370,21 @@ CREATE TABLE IF NOT EXISTS deleted_rows (
 ) WITHOUT ROWID;
 `;
 
+/**
+ * V7 (stage 6): stable serving ids (a data conversion, see normaliseServingKeys), plus foods.edited
+ * (an online food you changed, never overwritten by a refresh) and foods.barcode_norm (the barcode
+ * without leading zeros, so UPC-A, EAN-13 and GTIN-14 of one product match).
+ */
+const V7_COLUMNS: { table: string; name: string; type: string }[] = [
+  { table: 'foods', name: 'edited', type: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'foods', name: 'barcode_norm', type: 'TEXT' },
+];
+
+const V7_INDEXES = `
+CREATE INDEX IF NOT EXISTS idx_foods_barcode_norm ON foods(barcode_norm);
+CREATE INDEX IF NOT EXISTS idx_foods_source ON foods(source, source_id);
+`;
+
 /** Same format as nowIso(), so it compares with updated_at as text. */
 const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 
@@ -459,7 +475,22 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 6;
   }
-  // Future: if (version < 7) { ... version = 7; }
+  if (version < 7) {
+    await db.withTransactionAsync(async () => {
+      for (const col of V7_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(V7_INDEXES);
+      await normaliseServingKeys(db);
+      await backfillBarcodeNorm(db);
+      await db.execAsync(`PRAGMA user_version = 7`);
+    });
+    version = 7;
+  }
+  // Future: if (version < 8) { ... version = 8; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

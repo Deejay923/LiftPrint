@@ -72,10 +72,10 @@ describe('backups with food diary tables', () => {
     await migrateDb(db);
     const id = await createFood(db, {
       name: 'Bar', brand: 'Acme', base: 'g', kcal: 400, protein: 20, carbs: 40, fat: 15, fiber: 5,
-      servings: [{ label: '1 bar', amount: 45 }],
+      servings: [{ id: 'l0', label: '1 bar', amount: 45 }],
     });
     const food = (await getFood(db, id))!;
-    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food, quantity: 2, unit: 's:0' });
+    await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food, quantity: 2, unit: 's:l0' });
     await saveMealFromDiary(db, 'Usual', '2026-02-01', 'breakfast');
     return db;
   }
@@ -87,11 +87,11 @@ describe('backups with food diary tables', () => {
     await migrateDb(fresh);
     await importBackup(fresh, parseBackup(text), 'replace');
     expect(await fresh.getFirstAsync(`SELECT name, quantity, unit, unit_label, amount FROM diary_entries`)).toEqual({
-      name: 'Bar', quantity: 2, unit: 's:0', unit_label: '1 bar', amount: 90,
+      name: 'Bar', quantity: 2, unit: 's:l0', unit_label: '1 bar', amount: 90,
     });
     expect(await fresh.getFirstAsync(`SELECT name FROM saved_meals`)).toEqual({ name: 'Usual' });
     expect(await fresh.getFirstAsync(`SELECT name, quantity FROM saved_meal_items`)).toEqual({ name: 'Bar', quantity: 2 });
-    expect(await fresh.getFirstAsync(`SELECT last_quantity, last_unit FROM foods`)).toEqual({ last_quantity: 2, last_unit: 's:0' });
+    expect(await fresh.getFirstAsync(`SELECT last_quantity, last_unit FROM foods`)).toEqual({ last_quantity: 2, last_unit: 's:l0' });
   });
 
   it('merge does not duplicate', async () => {

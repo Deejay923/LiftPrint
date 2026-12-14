@@ -56,10 +56,10 @@ export default function CustomFood() {
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   /**
-   * Servings beyond the first (foods from stage 6 may have several). Their amounts are in the
-   * food's base unit, so they're kept only while the base stays the same.
+   * Servings beyond the first (foods from stage 6 may have several), and the first one's id. Their
+   * amounts are in the food's base unit, so they're kept only while the base stays the same.
    */
-  const extra = useRef<{ base: FoodBase; servings: FoodServing[] }>({ base: 'g', servings: [] });
+  const extra = useRef<{ base: FoodBase; servings: FoodServing[]; firstId?: string }>({ base: 'g', servings: [] });
 
   useEffect(() => {
     if (!editingId) return;
@@ -67,7 +67,7 @@ export default function CustomFood() {
     void getFood(db, editingId).then((f) => {
       if (!alive) return;
       if (!f) return setMissing(true);
-      extra.current = { base: f.base, servings: f.servings.slice(1) };
+      extra.current = { base: f.base, servings: f.servings.slice(1), firstId: f.servings[0]?.id };
       const first = f.servings[0];
       const base = { name: f.name, brand: f.brand ?? '', fiber: f.fiber == null ? '' : formatNumber(f.fiber) };
       if (f.base === 'serving') {
@@ -117,15 +117,16 @@ export default function CustomFood() {
     };
     const common = { name: form.name, brand: form.brand.trim() || null };
     const extras = (base: FoodBase) => (extra.current.base === base ? extra.current.servings : []);
-    // No servings at all: keeping the extras would shift their s:<index> keys onto other servings.
-    if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: [] };
+    // Serving ids are stable, so the extras stay valid when the first serving is dropped.
+    if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: extras(form.servingBase) };
+    const firstId = extra.current.firstId;
     const serving = form.servingName.trim() || '1 serving';
-    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ label: serving, amount: 1 }, ...extras('serving')] };
+    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ id: firstId, label: serving, amount: 1 }, ...extras('serving')] };
     return {
       ...common,
       ...per100FromLabel(label, size),
       base: form.servingBase,
-      servings: [{ label: serving, amount: size }, ...extras(form.servingBase)],
+      servings: [{ id: firstId, label: serving, amount: size }, ...extras(form.servingBase)],
     };
   };
 

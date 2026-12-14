@@ -30,11 +30,11 @@ jest.mock('expo-router', () => ({
 async function seed() {
   const id = await createFood(mockDb, {
     name: 'Oats', brand: null, base: 'g', kcal: 400, protein: 20, carbs: 60, fat: 10, fiber: null,
-    servings: [{ label: '1 cup', amount: 50 }],
+    servings: [{ id: 'l0', label: '1 cup', amount: 50 }],
   });
   const food = (await getFood(mockDb, id))!;
   const date = toLocalDate();
-  await addFoodEntry(mockDb, { date, meal: 'breakfast', food, quantity: 1.5, unit: 's:0' });
+  await addFoodEntry(mockDb, { date, meal: 'breakfast', food, quantity: 1.5, unit: 's:l0' });
   await addQuickEntry(mockDb, { date, meal: 'snacks', name: 'Cookie', kcal: 250, protein: 3, carbs: 30, fat: 12 });
 }
 

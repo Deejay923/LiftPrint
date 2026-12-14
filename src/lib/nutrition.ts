@@ -12,6 +12,8 @@ export interface Nutrients {
 export type FoodBase = 'g' | 'ml' | 'serving';
 
 export interface FoodServing {
+  /** Stable id: entries store `s:<id>`, so reordering or removing servings never remaps them. */
+  id: string;
   label: string;
   /** In base units (g or ml); 1 for serving-only foods. */
   amount: number;
@@ -25,9 +27,8 @@ export interface FoodLike extends Nutrients {
 
 export interface UnitOption {
   /**
-   * `g`, `ml`, `oz`, `floz` or `s:<index>`.
-   * KNOWN BUG (fix in stage 6): `s:<index>` is a position in `servings`, so reordering or removing
-   * a serving makes stored entries point at a different one. Needs stable serving ids.
+   * `g`, `ml`, `oz`, `floz` or `s:<serving id>`. Serving ids are stable, so the key survives
+   * reordering and removing other servings.
    */
   key: string;
   label: string;
@@ -52,12 +53,39 @@ export function per100FromLabel(perServing: Nutrients, servingAmount: number): N
   };
 }
 
+/** True for a serving unit key (`s:<id>`), false for g, ml, oz and fl oz. */
+export function isServingKey(key: string | null | undefined): boolean {
+  return !!key && key.startsWith('s:');
+}
+
+export function servingIdOf(key: string): string {
+  return key.slice(2);
+}
+
+/** The id a serving without one gets: its position, so old data converts the same way everywhere. */
+export const legacyServingId = (index: number) => `l${index}`;
+
+/** A fresh serving id: short, random, always starts with a letter. */
+export function newServingId(): string {
+  return `k${Math.random().toString(36).slice(2, 9).padEnd(7, '0')}`;
+}
+
+/** Gives every serving without an id its legacy id (by position). Servings that have one are untouched. */
+export function withServingIds<T extends { id?: string }>(servings: readonly T[]): (T & { id: string })[] {
+  return servings.map((s, i) => ({ ...s, id: s.id || legacyServingId(i) }));
+}
+
 export function parseServings(json: string | null | undefined): FoodServing[] {
   if (!json) return [];
   try {
     const v = JSON.parse(json);
     if (!Array.isArray(v)) return [];
-    return v.filter((s): s is FoodServing => s && typeof s.label === 'string' && Number.isFinite(Number(s.amount)) && Number(s.amount) > 0);
+    // Filter first, so a bad row doesn't shift the legacy ids of the rows after it.
+    return v
+      .map((s, i) => (s && typeof s.label === 'string' && Number.isFinite(Number(s.amount)) && Number(s.amount) > 0
+        ? { id: typeof s.id === 'string' && s.id ? s.id : legacyServingId(i), label: s.label, amount: Number(s.amount) }
+        : null))
+      .filter((s): s is FoodServing => s != null);
   } catch {
     return [];
   }
@@ -65,13 +93,13 @@ export function parseServings(json: string | null | undefined): FoodServing[] {
 
 /** Servings first (the default is the first one), then g + oz or ml + fl oz. Serving-only: servings only. */
 export function unitOptions(food: Pick<FoodLike, 'base' | 'servings'>): UnitOption[] {
-  const servings: UnitOption[] = food.servings.map((s, i) => ({
-    key: `s:${i}`,
+  const servings: UnitOption[] = food.servings.map((s) => ({
+    key: `s:${s.id}`,
     label: s.label,
     grams: food.base === 'serving' ? null : s.amount,
   }));
   if (food.base === 'serving') {
-    return servings.length > 0 ? servings : [{ key: 's:0', label: 'serving', grams: null }];
+    return servings.length > 0 ? servings : [{ key: `s:${legacyServingId(0)}`, label: 'serving', grams: null }];
   }
   const base: UnitOption[] =
     food.base === 'g'
@@ -88,7 +116,7 @@ export function unitOptions(food: Pick<FoodLike, 'base' | 'servings'>): UnitOpti
 
 /** The serving's label to snapshot for a unit key, or null for g/ml/oz/fl oz. */
 export function servingLabel(food: Pick<FoodLike, 'base' | 'servings'>, unitKey: string): string | null {
-  if (!unitKey.startsWith('s:')) return null;
+  if (!isServingKey(unitKey)) return null;
   return unitOptions(food).find((o) => o.key === unitKey)?.label ?? null;
 }
 
@@ -99,14 +127,14 @@ export function defaultPortion(food: FoodLike & { last_quantity?: number | null;
     return { quantity: food.last_quantity, unit: food.last_unit };
   }
   const first = opts[0];
-  return { quantity: first.key.startsWith('s:') ? 1 : 100, unit: first.key };
+  return { quantity: isServingKey(first.key) ? 1 : 100, unit: first.key };
 }
 
 export function nutrientsFor(food: FoodLike, quantity: number, unitKey: string): Nutrients & { amount: number | null } {
   const opt = unitOptions(food).find((o) => o.key === unitKey);
   if (!opt) throw new Error(`Unknown unit "${unitKey}"`);
   if (food.base === 'serving') {
-    const k = quantity * (food.servings[Number(unitKey.slice(2))]?.amount ?? 1);
+    const k = quantity * (food.servings.find((s) => s.id === servingIdOf(unitKey))?.amount ?? 1);
     return {
       kcal: food.kcal * k,
       protein: food.protein * k,
@@ -180,7 +208,7 @@ export function remaining(goal: number, eaten: number): { left: number } | { ove
 export function amountLabel(e: { quantity: number; unit: string | null; unit_label: string | null }): string {
   const q = String(Math.round(e.quantity * 100) / 100);
   if (e.unit == null) return '';
-  if (e.unit.startsWith('s:')) {
+  if (isServingKey(e.unit)) {
     const label = e.unit_label ?? 'serving';
     return e.quantity === 1 ? label : `${q} × ${label}`;
   }

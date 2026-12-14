@@ -3,9 +3,10 @@
  * per 100 g/ml (base 'g' | 'ml') or per 1 serving (base 'serving'). Diary entries and saved-meal
  * items copy their numbers in, so deleting or editing a food never rewrites history unless asked.
  */
+import { normaliseBarcode } from '@/lib/barcode';
 import { nowIso } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { nutrientsFor, parseServings, servingLabel, unitOptions, type FoodBase, type FoodLike, type FoodServing } from '@/lib/nutrition';
+import { legacyServingId, newServingId, nutrientsFor, parseServings, servingLabel, unitOptions, type FoodBase, type FoodLike, type FoodServing } from '@/lib/nutrition';
 import { matchesSearch } from '@/lib/search';
 
 import type { Db } from './types';
@@ -47,9 +48,13 @@ export interface FoodInput {
   carbs: number;
   fat: number;
   fiber: number | null;
-  servings: FoodServing[];
+  /** A serving without an id gets a fresh one when saved. */
+  servings: (Omit<FoodServing, 'id'> & { id?: string })[];
   barcode?: string | null;
 }
+
+const servingsJson = (servings: FoodInput['servings']) =>
+  JSON.stringify(servings.map((s) => ({ id: s.id || newServingId(), label: s.label, amount: s.amount })));
 
 export async function getFood(db: Db, id: string): Promise<Food | null> {
   const row = await db.getFirstAsync<FoodRow>(`SELECT * FROM foods WHERE id = ?`, id);
@@ -63,7 +68,7 @@ export async function createFood(db: Db, input: FoodInput): Promise<string> {
     `INSERT INTO foods (id, source, barcode, name, brand, base, kcal, protein, carbs, fat, fiber, servings, created_at, updated_at)
      VALUES (?, 'custom', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id, input.barcode ?? null, input.name.trim(), input.brand?.trim() || null, input.base,
-    input.kcal, input.protein, input.carbs, input.fat, input.fiber, JSON.stringify(input.servings), now, now,
+    input.kcal, input.protein, input.carbs, input.fat, input.fiber, servingsJson(input.servings), now, now,
   );
   return id;
 }
@@ -73,7 +78,7 @@ export async function updateFood(db: Db, id: string, input: FoodInput): Promise<
     `UPDATE foods SET name = ?, brand = ?, base = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?,
        servings = ?, updated_at = ? WHERE id = ?`,
     input.name.trim(), input.brand?.trim() || null, input.base, input.kcal, input.protein, input.carbs,
-    input.fat, input.fiber, JSON.stringify(input.servings), nowIso(), id,
+    input.fat, input.fiber, servingsJson(input.servings), nowIso(), id,
   );
 }
 
@@ -149,4 +154,42 @@ export async function reapplyFoodToEntries(db: Db, id: string): Promise<{ update
     }
   });
   return { updated, skipped };
+}
+
+/**
+ * Converts old position-based serving keys (`s:0`) to stable ids (`s:l0`), in one transaction.
+ * Idempotent. Foods whose servings lack ids get `l<index>`; entries, saved-meal items and last-used
+ * units that point at a food are rewritten. Snapshots of deleted foods keep their keys (they show
+ * from unit_label). Doesn't touch updated_at: it's a format change, not an edit, so it mustn't win merges.
+ */
+export async function normaliseServingKeys(db: Db): Promise<void> {
+  const foods = await db.getAllAsync<{ id: string; servings: string }>(`SELECT id, servings FROM foods`);
+  for (const f of foods) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(f.servings);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(raw) || raw.every((s) => s && typeof s.id === 'string' && s.id)) continue;
+    const next = raw.map((s, i) => (s && typeof s.id === 'string' && s.id ? s : { ...s, id: legacyServingId(i) }));
+    await db.runAsync(`UPDATE foods SET servings = ? WHERE id = ?`, JSON.stringify(next), f.id);
+  }
+  for (const [table, col] of [['diary_entries', 'unit'], ['saved_meal_items', 'unit'], ['foods', 'last_unit']] as const) {
+    const idCol = table === 'foods' ? 'id' : 'food_id';
+    await db.runAsync(
+      `UPDATE ${table} SET ${col} = 's:l' || substr(${col}, 3)
+       WHERE ${col} GLOB 's:[0-9]*' AND ${col} NOT GLOB 's:*[^0-9]*' AND ${idCol} IN (SELECT id FROM foods)`,
+    );
+  }
+}
+
+/** Fills barcode_norm for foods that have a barcode but no normalised copy. */
+export async function backfillBarcodeNorm(db: Db): Promise<void> {
+  const rows = await db.getAllAsync<{ id: string; barcode: string }>(
+    `SELECT id, barcode FROM foods WHERE barcode IS NOT NULL AND barcode_norm IS NULL`,
+  );
+  for (const r of rows) {
+    await db.runAsync(`UPDATE foods SET barcode_norm = ? WHERE id = ?`, normaliseBarcode(r.barcode), r.id);
+  }
 }

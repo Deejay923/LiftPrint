@@ -1,3 +1,4 @@
+import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import { ensureBuiltinSchemes } from './schemes';
 import { SCHEMA_VERSION, TABLE_KEY, TABLES, type TableName } from './schema';
 import type { Db } from './types';
@@ -167,6 +168,9 @@ export async function importBackup(
       }
     }
     if (mode === 'replace') await rememberTombstones(db, tombstones);
+    // Backups from before v7 carry position-based serving keys and no normalised barcodes.
+    await normaliseServingKeys(db);
+    await backfillBarcodeNorm(db);
   });
   return { rows: count };
 }
