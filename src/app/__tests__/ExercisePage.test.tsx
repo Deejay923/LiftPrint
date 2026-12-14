@@ -89,10 +89,10 @@ describe('Exercise page', () => {
   });
 
   it('exercises without an animation still get their written steps', async () => {
-    mockParams = { id: seedExerciseId('pec-deck') };
+    mockParams = { id: seedExerciseId('leg-curl') };
     await show();
     expect(screen.queryByTestId('exercise-animation')).toBeNull();
-    expect(screen.getByText(/Set the seat so the handles are at chest height/)).toBeTruthy();
+    expect(screen.getByText(/Adjust the machine so your knees line up with the pivot/)).toBeTruthy();
   });
 
   it('toggling Compound saves the override', async () => {

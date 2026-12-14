@@ -130,9 +130,33 @@ describe('exercise figures', () => {
     expect(c[1]).toBeCloseTo(d[1], 5); // a regular curl's plates sit side by side
   });
 
+  it('lifts the shoulders but not the head in a shrug', () => {
+    const fig = FIGURES['dumbbell-shrug'];
+    const a = poseAt(fig, 0).j;
+    const b = poseAt(fig, 1).j;
+    expect(a.near.shoulder[1] - b.near.shoulder[1]).toBeCloseTo(5, 3);
+    expect(b.head[1]).toBeCloseTo(a.head[1], 5);
+    // The arms stay straight: the hands rise with the shoulders.
+    expect(dist3(b.near.shoulder, b.near.hand)).toBeGreaterThan(LIMB.upperArm + LIMB.forearm - 1.5);
+  });
+
+  it.each(['leg-extension', 'lying-leg-curl'])('keeps the thigh still and swings only the shin (%s)', (slug) => {
+    const fig = FIGURES[slug];
+    const knee0 = poseAt(fig, 0).j.near.knee;
+    const ankles = [0, 0.5, 1].map((t) => poseAt(fig, t).j.near.ankle);
+    for (const t of [0.25, 0.5, 0.75, 1]) expect(dist3(poseAt(fig, t).j.near.knee, knee0)).toBeLessThan(1e-6);
+    expect(dist3(ankles[0], ankles[2])).toBeGreaterThan(20);
+  });
+
+  it('runs one cable to each hand in a cable fly', () => {
+    const fig = FIGURES['cable-fly'];
+    const segs = drawFigure(fig, fig.views[0], 0).cable.match(/M/g) ?? [];
+    expect(segs).toHaveLength(2);
+  });
+
   it('looks figures up by exercise id', () => {
     expect(figureFor(seedExerciseId('back-squat'))).toBe(FIGURES['back-squat']);
-    expect(figureFor(seedExerciseId('pec-deck'))).toBeNull();
+    expect(figureFor(seedExerciseId('leg-curl'))).toBeNull();
     expect(figureFor('custom-123')).toBeNull();
   });
 });

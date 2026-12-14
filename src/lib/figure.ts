@@ -63,10 +63,18 @@ export interface Pose {
   knee2?: number;
   /** Which way the knees point, as [out, down, forward]. Overrides `knee` and `knee2`. */
   kneePole?: V3;
+  /**
+   * Pins the knee toward this point instead of solving it (leg extensions, leg curls: the thigh
+   * stays still and only the shin moves). The ankle then points at `foot` from the knee.
+   */
+  kneeAt?: V;
+  /** Lifts the shoulders this far up along the spine (shrugs). Default 0. */
+  shrug?: number;
 }
 
-export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'none';
-export type LoadAt = 'hand' | 'shoulder' | 'hip' | 'foot' | 'chest';
+/** `pad`: a roller pad seen end-on (leg extension, leg curl, calf machine shoulder pads). */
+export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'pad' | 'none';
+export type LoadAt = 'hand' | 'shoulder' | 'hip' | 'foot' | 'chest' | 'knee';
 export type ViewName = 'side' | 'front' | 'back';
 
 export type Scenery =
@@ -85,6 +93,11 @@ export interface FigureView {
   scenery?: Scenery[];
   /** A cable runs from here to the load. */
   cable?: V;
+  /**
+   * Front and back views: a second cable, to the far hand (`cable` then runs to the near hand).
+   * For two pulleys, as in a cable fly. In the front view the near hand is on the right.
+   */
+  cable2?: V;
   /** A machine arm pivots here and holds the load. */
   lever?: V;
 }
@@ -242,6 +255,8 @@ export function blendPose(a: Pose, b: Pose, t: number, arc = false, legArc = fal
     knee: t < 0.5 ? (a.knee ?? -1) : (b.knee ?? -1),
     knee2: t < 0.5 ? (a.knee2 ?? a.knee ?? -1) : (b.knee2 ?? b.knee ?? -1),
     kneePole: a.kneePole || b.kneePole ? lerp3(a.kneePole ?? b.kneePole!, b.kneePole ?? a.kneePole!, t) : undefined,
+    kneeAt: a.kneeAt && b.kneeAt ? lerpV(a.kneeAt, b.kneeAt, t) : undefined,
+    shrug: lerp(a.shrug ?? 0, b.shrug ?? 0, t),
   };
   if (legArc) p.foot = arcFoot(a, b, p.hip, t);
   if (arc) {
@@ -336,7 +351,7 @@ function solveSide(p: Pose, neck: V3, side: number, shift: V = [0, 0]): Limbs3 {
   'worklet';
   const L = LIMB;
   const near = side > 0;
-  const shoulder: V3 = [SHOULDER_W * side, neck[1], neck[2]];
+  const shoulder: V3 = add3([SHOULDER_W * side, neck[1], neck[2]], dir3(p.torso, p.shrug ?? 0));
   const hip: V3 = [HIP_W * side, p.hip[1], p.hip[0]];
   const h = near ? p.hand : (p.hand2 ?? p.hand);
   const handT: V3 = [(p.handW ?? SHOULDER_W) * side, h[1] + shift[1], h[0] + shift[0]];
@@ -350,7 +365,9 @@ function solveSide(p: Pose, neck: V3, side: number, shift: V = [0, 0]): Limbs3 {
   const f = near ? p.foot : (p.foot2 ?? p.foot);
   const footT: V3 = [(p.footW ?? HIP_W) * side, f[1] + shift[1], f[0] + shift[0]];
   const bend = near ? (p.knee ?? -1) : (p.knee2 ?? p.knee ?? -1);
-  const knee = solveJoint3(hip, footT, L.thigh, L.shin, poleFor(p.kneePole, bend, hip, footT, side));
+  const knee = p.kneeAt
+    ? reach3(hip, [(p.footW ?? HIP_W) * side, p.kneeAt[1], p.kneeAt[0]], L.thigh)
+    : solveJoint3(hip, footT, L.thigh, L.shin, poleFor(p.kneePole, bend, hip, footT, side));
   const ankle = reach3(knee, footT, L.shin);
   const toeA = ((near ? p.toe : (p.toe2 ?? p.toe)) ?? 0) * RAD;
   const toe: V3 = [ankle[0], ankle[1] - Math.sin(toeA) * L.foot, ankle[2] + Math.cos(toeA) * L.foot];
@@ -381,6 +398,7 @@ export function loadPoint3(j: Joints3, at: LoadAt, torsoDeg: number): V3 {
   if (at === 'hip') return add3(j.hipC, dir3(torsoDeg + 90, 4)); // across the hips, in front
   if (at === 'chest') return add3(j.neck, add3(dir3(torsoDeg + 90, 5), dir3(torsoDeg + 180, 6)));
   if (at === 'foot') return j.near.ankle;
+  if (at === 'knee') return j.near.knee;
   return j.near.hand;
 }
 
@@ -465,7 +483,8 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
     const hn = P(N.hand);
     const hf = P(F.hand);
     const c: V = at === 'hand' ? [(hn[0] + hf[0]) / 2, (hn[1] + hf[1]) / 2] : P(load3);
-    if (view.cable) cable += seg(view.cable, c);
+    if (view.cable && view.cable2) cable += seg(view.cable, hn) + seg(view.cable2, hf);
+    else if (view.cable) cable += seg(view.cable, c);
     if (view.lever) propStroke += seg(view.lever, c);
     switch (fig.prop) {
       case 'barbell':
@@ -494,6 +513,9 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
         break;
       case 'kettlebell':
         propFill += circlePath([c[0], c[1] + 4], 4.5);
+        break;
+      case 'pad':
+        propStroke += circlePath(c, 2.5);
         break;
       case 'platform': {
         const an = P(N.ankle);
@@ -531,6 +553,10 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
       break;
     case 'bar':
       propStroke += seg([load[0] - 6, load[1]], [load[0] + 6, load[1]]);
+      break;
+    case 'pad':
+      // A ring, drawn over the limb it presses on.
+      propStroke += circlePath(load, 2.5);
       break;
     case 'platform':
       // A 45° sled: the plate under the feet runs perpendicular to the rail.
@@ -608,6 +634,7 @@ export function figureBounds(fig: Figure, view: FigureView, pad = 6): [number, n
     } else take(s.c, s.r);
   }
   if (view.cable) take(view.cable);
+  if (view.cable2) take(view.cable2);
   if (view.lever) take(view.lever);
   if (fig.ground !== false) take([x0, GROUND_Y + 1]);
   x0 -= pad;
