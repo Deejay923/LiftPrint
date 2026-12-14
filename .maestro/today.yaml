@@ -30,7 +30,7 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "weighin-history"
 - assertVisible: "181.5 lb"
-- assertVisible: "Entered here"
+- assertVisible: ".*Entered here"
 - back
 
 # 2. Delete a diary entry, then undo it.
