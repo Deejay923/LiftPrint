@@ -25,6 +25,8 @@ const CONFLICT_KEY: Record<TableName, string> = {
   workout_exercises: 'id',
   sets: 'id',
   foods: 'id',
+  saved_meals: 'id',
+  saved_meal_items: 'id',
   diary_entries: 'id',
   body_weights: 'date',
 };

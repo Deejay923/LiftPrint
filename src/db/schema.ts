@@ -5,7 +5,7 @@ import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/
 import { ensureBuiltinSchemes } from './schemes';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -19,6 +19,8 @@ export const TABLES = [
   'workout_exercises',
   'sets',
   'foods',
+  'saved_meals',
+  'saved_meal_items',
   'diary_entries',
   'body_weights',
 ] as const;
@@ -292,6 +294,49 @@ const V4_COLUMNS: { table: 'exercises' | 'sets'; name: string; type: string }[] 
   { table: 'sets', name: 'resistance', type: 'REAL' },
 ];
 
+/**
+ * V5 (stage 5, food diary). foods.base gains 'serving' (nutrients per 1 serving, for foods whose
+ * weight is unknown). Diary entries keep the typed quantity, a position within the meal and the
+ * serving label as logged. Saved meals are snapshots, like entries.
+ */
+const V5_COLUMNS: { table: string; name: string; type: string }[] = [
+  { table: 'foods', name: 'last_quantity', type: 'REAL' },
+  { table: 'foods', name: 'last_unit', type: 'TEXT' },
+  { table: 'diary_entries', name: 'quantity', type: 'REAL NOT NULL DEFAULT 1' },
+  { table: 'diary_entries', name: 'position', type: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'diary_entries', name: 'unit_label', type: 'TEXT' },
+];
+
+const V5_TABLES = `
+CREATE TABLE IF NOT EXISTS saved_meals (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  ${TS}
+);
+
+CREATE TABLE IF NOT EXISTS saved_meal_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  saved_meal_id TEXT NOT NULL REFERENCES saved_meals(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  food_id TEXT REFERENCES foods(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 1,
+  unit TEXT,
+  unit_label TEXT,
+  amount REAL,
+  kcal REAL NOT NULL,
+  protein REAL NOT NULL DEFAULT 0,
+  carbs REAL NOT NULL DEFAULT 0,
+  fat REAL NOT NULL DEFAULT 0,
+  fiber REAL,
+  ${TS}
+);
+
+CREATE INDEX IF NOT EXISTS idx_smi_meal ON saved_meal_items(saved_meal_id);
+CREATE INDEX IF NOT EXISTS idx_diary_date_meal ON diary_entries(date, meal);
+CREATE INDEX IF NOT EXISTS idx_foods_last_used ON foods(last_used_at);
+`;
+
 /** Runs on every launch (SQLiteProvider onInit). Idempotent. */
 export async function migrateDb(db: Db): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -341,7 +386,20 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 4;
   }
-  // Future: if (version < 5) { ... version = 5; }
+  if (version < 5) {
+    await db.withTransactionAsync(async () => {
+      for (const col of V5_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(V5_TABLES);
+      await db.execAsync(`PRAGMA user_version = 5`);
+    });
+    version = 5;
+  }
+  // Future: if (version < 6) { ... version = 6; }
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   await ensureBuiltinSchemes(db);

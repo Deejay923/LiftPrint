@@ -54,6 +54,13 @@ export default function RootLayout() {
               <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="scheme/guide" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="scheme/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="food/add" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="food/detail" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="food/custom" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="food/quick-add" options={{ headerShown: false, presentation: 'modal' }} />
+              <Stack.Screen name="food/my-foods" options={{ headerShown: false }} />
+              <Stack.Screen name="food/meals" options={{ headerShown: false }} />
+              <Stack.Screen name="food/meal/[id]" options={{ headerShown: false }} />
             </Stack>
             <DialogHost />
             <NotificationTaps />

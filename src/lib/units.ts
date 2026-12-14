@@ -116,3 +116,7 @@ export function metresFrom(value: number, unit: DistanceUnit): number {
 export function metresTo(m: number, unit: DistanceUnit): number {
   return unit === 'km' ? m / 1000 : m / M_PER_MI;
 }
+
+/** Food amounts: US ounces and fluid ounces. */
+export const G_PER_OZ = 28.349523125;
+export const ML_PER_FLOZ = 29.5735295625;

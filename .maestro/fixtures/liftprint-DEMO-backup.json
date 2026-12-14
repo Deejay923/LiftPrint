@@ -1,6 +1,6 @@
 {
  "app": "fitness-app",
- "schemaVersion": 4,
+ "schemaVersion": 5,
  "exportedAt": "2026-12-01T00:00:00.000Z",
  "tables": {
   "settings": [
@@ -22885,6 +22885,8 @@
    }
   ],
   "foods": [],
+  "saved_meals": [],
+  "saved_meal_items": [],
   "diary_entries": [],
   "body_weights": []
  }

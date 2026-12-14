@@ -125,11 +125,27 @@ export default function Profile() {
           <Row style={{ justifyContent: 'space-between' }}>
             <Goal label="Calories" value={`${settings.kcalGoal}`} />
             <Goal label="Protein" value={`${settings.proteinGoal} g`} />
-            <Goal label="Carbs" value={`${settings.carbsGoal} g`} />
-            <Goal label="Fat" value={`${settings.fatGoal} g`} />
+            {settings.nutritionMode === 'full' ? <Goal label="Carbs" value={`${settings.carbsGoal} g`} /> : null}
+            {settings.nutritionMode === 'full' ? <Goal label="Fat" value={`${settings.fatGoal} g`} /> : null}
           </Row>
         </Card>
       )}
+      <Card>
+        <T weight="600">Food diary tracks</T>
+        <View testID="nutrition-mode">
+          <Segmented
+            options={[
+              { label: 'Everything', value: 'full' },
+              { label: 'Calories + protein', value: 'kcalProtein' },
+            ]}
+            value={settings.nutritionMode}
+            onChange={(nutritionMode) => update({ nutritionMode })}
+          />
+        </View>
+        <T variant="caption" muted>
+          Calories + protein hides carbs and fat in the diary. Your carb and fat goals are kept.
+        </T>
+      </Card>
 
       <SectionTitle>Workout defaults</SectionTitle>
       <Card>

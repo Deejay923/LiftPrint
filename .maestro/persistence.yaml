@@ -6,7 +6,7 @@ tags:
 - runFlow: onboarding.yaml
 - stopApp
 - launchApp
-- assertVisible: "Daily goal: 2765 kcal"
+- assertVisible: "Eaten 0 of 2,765 kcal"
 - assertNotVisible: "Welcome"
 - tapOn: "Workout"
 - assertVisible:

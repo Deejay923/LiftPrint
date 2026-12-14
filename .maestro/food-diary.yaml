@@ -1,0 +1,191 @@
+# Food diary: create a food, log it, one-tap re-add, quick add, edit and move, copy from yesterday,
+# saved meals, and "Calories + protein only" mode.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Food"
+- assertVisible:
+    id: "food-eaten"
+    text: "0 / .* kcal"
+
+# 1. Create a custom food per serving with grams, and log 1.5 of it for breakfast.
+- tapOn:
+    id: "add-food-breakfast"
+- tapOn:
+    id: "create-food"
+- tapOn:
+    id: "custom-name"
+- inputText: "Protein bar"
+- tapOn:
+    id: "custom-serving-name"
+- eraseText: 30
+- inputText: "1 bar"
+- tapOn:
+    id: "custom-serving-size"
+- inputText: "50"
+- tapOn:
+    id: "custom-kcal"
+- inputText: "200"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "custom-protein"
+- tapOn:
+    id: "custom-protein"
+- inputText: "20"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "custom-save"
+- tapOn:
+    id: "custom-save"
+
+# 2. Amount screen: 1.5 bars = 300 kcal.
+- assertVisible:
+    id: "food-quantity"
+- tapOn:
+    id: "food-quantity"
+- eraseText: 10
+- inputText: "1.5"
+- hideKeyboard
+- assertVisible:
+    id: "preview-kcal"
+    text: "300 kcal"
+- tapOn:
+    id: "food-submit"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "300 kcal"
+- assertVisible:
+    id: "food-eaten"
+    text: "300 / .* kcal"
+- assertVisible: "1.5 × 1 bar.*"
+
+# 3. One-tap re-add of the last amount from Recent. The screen stays open.
+- tapOn:
+    id: "add-food-breakfast"
+- assertVisible: "Protein bar"
+- tapOn: "Add Protein bar.*"
+- tapOn: "Close"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "600 kcal"
+
+# 4. Quick-add 300 kcal to Snacks.
+- scrollUntilVisible:
+    element:
+      id: "add-food-snacks"
+- tapOn:
+    id: "add-food-snacks"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "300"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- scrollUntilVisible:
+    element:
+      id: "meal-kcal-snacks"
+- assertVisible:
+    id: "meal-kcal-snacks"
+    text: "300 kcal"
+
+# 5. Edit an amount (1.5 → 1) and move the entry to Lunch in one save.
+- scrollUntilVisible:
+    element:
+      id: "entry-Protein bar"
+    direction: UP
+- tapOn:
+    id: "entry-Protein bar"
+    index: 0
+- tapOn:
+    id: "food-quantity"
+- eraseText: 10
+- inputText: "1"
+- hideKeyboard
+- tapOn: "Lunch"
+- tapOn:
+    id: "food-submit"
+- scrollUntilVisible:
+    element:
+      id: "meal-kcal-lunch"
+    direction: UP
+- assertVisible:
+    id: "meal-kcal-lunch"
+    text: "200 kcal"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "300 kcal"
+
+# 6. Yesterday: add an entry, come back to today and copy it into today's breakfast.
+- scrollUntilVisible:
+    element:
+      id: "date-prev"
+    direction: UP
+- tapOn:
+    id: "date-prev"
+- assertVisible: "Yesterday"
+- tapOn:
+    id: "add-food-breakfast"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "123"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "123 kcal"
+- tapOn:
+    id: "date-label"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "300 kcal"
+- tapOn:
+    id: "meal-menu-breakfast"
+- tapOn: "Copy from yesterday"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "423 kcal"
+
+# 7. Save breakfast as a meal, then add it to Dinner.
+- tapOn:
+    id: "meal-menu-breakfast"
+- tapOn: "Save as meal…"
+- inputText: "Usual"
+- tapOn: "Save"
+- tapOn:
+    id: "dialog-default"
+- scrollUntilVisible:
+    element:
+      id: "add-food-dinner"
+- tapOn:
+    id: "add-food-dinner"
+- tapOn: "Meals"
+- tapOn: "Add meal Usual"
+- tapOn: "Close"
+- scrollUntilVisible:
+    element:
+      id: "meal-kcal-dinner"
+- assertVisible:
+    id: "meal-kcal-dinner"
+    text: "423 kcal"
+
+# 8. Calories + protein only hides the carbs and fat bars.
+- scrollUntilVisible:
+    element:
+      id: "food-menu"
+    direction: UP
+- assertVisible:
+    id: "macro-carbs"
+- tapOn:
+    id: "food-menu"
+- tapOn: "Calories + protein only"
+- assertNotVisible:
+    id: "macro-carbs"
+- assertVisible:
+    id: "macro-protein"

@@ -46,8 +46,12 @@ export interface Settings {
   goalWeightKg: number | null;
   /** One-time Today note after the gain default moved to a lean 0.25 lb/wk. */
   gainPaceNotice: boolean;
+  /** 'kcalProtein' hides carbs and fat in the food diary (the goals are still stored). */
+  nutritionMode: NutritionMode;
   profile: BodyProfile | null;
 }
+
+export type NutritionMode = 'full' | 'kcalProtein';
 
 export type RestAlert = 'sound' | 'vibrate' | 'off';
 export type Appearance = 'system' | 'light' | 'dark';
@@ -78,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   goalPaceKgPerWeek: null,
   goalWeightKg: null,
   gainPaceNotice: false,
+  nutritionMode: 'full',
   profile: null,
 };
 

@@ -21,4 +21,4 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       text: "Start"
-- assertNotVisible: "Daily goal:.*"
+- assertNotVisible: "Eaten .*"

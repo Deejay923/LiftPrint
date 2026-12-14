@@ -1,18 +1,31 @@
-import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl } from 'react-native';
 
 import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
 import { Button, Card, Screen, T } from '@/components/ui';
+import { dayTotals } from '@/db/diary';
 import { useHealth } from '@/health/useHealth';
+import { toLocalDate } from '@/lib/dates';
+import { formatGrams, formatKcal, type Nutrients } from '@/lib/nutrition';
 import { useSettings } from '@/state/SettingsContext';
 import { useTheme } from '@/theme';
 
 export default function Today() {
+  const db = useSQLiteContext();
   const { settings, update } = useSettings();
   const { c } = useTheme();
   const health = useHealth();
   const [refreshing, setRefreshing] = useState(false);
+  const [eaten, setEaten] = useState<Nutrients | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      void dayTotals(db, toLocalDate()).then(setEaten);
+    }, [db]),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -39,15 +52,19 @@ export default function Today() {
           <Button title="Got it" variant="ghost" onPress={() => update({ gainPaceNotice: false })} />
         </Card>
       ) : null}
-      <Card>
-        <T variant="title">Daily goal: {settings.kcalGoal} kcal</T>
-        <T muted>
-          Protein {settings.proteinGoal} g · Carbs {settings.carbsGoal} g · Fat {settings.fatGoal} g
-        </T>
-        <T variant="caption" muted>
-          Calorie ring, today&apos;s workout and daily tips arrive in stage 7.
-        </T>
-      </Card>
+      <Pressable accessibilityRole="button" accessibilityLabel="Today's food. Open the Food tab" testID="today-food" onPress={() => router.navigate('/(tabs)/food')}>
+        <Card>
+          <T variant="title">
+            Eaten {formatKcal(eaten?.kcal ?? 0)} of {formatKcal(settings.kcalGoal)} kcal
+          </T>
+          <T muted>
+            Protein {formatGrams(eaten?.protein ?? 0)} / {settings.proteinGoal} g
+          </T>
+          <T variant="caption" muted>
+            The calorie ring, today&apos;s workout and daily tips arrive in stage 7.
+          </T>
+        </Card>
+      </Pressable>
       <HealthCard
         status={health.status}
         day={health.day}
