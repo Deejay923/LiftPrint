@@ -119,7 +119,8 @@
       "bk"
     ],
     "menustat": "Burger King",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: only a 2022 PDF on a QA host (originqa.bk.com) found; the site is a JS app. Needs a decision."
   },
   {
     "slug": "california-pizza-kitchen",
@@ -183,7 +184,8 @@
       "checkers rallys"
     ],
     "menustat": "Checker's Drive-In/Rallys",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
   },
   {
     "slug": "chick-fil-a",
@@ -194,7 +196,18 @@
       "chick fil a"
     ],
     "menustat": "Chick-Fil-A",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.chick-fil-a.com/nutrition-allergens",
+    "retrieved": "2026-12-14",
+    "method": "json",
+    "spot_checked": [
+      "8 ct Chick-fil-A Nuggets",
+      "Chick-fil-A Deluxe Sandwich",
+      "Chick-fil-A Chicken Sandwich",
+      "Chick-fil-A Sauce",
+      "Medium Chick-fil-A Lemonade"
+    ],
+    "notes": "Script: scripts/restaurants/chick-fil-a.mts (table embedded in the page). Catering, trays and kids' meals skipped."
   },
   {
     "slug": "chilis",
@@ -212,7 +225,8 @@
       "chipotle mexican grill"
     ],
     "menustat": "Chipotle",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: not attempted; nutrition calculator is a JS app with no data in the HTML."
   },
   {
     "slug": "chuck-e-cheese",
@@ -576,7 +590,8 @@
       "maccas"
     ],
     "menustat": "McDonald's",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
   },
   {
     "slug": "moes-southwest-grill",
@@ -647,7 +662,8 @@
       "panda"
     ],
     "menustat": "Panda Express",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
   },
   {
     "slug": "panera-bread",
@@ -726,7 +742,8 @@
       "qdoba mexican eats"
     ],
     "menustat": "Qdoba",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
   },
   {
     "slug": "quiznos",
@@ -816,7 +833,8 @@
       "sonic drive in"
     ],
     "menustat": "Sonic",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: only 2020 PDFs found (offers.sonicdrivein.com/nutrition/nutrition.pdf); too old to label as a current official menu. Needs a decision."
   },
   {
     "slug": "starbucks",
@@ -826,7 +844,8 @@
       "bucks"
     ],
     "menustat": "Starbucks",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: not attempted; menu page is a JS app with no data in the HTML."
   },
   {
     "slug": "steak-n-shake",
@@ -845,7 +864,8 @@
       "subs"
     ],
     "menustat": "Subway",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: subway.com and media.subway.com do not connect from this machine (2 attempts); current US nutrition PDF (Oct 2026) exists. Needs Opus."
   },
   {
     "slug": "sweetgreen",
@@ -865,7 +885,8 @@
       "tbell"
     ],
     "menustat": "Taco Bell",
-    "status": "menustat-only"
+    "status": "menustat-only",
+    "notes": "2026-12-14: nutrition page loads its data from an API not found in the page or its script chunk (2 attempts). Needs Opus."
   },
   {
     "slug": "texas-roadhouse",
