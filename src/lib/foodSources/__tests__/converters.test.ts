@@ -92,4 +92,20 @@ describe('USDA converter', () => {
   it('uses Atwater energy when 1008 is missing', () => {
     expect(usdaToFood({ fdcId: 1, description: 'X', dataType: 'Foundation', foodNutrients: [{ nutrientId: 2047, value: 120 }] })!.kcal).toBe(120);
   });
+  it('falls back to carbs by summation and NLEA fat, preferring the usual ids', () => {
+    const only = usdaToFood({
+      fdcId: 1,
+      description: 'X',
+      dataType: 'Foundation',
+      foodNutrients: [{ nutrientId: 1008, value: 120 }, { nutrientId: 1050, value: 20 }, { nutrientId: 1085, value: 3 }],
+    })!;
+    expect(only).toMatchObject({ carbs: 20, fat: 3 });
+    const both = usdaToFood({
+      fdcId: 1,
+      description: 'X',
+      dataType: 'Foundation',
+      foodNutrients: [{ nutrientId: 1008, value: 120 }, { nutrientId: 1005, value: 22 }, { nutrientId: 1050, value: 20 }],
+    })!;
+    expect(both.carbs).toBe(22);
+  });
 });

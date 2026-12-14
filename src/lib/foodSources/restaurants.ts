@@ -13,7 +13,8 @@
 import type { Db } from '@/db/types';
 import { CATEGORIES, CATEGORY_TIER, isCategory, type Category } from '@/lib/restaurants/types';
 
-import { legacyServingId, type FoodServing } from '../nutrition';
+import { looksWrong } from '../foodQuality';
+import { kcalFromMacros, legacyServingId, type FoodServing } from '../nutrition';
 
 import { normaliseForSearch, searchWords } from './text';
 import type { OnlineFood } from './types';
@@ -159,6 +160,16 @@ export function rankRestaurantRows<T extends { name: string; category: string }>
     .map((x) => x.r);
 }
 
+/**
+ * MenuStat 2018 has typos (368 g of fat in a breakfast sandwich, a 380 kcal Diet Dr Pepper), so its
+ * rows get the same "check the label" flag as crowd-sourced foods. Drinks with more calories than
+ * their macros are left alone: that gap is alcohol. Official menus were checked when the bundle was built.
+ */
+export function restaurantSuspect(r: Pick<FoodRow, 'kcal' | 'protein' | 'carbs' | 'fat' | 'category'>, origin: ChainInfo['origin']): boolean {
+  if (origin !== 'menustat' || !looksWrong(r)) return false;
+  return !(r.category === 'drinks' && r.kcal > kcalFromMacros(r.protein, r.carbs, r.fat));
+}
+
 function toFood(r: FoodRow, chain: ChainInfo): RestaurantFood {
   const sized = r.amount != null && r.amount > 0 && r.unit != null;
   const k = sized ? 100 / (r.amount as number) : 1;
@@ -179,7 +190,7 @@ function toFood(r: FoodRow, chain: ChainInfo): RestaurantFood {
     fat: r.fat * k,
     fiber: r.fiber == null ? null : r.fiber * k,
     servings,
-    suspect: false,
+    suspect: restaurantSuspect(r, chain.origin),
     needsDetails: false,
     chainSlug: r.chain,
     category: isCategory(r.category) ? r.category : 'entrees',

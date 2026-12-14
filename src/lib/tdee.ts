@@ -1,3 +1,5 @@
+import { KG_PER_LB } from './units';
+
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 /** 'recomp' = lose fat and build muscle at the same time. */
@@ -107,8 +109,6 @@ export function tdee(p: BodyProfile): number {
 const round5 = (n: number) => Math.round(n / 5) * 5;
 
 /* ───────── Pace ───────── */
-
-const KG_PER_LB = 0.45359237;
 
 export interface PaceOption {
   key: string;

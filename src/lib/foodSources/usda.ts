@@ -10,7 +10,7 @@
  *    foodPortions [{ amount, gramWeight, modifier, measureUnit: { name }, sequenceNumber }] for
  *    Foundation / SR Legacy, and labelNutrients (per serving) for Branded.
  *  - nutrient ids: energy 1008 (kcal; Foundation foods without it have Atwater 2047 / 2048),
- *    protein 1003, fat 1004, carbs 1005, fibre 1079. Values are per 100 g (or per 100 ml for
+ *    protein 1003, fat 1004 (else 1085), carbs 1005 (else 1050 "by summation"), fibre 1079. Values are per 100 g (or per 100 ml for
  *    liquid Branded foods, e.g. cola 360 mL = 42 kcal).
  * Limits: 1,000/hour per key (this key measured 3,600); 429 blocks the key for an hour. No key = source off.
  */
@@ -124,8 +124,9 @@ export function usdaToFood(f: UsdaFood): OnlineFood | null {
     kcal = m.get(1008) ?? m.get(2047) ?? m.get(2048) ?? null;
     if (kcal == null || kcal < 0 || kcal > MAX_KCAL_PER_100) return null;
     protein = m.get(1003) ?? 0;
-    carbs = m.get(1005) ?? 0;
-    fat = m.get(1004) ?? 0;
+    // Some Foundation foods only have carbs "by summation" (1050) or fat as "total lipid (NLEA)" (1085).
+    carbs = m.get(1005) ?? m.get(1050) ?? 0;
+    fat = m.get(1004) ?? m.get(1085) ?? 0;
     fiber = m.get(1079) ?? null;
     if (branded && unit && size && size > 0) {
       base = unit;

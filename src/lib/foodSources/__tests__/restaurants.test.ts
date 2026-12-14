@@ -6,7 +6,7 @@ import type { Category, RestaurantRow } from '@/lib/restaurants/types';
 import { createTestDb } from '@/test/nodeDb';
 
 import { unitOptions } from '../../nutrition';
-import { captionFor, chainMenu, chainOfSourceId, matchChain, monthYear, rankRestaurantRows, searchRestaurants } from '../restaurants';
+import { captionFor, chainMenu, chainOfSourceId, matchChain, monthYear, rankRestaurantRows, restaurantSuspect, searchRestaurants } from '../restaurants';
 import { onlineKey } from '../types';
 
 jest.mock('@/lib/id', () => ({
@@ -34,7 +34,7 @@ const row = (chainSlug: string, name: string, category: Category, kcal = 300, ex
   origin: chainSlug === 'chick-fil-a' ? 'official' : 'menustat', ...extra,
 });
 const ROWS: RestaurantRow[] = [
-  row('mcdonalds', 'Big Mac', 'burgers', 540, { serving: '1 burger', amount: 215, unit: 'g' }),
+  row('mcdonalds', 'Big Mac', 'burgers', 540, { serving: '1 burger', amount: 215, unit: 'g', protein: 25, carbs: 46, fat: 28 }),
   row('mcdonalds', 'Big Mac Sauce', 'sauces', 90),
   row('mcdonalds', 'Mac Snack Wrap', 'chicken', 330),
   row('mcdonalds', 'Chicken McNuggets, 10 pc', 'chicken', 440),
@@ -209,5 +209,19 @@ describe('saved restaurant foods', () => {
     await db.runAsync(`UPDATE foods SET last_used_at = '2026-12-01T10:00:00Z' WHERE id = ?`, id1);
     await db.runAsync(`UPDATE foods SET last_used_at = '2026-12-02T10:00:00Z' WHERE id = ?`, id2);
     expect(await listRecentChains(db)).toEqual([{ slug: 'mcdonalds', name: "McDonald's" }, { slug: 'taco-bell', name: 'Taco Bell' }]);
+  });
+});
+
+describe('restaurantSuspect', () => {
+  const row = (kcal: number, protein: number, carbs: number, fat: number, category = 'sandwiches') => ({ kcal, protein, carbs, fat, category });
+  it('flags MenuStat typos in either direction', () => {
+    expect(restaurantSuspect(row(900, 45, 89, 368), 'menustat')).toBe(true); // fat typo
+    expect(restaurantSuspect(row(119, 13, 29, 8), 'menustat')).toBe(true); // calories typo
+    expect(restaurantSuspect(row(100, 0, 226, 0, 'drinks'), 'menustat')).toBe(true); // more carbs than calories
+  });
+  it('leaves alcohol, consistent rows and official menus alone', () => {
+    expect(restaurantSuspect(row(310, 0, 41, 0, 'drinks'), 'menustat')).toBe(false); // margarita
+    expect(restaurantSuspect(row(550, 25, 45, 30), 'menustat')).toBe(false);
+    expect(restaurantSuspect(row(900, 45, 89, 368), 'official')).toBe(false);
   });
 });
