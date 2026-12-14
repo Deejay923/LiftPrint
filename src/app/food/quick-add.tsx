@@ -8,8 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dialog } from '@/components/Dialog';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Field, Segmented, T } from '@/components/ui';
-import { addQuickEntry, deleteEntry, getEntry, updateEntry, updateQuickEntry } from '@/db/diary';
-import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
+import { addQuickEntry, deleteEntry, getEntry, updateQuickEntry } from '@/db/diary';
+import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
 import { formatKcal, kcalFromMacros } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
@@ -30,7 +30,7 @@ export default function QuickAdd() {
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
-  const [meal, setMeal] = useState<MealType>(MEALS.includes(p.meal as MealType) ? (p.meal as MealType) : 'snacks');
+  const [meal, setMeal] = useState<MealType>(parseMeal(p.meal));
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   const full = settings.nutritionMode === 'full';
@@ -70,8 +70,7 @@ export default function QuickAdd() {
     const values = { name, kcal: kcalGiven ? kcalNum! : computed!, protein: pn!, carbs: cn!, fat: fn! };
     try {
       if (editing) {
-        await updateQuickEntry(db, p.entryId!, values);
-        await updateEntry(db, p.entryId!, { meal });
+        await updateQuickEntry(db, p.entryId!, { ...values, meal });
         router.back();
       } else {
         await addQuickEntry(db, { date: p.date ?? toLocalDate(), meal, ...values });

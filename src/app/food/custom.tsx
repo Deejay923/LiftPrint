@@ -15,7 +15,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { createFood, deleteFood, entriesUsingFood, getFood, reapplyFoodToEntries, updateFood, type FoodInput } from '@/db/foods';
 import { formatDateLabel } from '@/lib/dates';
-import { per100FromLabel, type Nutrients } from '@/lib/nutrition';
+import { per100FromLabel, type FoodBase, type FoodServing, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
@@ -55,8 +55,11 @@ export default function CustomFood() {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
-  /** Servings beyond the first (foods from stage 6 may have several); kept as they are on save. */
-  const extraServings = useRef<FoodInput['servings']>([]);
+  /**
+   * Servings beyond the first (foods from stage 6 may have several). Their amounts are in the
+   * food's base unit, so they're kept only while the base stays the same.
+   */
+  const extra = useRef<{ base: FoodBase; servings: FoodServing[] }>({ base: 'g', servings: [] });
 
   useEffect(() => {
     if (!editingId) return;
@@ -64,7 +67,7 @@ export default function CustomFood() {
     void getFood(db, editingId).then((f) => {
       if (!alive) return;
       if (!f) return setMissing(true);
-      extraServings.current = f.servings.slice(1);
+      extra.current = { base: f.base, servings: f.servings.slice(1) };
       const first = f.servings[0];
       const base = { name: f.name, brand: f.brand ?? '', fiber: f.fiber == null ? '' : formatNumber(f.fiber) };
       if (f.base === 'serving') {
@@ -113,14 +116,16 @@ export default function CustomFood() {
       fiber: form.fiber.trim() === '' ? null : parseDecimal(form.fiber),
     };
     const common = { name: form.name, brand: form.brand.trim() || null };
+    const extras = (base: FoodBase) => (extra.current.base === base ? extra.current.servings : []);
+    // No servings at all: keeping the extras would shift their s:<index> keys onto other servings.
     if (form.labelMode === 'per100') return { ...common, ...label, base: form.servingBase, servings: [] };
     const serving = form.servingName.trim() || '1 serving';
-    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ label: serving, amount: 1 }, ...extraServings.current] };
+    if (size == null) return { ...common, ...label, base: 'serving', servings: [{ label: serving, amount: 1 }, ...extras('serving')] };
     return {
       ...common,
       ...per100FromLabel(label, size),
       base: form.servingBase,
-      servings: [{ label: serving, amount: size }, ...extraServings.current],
+      servings: [{ label: serving, amount: size }, ...extras(form.servingBase)],
     };
   };
 

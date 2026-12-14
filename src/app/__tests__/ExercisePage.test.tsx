@@ -84,7 +84,7 @@ describe('Exercise page', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     mockParams = { id: BENCH };
     await show();
-    fireEvent.press(screen.getByTestId('watch-how'));
+    await fireEvent.press(screen.getByTestId('watch-how'));
     expect(open).toHaveBeenCalledWith(expect.stringContaining('youtube.com/results?search_query=Bench%20Press%20(Barbell)%20proper%20form'));
   });
 
@@ -98,7 +98,7 @@ describe('Exercise page', () => {
   it('toggling Compound saves the override', async () => {
     mockParams = { id: seedExerciseId('cable-fly') };
     await show();
-    fireEvent.press(screen.getByLabelText('Compound'));
+    await fireEvent.press(screen.getByLabelText('Compound'));
     await screen.findByText('✓ Compound', { exact: false });
     expect((await getExercise(mockDb, seedExerciseId('cable-fly')))!.compound_override).toBe(1);
   });
@@ -111,7 +111,7 @@ describe('Exercise page', () => {
     const sessions = await screen.findAllByTestId('exercise-session');
     expect(sessions).toHaveLength(2);
     expect(screen.getAllByText(/105 kg × 5/).length).toBeGreaterThan(0);
-    fireEvent.press(sessions[0]);
+    await fireEvent.press(sessions[0]);
     expect(mockRouter.push).toHaveBeenCalledWith(`/workout/${second}`);
   });
 

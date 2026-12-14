@@ -5,7 +5,7 @@
  */
 import { nowIso } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { nutrientsFor, parseServings, unitOptions, type FoodBase, type FoodLike, type FoodServing } from '@/lib/nutrition';
+import { nutrientsFor, parseServings, servingLabel, unitOptions, type FoodBase, type FoodLike, type FoodServing } from '@/lib/nutrition';
 import { matchesSearch } from '@/lib/search';
 
 import type { Db } from './types';
@@ -129,14 +129,13 @@ export async function reapplyFoodToEntries(db: Db, id: string): Promise<{ update
     `SELECT id, quantity, unit FROM diary_entries WHERE food_id = ?`,
     id,
   );
-  const options = unitOptions(food);
+  const keys = new Set(unitOptions(food).map((o) => o.key));
   let updated = 0;
   let skipped = 0;
   const now = nowIso();
   await db.withTransactionAsync(async () => {
     for (const e of entries) {
-      const opt = e.unit ? options.find((o) => o.key === e.unit) : null;
-      if (!e.unit || !opt) {
+      if (!e.unit || !keys.has(e.unit)) {
         skipped++;
         continue;
       }
@@ -144,7 +143,7 @@ export async function reapplyFoodToEntries(db: Db, id: string): Promise<{ update
       await db.runAsync(
         `UPDATE diary_entries SET name = ?, amount = ?, unit_label = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?, updated_at = ?
          WHERE id = ?`,
-        food.name, n.amount, e.unit.startsWith('s:') ? opt.label : null, n.kcal, n.protein, n.carbs, n.fat, n.fiber, now, e.id,
+        food.name, n.amount, servingLabel(food, e.unit), n.kcal, n.protein, n.carbs, n.fat, n.fiber, now, e.id,
       );
       updated++;
     }

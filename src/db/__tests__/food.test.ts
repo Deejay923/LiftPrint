@@ -5,7 +5,7 @@ import { createTestDb } from '@/test/nodeDb';
 
 import {
   addFoodEntry, addQuickEntry, clearMeal, copyMeal, dayEntries, dayTotals, deleteEntry, getEntry,
-  recentDaysWithMeal, updateEntry,
+  recentDaysWithMeal, updateEntry, updateQuickEntry,
 } from '../diary';
 import {
   createFood, deleteFood, entriesUsingFood, getFood, listMyFoods, listRecentFoods, reapplyFoodToEntries,
@@ -113,6 +113,28 @@ describe('diary', () => {
     const e = (await getEntry(db, a))!;
     expect(e.unit).toBe('oz');
     expect(e.amount).toBeCloseTo(28.349523125 * 100);
+  });
+
+  it('keeps the logged numbers when the amount changes after a "future only" food edit', async () => {
+    const db = await freshDb();
+    const f = await food(db, OATS);
+    const a = await addFoodEntry(db, { date: '2026-02-01', meal: 'breakfast', food: f, quantity: 50, unit: 'g' });
+    await updateFood(db, f.id, { ...OATS, kcal: 1000 });
+    await updateEntry(db, a, { quantity: 100 });
+    expect((await getEntry(db, a))!.kcal).toBeCloseTo(380);
+  });
+
+  it('edits a quick add and moves it to the end of another meal', async () => {
+    const db = await freshDb();
+    const f = await food(db, OATS);
+    await addFoodEntry(db, { date: '2026-02-01', meal: 'dinner', food: f, quantity: 50, unit: 'g' });
+    const q = await addQuickEntry(db, { date: '2026-02-01', meal: 'snacks', name: 'Cake', kcal: 300, protein: 4, carbs: 40, fat: 14 });
+    await updateQuickEntry(db, q, { name: '  ', kcal: 350, protein: 5, carbs: 45, fat: 15, meal: 'dinner' });
+    const day = await dayEntries(db, '2026-02-01');
+    expect(day.snacks).toEqual([]);
+    expect(day.dinner.map((e) => e.name)).toEqual(['Oats', 'Quick add']);
+    expect(day.dinner[1]).toMatchObject({ kcal: 350, position: 1, unit: null, quantity: 1 });
+    await expect(updateEntry(db, q, { quantity: 2 })).rejects.toThrow(/quick add/);
   });
 
   it('copies a meal as new rows, and clears and deletes', async () => {

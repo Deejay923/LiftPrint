@@ -8,7 +8,7 @@ import { Dialog } from '@/components/Dialog';
 import { FoodTotalsCard } from '@/components/FoodTotalsCard';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
-import { clearMeal, copyMeal, dayEntries, mealTotals, recentDaysWithMeal, type DayEntries, type DiaryEntryRow } from '@/db/diary';
+import { clearMeal, copyMeal, dayEntries, recentDaysWithMeal, type DayEntries, type DiaryEntryRow } from '@/db/diary';
 import { saveMealFromDiary } from '@/db/savedMeals';
 import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
 import { ACTIVE_KCAL_WHY } from '@/health/copy';
@@ -44,10 +44,10 @@ export default function Food() {
   const all = day ? MEALS.flatMap((m) => day[m]) : [];
   const totals = sumNutrients(all);
 
-  const run = async (fn: () => Promise<void>) => {
+  /** Runs a change and reloads the day; `fn` returns false when it changed nothing. */
+  const run = async (fn: () => Promise<boolean | void>) => {
     try {
-      await fn();
-      await reload();
+      if ((await fn()) !== false) await reload();
     } catch (e) {
       Dialog.alert('Something went wrong', e instanceof Error ? e.message : String(e));
     }
@@ -55,22 +55,28 @@ export default function Food() {
 
   const copyFrom = (meal: MealType, from: string) =>
     run(async () => {
-      const n = await copyMeal(db, from, meal, date, meal);
-      if (n === 0) Dialog.alert('Nothing to copy', `${MEAL_LABEL[meal]} is empty on ${formatDateLabel(from)}.`);
+      if ((await copyMeal(db, from, meal, date, meal)) > 0) return true;
+      Dialog.alert('Nothing to copy', `${MEAL_LABEL[meal]} is empty on ${dayPhrase(from)}.`);
+      return false;
     });
 
-  const pickDay = async (meal: MealType) => {
-    const days = await recentDaysWithMeal(db, meal, date, 7);
-    if (days.length === 0) return Dialog.alert('Nothing to copy', `No earlier days have ${MEAL_LABEL[meal].toLowerCase()} logged.`);
-    setDaysSheet({
-      meal,
-      options: days.map((d) => ({
-        label: formatDateLabel(d.date),
-        detail: `${d.count} ${d.count === 1 ? 'item' : 'items'} · ${formatKcal(d.kcal)} kcal`,
-        onPress: () => void copyFrom(meal, d.date),
-      })),
+  const pickDay = (meal: MealType) =>
+    run(async () => {
+      const days = await recentDaysWithMeal(db, meal, date, 7);
+      if (days.length === 0) {
+        Dialog.alert('Nothing to copy', `No earlier days have ${MEAL_LABEL[meal].toLowerCase()} logged.`);
+      } else {
+        setDaysSheet({
+          meal,
+          options: days.map((d) => ({
+            label: formatDateLabel(d.date),
+            detail: `${itemCount(d.count)} · ${formatKcal(d.kcal)} kcal`,
+            onPress: () => void copyFrom(meal, d.date),
+          })),
+        });
+      }
+      return false;
     });
-  };
 
   const mealOptions = (meal: MealType): SheetOption[] => {
     const empty = !day || day[meal].length === 0;
@@ -84,7 +90,7 @@ export default function Food() {
         label: 'Clear meal',
         destructive: true,
         onPress: () =>
-          Dialog.alert(`Clear ${MEAL_LABEL[meal].toLowerCase()}?`, `This removes all ${day![meal].length} items from ${formatDateLabel(date).toLowerCase()}.`, [
+          Dialog.alert(`Clear ${MEAL_LABEL[meal].toLowerCase()}?`, `This removes ${itemCount(day![meal].length)} from ${dayPhrase(date)}.`, [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Clear', style: 'destructive', onPress: () => run(() => clearMeal(db, date, meal)) },
           ]),
@@ -135,7 +141,7 @@ export default function Food() {
 
       {MEALS.map((meal) => {
         const entries = day?.[meal] ?? [];
-        const t = mealTotals(entries);
+        const t = sumNutrients(entries);
         return (
           <Card key={meal} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
             <Row style={{ justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs }}>
@@ -205,12 +211,21 @@ export default function Food() {
           void run(async () => {
             await saveMealFromDiary(db, name, date, meal);
             Dialog.alert('Meal saved', `"${name.trim()}" is in Saved meals (Food ⋯ menu).`);
+            return false;
           });
         }}
         onClose={() => setNamingMeal(null)}
       />
     </Screen>
   );
+}
+
+const itemCount = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
+
+/** "today", "yesterday", or "Mon, Dec 7" (month names keep their capitals mid-sentence). */
+function dayPhrase(date: string): string {
+  const label = formatDateLabel(date);
+  return ['Today', 'Yesterday', 'Tomorrow'].includes(label) ? label.toLowerCase() : label;
 }
 
 function openEntry(e: DiaryEntryRow) {

@@ -17,6 +17,10 @@ export const MEAL_LABEL: Record<MealType, string> = {
   dinner: 'Dinner',
   snacks: 'Snacks',
 };
+/** A route param as a meal, or `fallback` when it isn't one. */
+export function parseMeal(value: string | undefined, fallback: MealType = 'snacks'): MealType {
+  return (MEALS as string[]).includes(value ?? '') ? (value as MealType) : fallback;
+}
 
 export type LogType = 'weight_reps' | 'bodyweight_reps' | 'duration' | 'distance_duration';
 /**

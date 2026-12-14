@@ -4,16 +4,14 @@
  */
 import { nowIso } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { nutrientsFor, scaleEntry, sumNutrients, unitOptions, type Nutrients } from '@/lib/nutrition';
+import { snapshotOf } from '@/lib/foodItems';
+import { scaleEntry, sumNutrients, unitOptions, type Nutrients } from '@/lib/nutrition';
 
 import { getFood, touchFood, type Food } from './foods';
 import type { Db, MealType } from './types';
-import { MEALS } from './types';
 
-export interface DiaryEntryRow extends Nutrients {
-  id: string;
-  date: string;
-  meal: MealType;
+/** What an entry holds besides where it sits: shared with saved-meal items. */
+export interface EntrySnapshot extends Nutrients {
   food_id: string | null;
   name: string;
   quantity: number;
@@ -22,6 +20,12 @@ export interface DiaryEntryRow extends Nutrients {
   unit_label: string | null;
   /** Total grams/ml; null for serving-only foods and quick adds. */
   amount: number | null;
+}
+
+export interface DiaryEntryRow extends EntrySnapshot {
+  id: string;
+  date: string;
+  meal: MealType;
   position: number;
 }
 
@@ -52,59 +56,87 @@ async function nextPosition(db: Db, date: string, meal: MealType): Promise<numbe
   return (r?.p ?? -1) + 1;
 }
 
-const INSERT = `INSERT INTO diary_entries
-  (id, date, meal, food_id, name, quantity, unit, unit_label, amount, kcal, protein, carbs, fat, fiber, position, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+/**
+ * Inserts snapshots (new ids) at the end of a meal, in order, and returns their ids. Doesn't open
+ * a transaction: callers that insert several rows or write elsewhere too wrap it in one.
+ */
+export async function appendEntries(
+  db: Db,
+  date: string,
+  meal: MealType,
+  items: readonly EntrySnapshot[],
+): Promise<string[]> {
+  const now = nowIso();
+  let pos = await nextPosition(db, date, meal);
+  const ids: string[] = [];
+  for (const i of items) {
+    const id = newId();
+    await db.runAsync(
+      `INSERT INTO diary_entries
+       (id, date, meal, food_id, name, quantity, unit, unit_label, amount, kcal, protein, carbs, fat, fiber, position, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, date, meal, i.food_id, i.name, i.quantity, i.unit, i.unit_label, i.amount,
+      i.kcal, i.protein, i.carbs, i.fat, i.fiber, pos++, now, now,
+    );
+    ids.push(id);
+  }
+  return ids;
+}
 
 export async function addFoodEntry(
   db: Db,
   args: { date: string; meal: MealType; food: Food; quantity: number; unit: string },
 ): Promise<string> {
   const { date, meal, food, quantity, unit } = args;
-  const n = nutrientsFor(food, quantity, unit);
-  const opt = unitOptions(food).find((o) => o.key === unit)!;
-  const id = newId();
-  const now = nowIso();
+  const snapshot = snapshotOf(food, quantity, unit);
+  let id = '';
   await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      INSERT,
-      id, date, meal, food.id, food.name, quantity, unit, unit.startsWith('s:') ? opt.label : null, n.amount,
-      n.kcal, n.protein, n.carbs, n.fat, n.fiber, await nextPosition(db, date, meal), now, now,
-    );
+    [id] = await appendEntries(db, date, meal, [snapshot]);
     await touchFood(db, food.id, quantity, unit);
   });
   return id;
 }
 
-export async function addQuickEntry(
-  db: Db,
-  args: { date: string; meal: MealType; name: string; kcal: number; protein: number; carbs: number; fat: number },
-): Promise<string> {
-  const id = newId();
-  const now = nowIso();
-  await db.runAsync(
-    INSERT,
-    id, args.date, args.meal, null, args.name.trim() || 'Quick add', 1, null, null, null,
-    args.kcal, args.protein, args.carbs, args.fat, null, await nextPosition(db, args.date, args.meal), now, now,
-  );
+export interface QuickValues {
+  name: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+const quickName = (name: string) => name.trim() || 'Quick add';
+
+export async function addQuickEntry(db: Db, args: QuickValues & { date: string; meal: MealType }): Promise<string> {
+  const [id] = await appendEntries(db, args.date, args.meal, [
+    {
+      food_id: null, name: quickName(args.name), quantity: 1, unit: null, unit_label: null, amount: null,
+      kcal: args.kcal, protein: args.protein, carbs: args.carbs, fat: args.fat, fiber: null,
+    },
+  ]);
   return id;
 }
 
-/** Edits a quick add's name and numbers. */
-export async function updateQuickEntry(
-  db: Db,
-  id: string,
-  v: { name: string; kcal: number; protein: number; carbs: number; fat: number },
-): Promise<void> {
+/** The position for an entry that stays in its meal, or the end of the meal it moves to. */
+async function positionFor(db: Db, e: DiaryEntryRow, meal: MealType): Promise<number> {
+  return meal === e.meal ? e.position : nextPosition(db, e.date, meal);
+}
+
+/** Edits a quick add's name, numbers and meal. */
+export async function updateQuickEntry(db: Db, id: string, v: QuickValues & { meal: MealType }): Promise<void> {
+  const e = await getEntry(db, id);
+  if (!e) return;
   await db.runAsync(
-    `UPDATE diary_entries SET name = ?, kcal = ?, protein = ?, carbs = ?, fat = ? , updated_at = ? WHERE id = ?`,
-    v.name.trim() || 'Quick add', v.kcal, v.protein, v.carbs, v.fat, nowIso(), id,
+    `UPDATE diary_entries SET name = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, meal = ?, position = ?, updated_at = ?
+     WHERE id = ?`,
+    quickName(v.name), v.kcal, v.protein, v.carbs, v.fat, v.meal, await positionFor(db, e, v.meal), nowIso(), id,
   );
 }
 
 /**
- * Changes an entry's quantity, unit and/or meal. A new quantity in the same unit just rescales
- * the stored numbers (so it works after the food is deleted); a new unit needs the food.
+ * Changes a food entry's quantity, unit and/or meal. A new quantity in the same unit just rescales
+ * the stored numbers (so it works after the food is deleted or edited "for future entries only");
+ * a new unit needs the food.
  */
 export async function updateEntry(
   db: Db,
@@ -113,31 +145,28 @@ export async function updateEntry(
 ): Promise<void> {
   const e = await getEntry(db, id);
   if (!e) return;
+  if (e.unit == null) throw new Error('Edit a quick add with updateQuickEntry.');
   const quantity = patch.quantity ?? e.quantity;
   const unit = patch.unit ?? e.unit;
-  let next: { amount: number | null; unit_label: string | null } & Nutrients = { ...e };
-  if (e.unit == null) {
-    // Quick add: only the meal can change.
-  } else if (unit !== e.unit) {
+  let next: EntrySnapshot = e;
+  if (unit !== e.unit) {
     const food = e.food_id ? await getFood(db, e.food_id) : null;
-    if (!food || !unit) throw new Error("This food was deleted, so only the amount can change.");
-    const opt = unitOptions(food).find((o) => o.key === unit);
-    if (!opt) throw new Error(`"${unit}" isn't available for ${food.name}.`);
-    next = { ...nutrientsFor(food, quantity, unit), unit_label: unit.startsWith('s:') ? opt.label : null };
+    if (!food) throw new Error('This food was deleted, so only the amount can change.');
+    if (!unitOptions(food).some((o) => o.key === unit)) throw new Error(`"${unit}" isn't available for ${food.name}.`);
+    next = snapshotOf(food, quantity, unit);
   } else if (quantity !== e.quantity) {
     next = scaleEntry(e, quantity);
   }
   const meal = patch.meal ?? e.meal;
-  const position = meal === e.meal ? e.position : await nextPosition(db, e.date, meal);
-  await db.runAsync(
-    `UPDATE diary_entries SET meal = ?, position = ?, quantity = ?, unit = ?, unit_label = ?, amount = ?,
-       kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?, updated_at = ? WHERE id = ?`,
-    meal, position, e.unit == null ? 1 : quantity, unit, next.unit_label, next.amount,
-    next.kcal, next.protein, next.carbs, next.fat, next.fiber, nowIso(), id,
-  );
-  if (e.food_id && e.unit != null && (quantity !== e.quantity || unit !== e.unit)) {
-    await touchFood(db, e.food_id, quantity, unit!);
-  }
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE diary_entries SET meal = ?, position = ?, quantity = ?, unit = ?, unit_label = ?, amount = ?,
+         kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?, updated_at = ? WHERE id = ?`,
+      meal, await positionFor(db, e, meal), quantity, unit, next.unit_label, next.amount,
+      next.kcal, next.protein, next.carbs, next.fat, next.fiber, nowIso(), id,
+    );
+    if (e.food_id && (quantity !== e.quantity || unit !== e.unit)) await touchFood(db, e.food_id, quantity, unit);
+  });
 }
 
 export async function deleteEntry(db: Db, id: string): Promise<void> {
@@ -156,16 +185,8 @@ export async function copyMeal(db: Db, fromDate: string, fromMeal: MealType, toD
     fromMeal,
   );
   if (rows.length === 0) return 0;
-  const now = nowIso();
   await db.withTransactionAsync(async () => {
-    let pos = await nextPosition(db, toDate, toMeal);
-    for (const r of rows) {
-      await db.runAsync(
-        INSERT,
-        newId(), toDate, toMeal, r.food_id, r.name, r.quantity, r.unit, r.unit_label, r.amount,
-        r.kcal, r.protein, r.carbs, r.fat, r.fiber, pos++, now, now,
-      );
-    }
+    await appendEntries(db, toDate, toMeal, rows);
   });
   return rows.length;
 }
@@ -194,9 +215,3 @@ export async function dayTotals(db: Db, date: string): Promise<Nutrients> {
   );
   return sumNutrients(rows);
 }
-
-export function mealTotals(entries: readonly DiaryEntryRow[]): Nutrients {
-  return sumNutrients(entries);
-}
-
-export { MEALS };

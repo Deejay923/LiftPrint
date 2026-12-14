@@ -24,7 +24,11 @@ export interface FoodLike extends Nutrients {
 }
 
 export interface UnitOption {
-  /** `g`, `ml`, `oz`, `floz` or `s:<index>`. */
+  /**
+   * `g`, `ml`, `oz`, `floz` or `s:<index>`.
+   * KNOWN BUG (fix in stage 6): `s:<index>` is a position in `servings`, so reordering or removing
+   * a serving makes stored entries point at a different one. Needs stable serving ids.
+   */
   key: string;
   label: string;
   /** Grams or ml in one of this unit; null for serving-only foods. */
@@ -82,8 +86,10 @@ export function unitOptions(food: Pick<FoodLike, 'base' | 'servings'>): UnitOpti
   return [...servings, ...base];
 }
 
-export function defaultUnit(food: Pick<FoodLike, 'base' | 'servings'>): UnitOption {
-  return unitOptions(food)[0];
+/** The serving's label to snapshot for a unit key, or null for g/ml/oz/fl oz. */
+export function servingLabel(food: Pick<FoodLike, 'base' | 'servings'>, unitKey: string): string | null {
+  if (!unitKey.startsWith('s:')) return null;
+  return unitOptions(food).find((o) => o.key === unitKey)?.label ?? null;
 }
 
 /** The quantity and unit for a one-tap add: last time's, else the default unit (1 serving, or 100 g/ml). */

@@ -2,9 +2,9 @@
  * Choose an amount for a food. Three modes: ?foodId=&date=&meal= (add to the diary),
  * ?entryId= (edit a diary entry) and ?foodId=&for=savedMeal (pick for the saved-meal editor).
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,12 +13,12 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry, deleteEntry, getEntry, updateEntry, type DiaryEntryRow } from '@/db/diary';
 import { getFood, type Food } from '@/db/foods';
-import { foodPickResult } from '@/state/foodPickResult';
-import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
-import { itemFromFood } from '@/lib/foodItems';
+import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
+import { snapshotOf } from '@/lib/foodItems';
 import { defaultPortion, formatGrams, formatKcal, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
+import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, touch, useTheme } from '@/theme';
 
@@ -35,35 +35,51 @@ export default function FoodDetail() {
   const [missing, setMissing] = useState(false);
   const [qtyText, setQtyText] = useState('');
   const [unit, setUnit] = useState('g');
-  const [meal, setMeal] = useState<MealType>(MEALS.includes(p.meal as MealType) ? (p.meal as MealType) : 'snacks');
+  const [meal, setMeal] = useState<MealType>(parseMeal(p.meal));
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      if (p.entryId) {
-        const e = await getEntry(db, p.entryId);
-        if (!alive) return;
-        if (!e) return setMissing(true);
-        setEntry(e);
-        setQtyText(formatNumber(e.quantity));
-        setUnit(e.unit ?? 'g');
-        setMeal(e.meal);
-        setFood(e.food_id ? await getFood(db, e.food_id) : null);
-      } else if (p.foodId) {
-        const f = await getFood(db, p.foodId);
-        if (!alive) return;
-        if (!f) return setMissing(true);
-        setFood(f);
-        const d = defaultPortion(f);
-        setQtyText(formatNumber(d.quantity));
-        setUnit(d.unit);
-      } else setMissing(true);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [db, p.entryId, p.foodId]);
+  /** Set once the form has its starting amount; later loads (back from Edit food) only refresh the data. */
+  const primed = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        if (p.entryId) {
+          const e = await getEntry(db, p.entryId);
+          const f = e?.food_id ? await getFood(db, e.food_id) : null;
+          if (!alive) return;
+          if (!e) return setMissing(true);
+          setEntry(e);
+          setFood(f);
+          if (!primed.current) {
+            setQtyText(formatNumber(e.quantity));
+            setMeal(e.meal);
+            setUnit(e.unit ?? 'g');
+          } else if (e.unit) {
+            // The food's servings may have changed: fall back to the unit it was logged in.
+            const keys = f ? unitOptions(f).map((o) => o.key) : [];
+            setUnit((u) => (keys.includes(u) ? u : e.unit!));
+          }
+        } else if (p.foodId) {
+          const f = await getFood(db, p.foodId);
+          if (!alive) return;
+          if (!f) return setMissing(true);
+          setFood(f);
+          if (!primed.current) {
+            const d = defaultPortion(f);
+            setQtyText(formatNumber(d.quantity));
+            setUnit(d.unit);
+          }
+        } else return setMissing(true);
+        primed.current = true;
+      })().catch((err: unknown) => {
+        if (alive) Dialog.alert("Couldn't load that food", err instanceof Error ? err.message : String(err));
+      });
+      return () => {
+        alive = false;
+      };
+    }, [db, p.entryId, p.foodId]),
+  );
 
   const quantity = parseDecimal(qtyText);
   const valid = quantity != null && quantity > 0;
@@ -72,8 +88,10 @@ export default function FoodDetail() {
 
   let preview: (Nutrients & { amount: number | null }) | null = null;
   if (valid) {
-    if (food && unitOk) preview = nutrientsFor(food, quantity, unit);
-    else if (entry) preview = scaleEntry(entry, quantity);
+    // Same unit as logged: rescale the entry's own numbers, which is what saving does (the food
+    // may have been edited "for future entries only" since). A new unit uses the food as it is now.
+    if (entry && unit === entry.unit) preview = scaleEntry(entry, quantity);
+    else if (food && unitOk) preview = nutrientsFor(food, quantity, unit);
   }
 
   const name = food?.name ?? entry?.name ?? 'Food';
@@ -94,7 +112,7 @@ export default function FoodDetail() {
     run(async () => {
       if (!valid) return;
       if (forMeal && food) {
-        foodPickResult.add(itemFromFood(food, quantity, unit));
+        foodPickResult.add(snapshotOf(food, quantity, unit));
         router.dismiss(2);
       } else if (editing && entry) {
         const changedUnit = food && unit !== entry.unit;

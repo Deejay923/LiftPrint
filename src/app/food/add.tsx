@@ -15,11 +15,11 @@ import { Button, EmptyState, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry } from '@/db/diary';
 import { listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
 import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
-import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
-import { amountLabel, defaultPortion, formatKcal, nutrientsFor, unitOptions } from '@/lib/nutrition';
+import { MEAL_LABEL, parseMeal } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
+import { snapshotOf } from '@/lib/foodItems';
+import { amountLabel, defaultPortion, formatKcal, nutrientsFor, servingLabel } from '@/lib/nutrition';
 import { foodPickResult } from '@/state/foodPickResult';
-import { itemFromFood } from '@/lib/foodItems';
 import { space, touch, useTheme } from '@/theme';
 
 type Tab = 'recent' | 'mine' | 'meals';
@@ -30,7 +30,7 @@ export default function AddFood() {
   const params = useLocalSearchParams<{ date?: string; meal?: string; for?: string }>();
   const forMeal = params.for === 'savedMeal';
   const date = params.date ?? toLocalDate();
-  const meal: MealType = (MEALS as string[]).includes(params.meal ?? '') ? (params.meal as MealType) : 'snacks';
+  const meal = parseMeal(params.meal);
 
   const [tab, setTab] = useState<Tab>('recent');
   const [query, setQuery] = useState('');
@@ -58,9 +58,13 @@ export default function AddFood() {
     setQuery(text);
     queryRef.current = text;
     if (!text.trim()) return setResults(null);
-    void searchLocalFoods(db, text).then((r) => {
-      if (queryRef.current === text) setResults(r);
-    });
+    searchLocalFoods(db, text)
+      .then((r) => {
+        if (queryRef.current === text) setResults(r);
+      })
+      .catch(() => {
+        if (queryRef.current === text) setResults([]);
+      });
   };
 
   const openFood = (f: Food) =>
@@ -69,19 +73,23 @@ export default function AddFood() {
       params: forMeal ? { foodId: f.id, for: 'savedMeal' } : { foodId: f.id, date, meal },
     });
 
+  const flashAdded = (id: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setJustAdded(id);
+    setTimeout(() => setJustAdded((cur) => (cur === id ? null : cur)), 1200);
+  };
+
   /** One tap: the amount used last time (or 1 serving / 100 g). */
   const quickAdd = async (f: Food) => {
     try {
       const { quantity, unit } = defaultPortion(f);
       if (forMeal) {
-        foodPickResult.add(itemFromFood(f, quantity, unit));
+        foodPickResult.add(snapshotOf(f, quantity, unit));
         router.back();
         return;
       }
       await addFoodEntry(db, { date, meal, food: f, quantity, unit });
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setJustAdded(f.id);
-      setTimeout(() => setJustAdded((cur) => (cur === f.id ? null : cur)), 1200);
+      flashAdded(f.id);
       void load();
     } catch (e) {
       Dialog.alert("Couldn't add that", e instanceof Error ? e.message : String(e));
@@ -90,10 +98,12 @@ export default function AddFood() {
 
   const addMeal = async (m: SavedMealSummary) => {
     try {
-      await addSavedMealToDiary(db, m.id, date, meal);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setJustAdded(m.id);
-      setTimeout(() => setJustAdded((cur) => (cur === m.id ? null : cur)), 1200);
+      if ((await addSavedMealToDiary(db, m.id, date, meal)) === 0) {
+        Dialog.alert('Nothing to add', `${m.name} has no items. Tap it to add some.`);
+        return;
+      }
+      flashAdded(m.id);
+      void load();
     } catch (e) {
       Dialog.alert("Couldn't add that meal", e instanceof Error ? e.message : String(e));
     }
@@ -111,11 +121,7 @@ export default function AddFood() {
   const renderFood = ({ item: f }: { item: Food }) => {
     const p = defaultPortion(f);
     const n = nutrientsFor(f, p.quantity, p.unit);
-    const label = amountLabel({
-      quantity: p.quantity,
-      unit: p.unit,
-      unit_label: p.unit.startsWith('s:') ? unitOptions(f).find((o) => o.key === p.unit)?.label ?? null : null,
-    });
+    const label = amountLabel({ ...p, unit_label: servingLabel(f, p.unit) });
     return (
       <Row style={[styles.row, { borderBottomColor: c.border }]}>
         <Pressable

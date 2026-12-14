@@ -86,7 +86,7 @@ describe('Food tab', () => {
     await seed();
     await show();
     expect(await screen.findByText('350 over')).toBeTruthy();
-    fireEvent.press(screen.getByText("Exercise calories aren't added. Why?"));
+    await fireEvent.press(screen.getByText("Exercise calories aren't added. Why?"));
     expect(await screen.findByText(/Your calorie goal already includes your training/)).toBeTruthy();
   });
 
@@ -94,8 +94,8 @@ describe('Food tab', () => {
     await seed();
     await show();
     await screen.findByText('550 / 2,200 kcal', {}, { timeout: 4000 });
-    fireEvent.press(screen.getByTestId('meal-menu-lunch'));
-    fireEvent.press(await screen.findByText('Copy from yesterday'));
+    await fireEvent.press(screen.getByTestId('meal-menu-lunch'));
+    await fireEvent.press(await screen.findByText('Copy from yesterday'));
     expect(await screen.findByText('Nothing to copy')).toBeTruthy();
   });
 
@@ -103,10 +103,9 @@ describe('Food tab', () => {
     await seed();
     await show();
     await screen.findByText('550 / 2,200 kcal', {}, { timeout: 4000 });
-    fireEvent.press(screen.getByTestId('add-food-lunch'));
+    await fireEvent.press(screen.getByTestId('add-food-lunch'));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/food/add', params: { date: toLocalDate(), meal: 'lunch' } });
-    fireEvent.press(screen.getByTestId('entry-Cookie'));
+    await fireEvent.press(screen.getByTestId('entry-Cookie'));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/food/quick-add', params: { entryId: expect.any(String) } });
-    await act(async () => {});
   });
 });

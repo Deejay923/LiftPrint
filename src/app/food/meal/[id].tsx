@@ -12,9 +12,9 @@ import { Dialog } from '@/components/Dialog';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ActionSheet, PromptSheet } from '@/components/Sheet';
 import { Button, Card, Field, ListItem, T } from '@/components/ui';
-import { deleteSavedMeal, loadSavedMeal, savedMealTotals, updateSavedMeal, type SavedMealItem } from '@/db/savedMeals';
-import { amountLabel, formatKcal, macroLine, scaleEntry } from '@/lib/nutrition';
-import { parseDecimal } from '@/lib/units';
+import { deleteSavedMeal, loadSavedMeal, updateSavedMeal, type SavedMealItem } from '@/db/savedMeals';
+import { amountLabel, formatKcal, macroLine, scaleEntry, sumNutrients } from '@/lib/nutrition';
+import { formatNumber, parseDecimal } from '@/lib/units';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
@@ -112,7 +112,7 @@ export default function SavedMealEditor() {
       },
     ]);
 
-  const totals = savedMealTotals(items);
+  const totals = sumNutrients(items);
   const menuItem = itemMenu != null ? items[itemMenu] : null;
   const amountItem = amountFor != null ? items[amountFor] : null;
 
@@ -174,7 +174,7 @@ export default function SavedMealEditor() {
         visible={amountItem != null}
         title={amountItem ? `Amount of ${amountItem.name}` : 'Amount'}
         message={amountItem ? `Currently ${amountLabel(amountItem)}.` : undefined}
-        initial={amountItem ? String(amountItem.quantity) : ''}
+        initial={amountItem ? formatNumber(amountItem.quantity) : ''}
         keyboardType="decimal-pad"
         validate={(t) => {
           const n = parseDecimal(t);
