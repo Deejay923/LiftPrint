@@ -134,7 +134,7 @@ describe('exercise figures', () => {
     const fig = FIGURES['dumbbell-shrug'];
     const a = poseAt(fig, 0).j;
     const b = poseAt(fig, 1).j;
-    expect(a.near.shoulder[1] - b.near.shoulder[1]).toBeCloseTo(5, 3);
+    expect(a.near.shoulder[1] - b.near.shoulder[1]).toBeCloseTo(3.5, 3);
     expect(b.head[1]).toBeCloseTo(a.head[1], 5);
     // The arms stay straight: the hands rise with the shoulders.
     expect(dist3(b.near.shoulder, b.near.hand)).toBeGreaterThan(LIMB.upperArm + LIMB.forearm - 1.5);

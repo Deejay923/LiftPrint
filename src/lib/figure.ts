@@ -68,12 +68,15 @@ export interface Pose {
    * stays still and only the shin moves). The ankle then points at `foot` from the knee.
    */
   kneeAt?: V;
-  /** Lifts the shoulders this far up along the spine (shrugs). Default 0. */
+  /** Lifts the shoulder joints this far up along the spine (shrugs); the base of the neck stays put. Default 0. */
   shrug?: number;
 }
 
-/** `pad`: a roller pad seen end-on (leg extension, leg curl, calf machine shoulder pads). */
-export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'pad' | 'none';
+/**
+ * `pad`: a roller pad seen end-on (leg extension, leg curl, calf machine shoulder pads).
+ * `kneePad`: a flat pad under the knees and shins that moves with them (assisted pull-up); use loadAt 'knee'.
+ */
+export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'pad' | 'kneePad' | 'none';
 export type LoadAt = 'hand' | 'shoulder' | 'hip' | 'foot' | 'chest' | 'knee';
 export type ViewName = 'side' | 'front' | 'back';
 
@@ -466,7 +469,8 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
   } else {
     const neckTop = P(j.neck);
     near += chain([P(F.hip), P(N.hip)]) + seg(P(j.hipC), [neckTop[0], neckTop[1] - 2]);
-    near += chain([P(F.shoulder), P(N.shoulder)]);
+    // Shrugging: the shoulders rise either side of the neck, so the line bends up into a V.
+    near += p.shrug ? chain([P(F.shoulder), neckTop, P(N.shoulder)]) : chain([P(F.shoulder), P(N.shoulder)]);
     near += chain([P(N.shoulder), P(N.elbow), P(N.hand)]) + chain([P(F.shoulder), P(F.elbow), P(F.hand)]);
     near += chain([P(N.hip), P(N.knee), P(N.ankle), P(N.toe)]) + chain([P(F.hip), P(F.knee), P(F.ankle), P(F.toe)]);
   }
@@ -517,6 +521,12 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
       case 'pad':
         propStroke += circlePath(c, 2.5);
         break;
+      case 'kneePad': {
+        const kn = P(N.knee);
+        const kf = P(F.knee);
+        propStroke += seg([Math.min(kn[0], kf[0]) - 5, kn[1] + 4.5], [Math.max(kn[0], kf[0]) + 5, kn[1] + 4.5]);
+        break;
+      }
       case 'platform': {
         const an = P(N.ankle);
         const af = P(F.ankle);
@@ -557,6 +567,10 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
     case 'pad':
       // A ring, drawn over the limb it presses on.
       propStroke += circlePath(load, 2.5);
+      break;
+    case 'kneePad':
+      // Under the knee and the shin, which runs back from it.
+      propStroke += seg([load[0] - 24, load[1] + 4.5], [load[0] + 4, load[1] + 4.5]);
       break;
     case 'platform':
       // A 45° sled: the plate under the feet runs perpendicular to the rail.

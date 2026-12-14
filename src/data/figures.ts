@@ -355,7 +355,7 @@ function inFront(p: V, torso: number, d: number): V {
   return behind(p, torso, -d);
 }
 
-/* Assisted pull-up: kneeling on the machine's pad, which pushes up under the knees. */
+/* Assisted pull-up: kneeling on the machine's pad, which rises with the knees and pushes them up. */
 const APU_GRIP = 14;
 const APU_ELBOWS: V3 = [1, 0.7, -0.3];
 const apuPose = (hip: V, torso: number): Pose => ({ hip, torso, foot: off(hip, -21, 24), footW: 4, hand: [62, BAR_Y], handW: APU_GRIP, elbowPole: APU_ELBOWS });
@@ -419,10 +419,10 @@ const tbHip: V = [44, 56];
 const TB_T = 45;
 const tbBase = { hip: tbHip, torso: TB_T, neck: -20, foot: ANKLE, footW: 8, kneePole: [0.4, 0, 1] as V3, handW: 3 };
 const tbStart: Pose = { ...tbBase, hand: hang(tbHip, TB_T, 0) };
-const tbEnd: Pose = { ...tbBase, hand: onTorso(tbHip, TB_T, -10, 7), elbowPole: [0.2, -0.5, -1] };
+const tbEnd: Pose = { ...tbBase, hand: onTorso(tbHip, TB_T, -10, 7), elbowPole: [0.9, -0.3, -0.6] };
 
 /* Dumbbell shrug: straight up toward the ears; the arms stay straight and the hands rise with the shoulders. */
-const SHRUG = 5;
+const SHRUG = 3.5;
 const shrugBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, handW: 10 };
 const shrugStart: Pose = { ...shrugBase, hand: hang(STAND_HIP, 0, 1.5) };
 const shrugEnd: Pose = { ...shrugBase, shrug: SHRUG, hand: off(hang(STAND_HIP, 0, 1.5), 0, -SHRUG) };
@@ -748,11 +748,10 @@ export const FIGURES: Record<string, Figure> = {
   'assisted-pull-up': {
     start: apuHang,
     end: apuTop,
-    prop: 'none',
+    prop: 'kneePad',
     loadAt: 'knee',
     views: [
-      // The knee pad rides up on a post as the machine helps.
-      { view: 'side', lever: [58, 95], scenery: [{ kind: 'dot', c: [62, BAR_Y], r: 2.2 }, { kind: 'line', a: [70, BAR_Y], b: [70, 95] }] },
+      { view: 'side', scenery: [{ kind: 'dot', c: [62, BAR_Y], r: 2.2 }, { kind: 'line', a: [70, BAR_Y], b: [70, 95] }] },
       { view: 'back', scenery: [{ kind: 'line', a: [CX - 28, BAR_Y], b: [CX + 28, BAR_Y] }] },
     ],
   },
