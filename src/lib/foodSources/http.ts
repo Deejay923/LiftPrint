@@ -20,7 +20,13 @@ export async function getJson(url: string, opts: { signal?: AbortSignal; headers
     if (res.status === 404 && opts.allow404) return null;
     if (res.status >= 500) throw new FoodSourceError('busy', `Server error ${res.status}`);
     if (!res.ok) throw new FoodSourceError('error', `Request failed (${res.status})`);
-    return await res.json();
+    try {
+      return await res.json();
+    } catch (e) {
+      if (ctl.signal.aborted) throw e; // timed out or cancelled mid-body: handled below
+      // The server answered, just not with JSON (e.g. an HTML error page): not a connection problem.
+      throw new FoodSourceError('error', 'Unexpected response');
+    }
   } catch (e) {
     if (e instanceof FoodSourceError) throw e;
     if (opts.signal?.aborted) throw e; // the caller cancelled: let it see the abort

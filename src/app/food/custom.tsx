@@ -112,16 +112,17 @@ export default function CustomFood() {
   const kcal = parseDecimal(form.kcal);
   const size = form.servingSize.trim() === '' ? null : parseDecimal(form.servingSize);
   const barcodeDigits = form.barcode.replace(/\s/g, '');
+  /** Extras need a g/ml size to mean anything: not available for a food stored per serving only. */
+  const perServingOnly = form.labelMode === 'serving' && size == null;
   const errors = {
     name: form.name.trim() ? null : 'Give it a name.',
     kcal: kcal == null || kcal < 0 ? 'Enter the calories (0 or more).' : null,
     macros: [form.protein, form.carbs, form.fat, form.fiber].some((t) => t.trim() !== '' && bad(parseDecimal(t))) ? 'Amounts must be 0 or more.' : null,
     size: form.labelMode === 'serving' && form.servingSize.trim() !== '' && (size == null || size <= 0) ? 'Enter a size above 0, or leave it blank.' : null,
-    extras: extras.some((x) => !x.label.trim() || !(parseDecimal(x.size) != null && parseDecimal(x.size)! > 0)) ? 'Each extra serving needs a name and a size above 0.' : null,
+    // Hidden (and dropped on save) for a per-serving-only food, so they mustn't block saving.
+    extras: !perServingOnly && extras.some((x) => !x.label.trim() || !(parseDecimal(x.size) != null && parseDecimal(x.size)! > 0)) ? 'Each extra serving needs a name and a size above 0.' : null,
     barcode: form.barcode.trim() === '' || isValidBarcode(barcodeDigits) ? null : "That barcode doesn't look right. Check the digits.",
   };
-  /** Extras need a g/ml size to mean anything: not available for a food stored per serving only. */
-  const perServingOnly = form.labelMode === 'serving' && size == null;
   const hasErrors = Object.values(errors).some(Boolean);
 
   const build = (): FoodInput => {

@@ -67,10 +67,15 @@ export default function FoodDetail() {
           if (!alive) return;
           if (!f) return setMissing(true);
           setFood(f);
+          const d = defaultPortion(f);
           if (!primed.current) {
-            const d = defaultPortion(f);
             setQtyText(formatNumber(d.quantity));
             setUnit(d.unit);
+          } else {
+            // Back from Edit food: if the chosen serving was removed, the unit chips would vanish
+            // with no way to pick another, so fall back to the default unit.
+            const keys = unitOptions(f).map((o) => o.key);
+            setUnit((u) => (keys.includes(u) ? u : d.unit));
           }
         } else return setMissing(true);
         primed.current = true;
