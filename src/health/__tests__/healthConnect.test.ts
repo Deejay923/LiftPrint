@@ -1,7 +1,19 @@
 import { Platform } from 'react-native';
 import * as HC from 'react-native-health-connect';
 
-import { connectHealth, dayRange, getHealthStatus, grantedReadTypes, readHealthDay, readLatestWeight, readWeightHistory } from '../healthConnect';
+import {
+  connectHealth,
+  dayRange,
+  getHealthStatus,
+  grantedReadTypes,
+  readBodyFat,
+  readDailyAggregates,
+  readHealthDay,
+  readLatestWeight,
+  readSleepSessions,
+  readVo2Max,
+  readWeightHistory,
+} from '../healthConnect';
 
 jest.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
@@ -10,6 +22,7 @@ jest.mock('react-native-health-connect', () => ({
   getGrantedPermissions: jest.fn(),
   requestPermission: jest.fn(),
   aggregateRecord: jest.fn(),
+  aggregateGroupByPeriod: jest.fn(),
   readRecords: jest.fn(),
   openHealthConnectSettings: jest.fn(),
 }));
@@ -86,7 +99,16 @@ describe('connectHealth', () => {
     hc.getGrantedPermissions.mockResolvedValue([] as never);
     await connectHealth();
     const asked = hc.requestPermission.mock.calls[0][0] as { recordType: string }[];
-    expect(asked.map((p) => p.recordType)).toEqual(['Steps', 'ActiveCaloriesBurned', 'Weight', 'ReadHealthDataHistory']);
+    expect(asked.map((p) => p.recordType)).toEqual([
+      'Steps',
+      'ActiveCaloriesBurned',
+      'Weight',
+      'SleepSession',
+      'RestingHeartRate',
+      'BodyFat',
+      'Vo2Max',
+      'ReadHealthDataHistory',
+    ]);
   });
 });
 
@@ -150,5 +172,71 @@ describe('readWeightHistory', () => {
       .mockResolvedValueOnce({ records: [rec(80, '2026-12-01T07:00:00Z')], pageToken: 'p2' } as never)
       .mockRejectedValueOnce(new Error('boom'));
     expect(await readWeightHistory(new Date('2026-01-01'))).toEqual([{ kg: 80, time: '2026-12-01T07:00:00Z' }]);
+  });
+});
+
+describe('readDailyAggregates', () => {
+  const bucket = (day: string, result: object) => ({ startTime: `${day}T00:00`, endTime: `${day}T23:59`, result });
+
+  it('keys each bucket by its local start date, rounds, and drops empty days', async () => {
+    hc.aggregateGroupByPeriod.mockResolvedValue([
+      bucket('2026-12-08', { COUNT_TOTAL: 8664.6 }),
+      bucket('2026-12-09', { COUNT_TOTAL: 0 }),
+      bucket('2026-12-10', { COUNT_TOTAL: 6696 }),
+    ] as never);
+    const out = await readDailyAggregates('Steps', '2026-12-08', '2026-12-10');
+    expect(out).toEqual({ '2026-12-08': 8665, '2026-12-10': 6696 });
+    const req = hc.aggregateGroupByPeriod.mock.calls[0][0];
+    expect(req).toMatchObject({ recordType: 'Steps', timeRangeSlicer: { period: 'DAYS', length: 1 } });
+    // Local midnights, like dayRange.
+    expect(req.timeRangeFilter).toMatchObject({ operator: 'between', ...{ startTime: dayRange('2026-12-08').startTime, endTime: dayRange('2026-12-10').endTime } });
+  });
+
+  it('reads the right field for each type', async () => {
+    hc.aggregateGroupByPeriod.mockResolvedValue([bucket('2026-12-08', { ACTIVE_CALORIES_TOTAL: { inKilocalories: 419.6 } })] as never);
+    expect(await readDailyAggregates('ActiveCaloriesBurned', '2026-12-08', '2026-12-08')).toEqual({ '2026-12-08': 420 });
+    hc.aggregateGroupByPeriod.mockResolvedValue([bucket('2026-12-08', { BPM_AVG: 56.44 })] as never);
+    expect(await readDailyAggregates('RestingHeartRate', '2026-12-08', '2026-12-08')).toEqual({ '2026-12-08': 56.4 });
+  });
+
+  it('asks one calendar year at a time', async () => {
+    hc.aggregateGroupByPeriod.mockResolvedValue([] as never);
+    await readDailyAggregates('Steps', '2024-06-15', '2026-02-10');
+    const ranges = hc.aggregateGroupByPeriod.mock.calls.map(([r]) => [
+      new Date((r.timeRangeFilter as { startTime: string }).startTime).getFullYear(),
+      new Date((r.timeRangeFilter as { endTime: string }).endTime).getFullYear(),
+    ]);
+    expect(ranges).toEqual([
+      [2024, 2025], // 2024-06-15 .. 2025-01-01 00:00
+      [2025, 2026],
+      [2026, 2026],
+    ]);
+  });
+
+  it('is null when any year cannot be read', async () => {
+    hc.aggregateGroupByPeriod.mockResolvedValueOnce([] as never).mockRejectedValueOnce(new Error('boom'));
+    expect(await readDailyAggregates('Steps', '2025-06-01', '2026-02-01')).toBeNull();
+  });
+});
+
+describe('readSleepSessions, readBodyFat, readVo2Max', () => {
+  it('maps the records', async () => {
+    hc.readRecords.mockResolvedValueOnce({
+      records: [{ startTime: 'a', endTime: 'b', stages: [{ startTime: 'a', endTime: 'b', stage: 4 }], title: 'x' }],
+    } as never);
+    expect(await readSleepSessions(new Date('2026-01-01'))).toEqual([
+      { startTime: 'a', endTime: 'b', stages: [{ startTime: 'a', endTime: 'b', stage: 4 }] },
+    ]);
+    expect(hc.readRecords.mock.calls[0][0]).toBe('SleepSession');
+    hc.readRecords.mockResolvedValueOnce({ records: [{ percentage: 18.5, time: 't' }] } as never);
+    expect(await readBodyFat(new Date('2026-01-01'))).toEqual([{ value: 18.5, time: 't' }]);
+    hc.readRecords.mockResolvedValueOnce({ records: [{ vo2MillilitersPerMinuteKilogram: 44, time: 't' }] } as never);
+    expect(await readVo2Max(new Date('2026-01-01'))).toEqual([{ value: 44, time: 't' }]);
+  });
+  it('is null when the read fails', async () => {
+    hc.readRecords.mockRejectedValue(new Error('no permission'));
+    expect(await readSleepSessions(new Date('2026-01-01'))).toBeNull();
+    expect(await readBodyFat(new Date('2026-01-01'))).toBeNull();
+    expect(await readVo2Max(new Date('2026-01-01'))).toBeNull();
   });
 });

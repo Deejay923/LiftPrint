@@ -15,7 +15,7 @@ import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
 import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
 import { useHealth } from '@/health/useHealth';
-import { useWeightSync } from '@/health/useWeightSync';
+import { useHealthSync } from '@/health/useHealthSync';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { addDays, toLocalDate } from '@/lib/dates';
 import { formatGrams, formatKcal, type Nutrients } from '@/lib/nutrition';
@@ -76,7 +76,7 @@ export default function Today() {
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
-  useWeightSync(health.granted, health.updatedAt, () => void load(), health.history);
+  useHealthSync(health.granted, health.updatedAt, () => void load(), health.history);
 
   const onRefresh = async () => {
     setRefreshing(true);

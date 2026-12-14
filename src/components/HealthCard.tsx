@@ -46,7 +46,7 @@ export function HealthCard({
     return (
       <Card>
         <T variant="title">See your steps and weight here</T>
-        <T muted>Connect Health Connect to read steps, active calories and weigh-ins from your watch, scale or other apps. Read-only; nothing is written back.</T>
+        <T muted>Connect Health Connect to read steps, active calories, weigh-ins, sleep and more from your watch, scale or other apps. Read-only; nothing is written back.</T>
         <Button title="Connect Health Connect" variant="secondary" onPress={onConnect} />
       </Card>
     );

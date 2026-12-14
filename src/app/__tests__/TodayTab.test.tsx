@@ -31,7 +31,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/health/useHealth', () => ({
   useHealth: () => ({ status: { kind: 'unavailable' }, day: null, updatedAt: null, granted: [], connected: false, refresh: jest.fn(), connect: jest.fn() }),
 }));
-jest.mock('@/health/useWeightSync', () => ({ useWeightSync: jest.fn() }));
+jest.mock('@/health/useHealthSync', () => ({ useHealthSync: jest.fn() }));
 jest.mock('@/hooks/useStartWorkout', () => ({
   useStartWorkout: () => ({ starting: null, startEmpty: jest.fn(), startRoutine: mockStart }),
 }));

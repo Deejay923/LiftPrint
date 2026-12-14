@@ -1,5 +1,5 @@
 /**
- * Read-only Health Connect access: steps, active calories and body weight.
+ * Read-only Health Connect access: steps, active calories, weight, sleep, resting heart rate, body fat and VO2 max.
  * Health Connect is the source of truth for whether we're connected (granted
  * permissions), so revoking access in Android settings is reflected immediately.
  *
@@ -9,6 +9,7 @@
  */
 import { Platform } from 'react-native';
 import {
+  aggregateGroupByPeriod,
   aggregateRecord,
   getGrantedPermissions,
   getSdkStatus,
@@ -18,12 +19,29 @@ import {
   requestPermission,
   SdkAvailabilityStatus,
 } from 'react-native-health-connect';
+import type { RecordResult } from 'react-native-health-connect';
 
 import { parseLocalDate, toLocalDate, addDays } from '@/lib/dates';
+import type { SleepSessionLike } from '@/lib/health';
 
-export type HealthRecordType = 'Steps' | 'ActiveCaloriesBurned' | 'Weight';
+export type HealthRecordType =
+  | 'Steps'
+  | 'ActiveCaloriesBurned'
+  | 'Weight'
+  | 'SleepSession'
+  | 'RestingHeartRate'
+  | 'BodyFat'
+  | 'Vo2Max';
 
-export const READ_TYPES: HealthRecordType[] = ['Steps', 'ActiveCaloriesBurned', 'Weight'];
+export const READ_TYPES: HealthRecordType[] = [
+  'Steps',
+  'ActiveCaloriesBurned',
+  'Weight',
+  'SleepSession',
+  'RestingHeartRate',
+  'BodyFat',
+  'Vo2Max',
+];
 
 /**
  * Without this extra permission Health Connect only returns data from the 30 days before the user
@@ -120,15 +138,19 @@ export async function readLatestWeight(now = new Date()): Promise<LatestWeight |
 }
 
 /**
- * Every weigh-in since `since` (at most 20 pages of 500), for the weight history. Null when it can't
- * be read. Newest first, so if the cap is ever hit it's the oldest readings that are left out.
+ * Every record of one type since `since` (at most 20 pages of 500). Null when the first page can't be
+ * read. Newest first, so if the cap is ever hit it's the oldest readings that are left out.
  */
-export async function readWeightHistory(since: Date, now = new Date()): Promise<{ kg: number; time: string }[] | null> {
-  const out: { kg: number; time: string }[] = [];
+async function readAllRecords<T extends 'Weight' | 'SleepSession' | 'BodyFat' | 'Vo2Max'>(
+  type: T,
+  since: Date,
+  now: Date,
+): Promise<RecordResult<T>[] | null> {
+  const out: RecordResult<T>[] = [];
   let pageToken: string | undefined;
   for (let page = 0; page < 20; page++) {
     const res = await safe(() =>
-      readRecords('Weight', {
+      readRecords(type, {
         timeRangeFilter: { operator: 'between', startTime: since.toISOString(), endTime: now.toISOString() },
         ascendingOrder: false,
         pageSize: 500,
@@ -136,9 +158,85 @@ export async function readWeightHistory(since: Date, now = new Date()): Promise<
       }),
     );
     if (!res) return page === 0 ? null : out;
-    for (const r of res.records) out.push({ kg: r.weight.inKilograms, time: r.time });
+    out.push(...res.records);
     pageToken = res.pageToken;
     if (!pageToken) break;
+  }
+  return out;
+}
+
+/** Every weigh-in since `since`, for the weight history. Null when it can't be read. */
+export async function readWeightHistory(since: Date, now = new Date()): Promise<{ kg: number; time: string }[] | null> {
+  const records = await readAllRecords('Weight', since, now);
+  return records && records.map((r) => ({ kg: r.weight.inKilograms, time: r.time }));
+}
+
+/** Sleep sessions that overlap [since, now], for sleepByWakeDate. Null when it can't be read. */
+export async function readSleepSessions(since: Date, now = new Date()): Promise<SleepSessionLike[] | null> {
+  const records = await readAllRecords('SleepSession', since, now);
+  return records && records.map((r) => ({ startTime: r.startTime, endTime: r.endTime, stages: r.stages }));
+}
+
+/** Body fat readings (percent) since `since`. Null when it can't be read. */
+export async function readBodyFat(since: Date, now = new Date()): Promise<{ value: number; time: string }[] | null> {
+  const records = await readAllRecords('BodyFat', since, now);
+  return records && records.map((r) => ({ value: r.percentage, time: r.time }));
+}
+
+/** VO2 max readings (ml/min/kg) since `since`. Null when it can't be read. */
+export async function readVo2Max(since: Date, now = new Date()): Promise<{ value: number; time: string }[] | null> {
+  const records = await readAllRecords('Vo2Max', since, now);
+  return records && records.map((r) => ({ value: r.vo2MillilitersPerMinuteKilogram, time: r.time }));
+}
+
+export type AggregateType = 'Steps' | 'ActiveCaloriesBurned' | 'RestingHeartRate';
+
+/** The value out of one day's aggregate, or null when the day has none (Health Connect answers 0 for "nothing"). */
+function aggregateValue(type: AggregateType, result: any): number | null {
+  let v: number | undefined;
+  if (type === 'Steps') v = result?.COUNT_TOTAL;
+  else if (type === 'ActiveCaloriesBurned') v = result?.ACTIVE_CALORIES_TOTAL?.inKilocalories;
+  else v = result?.BPM_AVG;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return null;
+  return type === 'RestingHeartRate' ? Math.round(v * 10) / 10 : Math.round(v);
+}
+
+/**
+ * Daily totals (steps, active kcal) or averages (resting heart rate) per local date, from..to
+ * inclusive. Health Connect adds the days up itself, which removes phone + watch duplicates using the
+ * user's source priority: never sum raw records. One call per calendar year (not 15 years in one).
+ * The buckets are local days: the library turns our instants into local date-times in the phone's zone
+ * before slicing (checked on the Pixel against single-day totals). Null when any year can't be read.
+ */
+export async function readDailyAggregates(
+  type: AggregateType,
+  from: string,
+  to: string,
+): Promise<Record<string, number> | null> {
+  const out: Record<string, number> = {};
+  let chunkFrom = from;
+  while (chunkFrom <= to) {
+    const yearEnd = `${chunkFrom.slice(0, 4)}-12-31`;
+    const chunkTo = yearEnd < to ? yearEnd : to;
+    const res = await safe(() =>
+      aggregateGroupByPeriod({
+        recordType: type,
+        timeRangeFilter: {
+          operator: 'between',
+          startTime: parseLocalDate(chunkFrom).toISOString(),
+          endTime: parseLocalDate(addDays(chunkTo, 1)).toISOString(),
+        },
+        timeRangeSlicer: { period: 'DAYS', length: 1 },
+      }),
+    );
+    if (!res) return null;
+    for (const bucket of res) {
+      // startTime is a local date-time such as "2026-12-08T00:00".
+      const date = String(bucket.startTime).slice(0, 10);
+      const v = aggregateValue(type, bucket.result);
+      if (v !== null && date >= chunkFrom && date <= chunkTo) out[date] = v;
+    }
+    chunkFrom = addDays(chunkTo, 1);
   }
   return out;
 }

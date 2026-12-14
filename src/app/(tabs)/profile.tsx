@@ -13,7 +13,7 @@ import { BackupError } from '@/db/backup';
 import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
-import { openHealthSettings, type HealthRecordType } from '@/health/healthConnect';
+import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
 import { useHealth } from '@/health/useHealth';
 import { parsePlateList } from '@/lib/plates';
 import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
@@ -391,9 +391,13 @@ const TYPE_LABEL: Record<HealthRecordType, string> = {
   Steps: 'Steps',
   ActiveCaloriesBurned: 'Active calories',
   Weight: 'Weight',
+  SleepSession: 'Sleep',
+  RestingHeartRate: 'Resting heart rate',
+  BodyFat: 'Body fat',
+  Vo2Max: 'VO2 max',
 };
 
-function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth> }) {
+export function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth> }) {
   const { status } = health;
   if (!status) return null;
   if (status.kind === 'unavailable') {
@@ -422,7 +426,12 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
           <T>Reading: {status.granted.map((t) => TYPE_LABEL[t]).join(', ')}</T>
           <T variant="small" muted>
             Read-only: this app doesn&apos;t write anything to Health Connect yet. Your weight can fill in the goals
-            calculator. Active calories are shown on Today for interest only. {ACTIVE_KCAL_SHORT}
+            calculator. Active calories are shown for interest only. {ACTIVE_KCAL_SHORT}
+          </T>
+          <T variant="small" muted>
+            Used for the Health charts on Progress: daily steps, active calories, sleep (counted on the day you wake
+            up), resting heart rate, body fat and VO2 max. Only the daily numbers are kept in the app, never the raw
+            readings. A chart only appears once there is data for it.
           </T>
           <T variant="caption" muted>
             {HEALTH_FRESHNESS}
@@ -432,9 +441,9 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
               Health Connect only shares weigh-ins from the last 30 days until you allow past data.
             </T>
           ) : null}
-          {status.granted.length < 3 || !status.history ? (
+          {status.granted.length < READ_TYPES.length || !status.history ? (
             <Button
-              title={status.granted.length < 3 ? 'Allow the rest' : 'Allow past data'}
+              title={status.granted.length < READ_TYPES.length ? 'Allow the rest' : 'Allow past data'}
               variant="secondary"
               onPress={health.connect}
             />
@@ -444,8 +453,8 @@ function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth>
       ) : (
         <>
           <T muted>
-            Read steps, active calories and weigh-ins from your watch, scale or other apps. Read-only; nothing is
-            written back.
+            Read steps, active calories, weigh-ins, sleep, resting heart rate, body fat and VO2 max from your watch,
+            scale or other apps. Read-only; nothing is written back.
           </T>
           <Button title="Connect Health Connect" variant="secondary" onPress={health.connect} />
         </>
