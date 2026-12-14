@@ -7,7 +7,7 @@ import type { LoadType, LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 export type Muscle =
   | 'chest'
@@ -344,8 +344,8 @@ export const SEED_EXERCISES: SeedExercise[] = [
   {
     slug: 'deadlift',
     name: 'Deadlift (Barbell)',
-    primary: 'lower_back',
-    secondary: ['glutes', 'hamstrings', 'upper_back', 'forearms'],
+    primary: 'glutes',
+    secondary: ['hamstrings', 'lower_back', 'upper_back', 'forearms'],
     equipment: 'barbell',
     steps: [
       'Stand with mid-foot under the bar, feet about hip-width apart.',
@@ -377,7 +377,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'chin-up',
     name: 'Chin-Up',
     primary: 'lats',
-    secondary: ['biceps'],
+    secondary: ['biceps', 'upper_back'],
     equipment: 'bodyweight',
     logType: 'bodyweight_reps',
     steps: [
@@ -408,7 +408,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'barbell-row',
     name: 'Bent Over Row (Barbell)',
     primary: 'upper_back',
-    secondary: ['lats', 'biceps', 'lower_back'],
+    secondary: ['lats', 'rear_delts', 'biceps', 'lower_back'],
     equipment: 'barbell',
     steps: [
       'Hold the bar with an overhand grip, hands just outside your knees.',
@@ -423,7 +423,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'dumbbell-row',
     name: 'One-Arm Row (Dumbbell)',
     primary: 'lats',
-    secondary: ['upper_back', 'biceps'],
+    secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'dumbbell',
     steps: [
       'Place one knee and hand on a bench, other foot on the floor.',
@@ -438,7 +438,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'seated-cable-row',
     name: 'Seated Row (Cable)',
     primary: 'upper_back',
-    secondary: ['lats', 'biceps'],
+    secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'cable',
     steps: [
       'Sit with feet on the platform and knees slightly bent.',
@@ -453,7 +453,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 't-bar-row',
     name: 'T-Bar Row',
     primary: 'upper_back',
-    secondary: ['lats', 'biceps'],
+    secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'barbell',
     steps: [
       'Straddle the bar and grab the handle with both hands.',
@@ -483,7 +483,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'assisted-pull-up',
     name: 'Assisted Pull-Up (Machine)',
     primary: 'lats',
-    secondary: ['biceps'],
+    secondary: ['biceps', 'upper_back'],
     equipment: 'machine',
     steps: [
       'Set the assistance weight. More assistance makes it easier.',
@@ -528,7 +528,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'chest-supported-row',
     name: 'Chest-Supported Row (Dumbbell)',
     primary: 'upper_back',
-    secondary: ['lats', 'biceps'],
+    secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'dumbbell',
     steps: [
       'Set an incline bench to about 30–45° and lie face down with your chest on the pad.',
@@ -551,7 +551,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'machine-row',
     name: 'Row (Machine)',
     primary: 'upper_back',
-    secondary: ['lats', 'biceps'],
+    secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'machine',
     steps: [
       'Set the seat so the handles line up with your lower chest.',
@@ -971,7 +971,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'close-grip-bench-press',
     name: 'Close-Grip Bench Press',
     primary: 'triceps',
-    secondary: ['chest'],
+    secondary: ['chest', 'shoulders'],
     equipment: 'barbell',
     steps: [
       'Lie on the bench and grip the bar about shoulder width apart.',
@@ -1041,7 +1041,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'back-squat',
     name: 'Squat (Barbell)',
     primary: 'quads',
-    secondary: ['glutes', 'adductors', 'lower_back'],
+    secondary: ['glutes', 'adductors'],
     equipment: 'barbell',
     steps: [
       'Set the bar on your upper back, step out and place feet about shoulder width, toes slightly out.',
@@ -1087,7 +1087,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'leg-press',
     name: 'Leg Press (Machine)',
     primary: 'quads',
-    secondary: ['glutes', 'hamstrings'],
+    secondary: ['glutes'],
     equipment: 'machine',
     steps: [
       'Sit in the machine with your back flat and feet shoulder width on the platform.',
@@ -1441,7 +1441,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'single-arm-cable-row',
     name: 'Single-Arm Row (Cable)',
     primary: 'lats',
-    secondary: ['upper_back', 'biceps'],
+    secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'cable',
     steps: [
       'Set a single handle at chest height (or low, seated) and take it in one hand.',
@@ -1464,7 +1464,7 @@ export const SEED_EXERCISES: SeedExercise[] = [
     slug: 'single-arm-lat-pulldown',
     name: 'Single-Arm Lat Pulldown (Cable)',
     primary: 'lats',
-    secondary: ['biceps'],
+    secondary: ['biceps', 'upper_back'],
     equipment: 'cable',
     steps: [
       'Attach a single handle to a high cable and kneel or sit under it.',

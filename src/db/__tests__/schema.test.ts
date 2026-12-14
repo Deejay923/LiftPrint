@@ -160,6 +160,6 @@ describe('exercise seeding', () => {
     expect(JSON.parse(row!.steps).length).toBeGreaterThan(0);
     expect(JSON.parse(row!.cues).length).toBeGreaterThan(0);
     expect(JSON.parse(row!.mistakes).length).toBeGreaterThan(0);
-    expect(JSON.parse(row!.secondary_muscles)).toContain('glutes');
+    expect(JSON.parse(row!.secondary_muscles)).toContain('hamstrings');
   });
 });
