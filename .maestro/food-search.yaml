@@ -53,3 +53,19 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "custom-barcode"
     text: "00000017"
+
+# 4. Generic foods come from the bundled USDA database, so they work with no network at all.
+- setAirplaneMode: enabled
+- tapOn: "Back"
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "food-search"
+- inputText: "bananas raw"
+- extendedWaitUntil:
+    visible:
+      id: "generic-results"
+    timeout: 10000
+- assertVisible: "USDA generic foods"
+- tapOn: "Add Bananas, raw.*"
+- setAirplaneMode: disabled

@@ -161,11 +161,22 @@ async function searchRaw(query: string, dataTypes: string, signal?: AbortSignal)
   return data?.foods ?? [];
 }
 
+/**
+ * Whether generic foods (Foundation, SR Legacy) are searched offline by the bundled database. When
+ * they are, live search asks for Branded only: no duplicates, and fewer calls against the hourly limit.
+ * Set by the search hook; the default (no bundle) keeps all three types.
+ */
+let genericOffline: () => Promise<boolean> = async () => false;
+export const setGenericOffline = (f: () => Promise<boolean>) => {
+  genericOffline = f;
+};
+
 export const usdaSource: FoodSource = {
   id: 'usda',
   async search(query, signal) {
     if (!key()) return [];
-    const raw = await searchRaw(query, 'Branded,Foundation,SR Legacy', signal);
+    const types = (await genericOffline()) ? 'Branded' : 'Branded,Foundation,SR Legacy';
+    const raw = await searchRaw(query, types, signal);
     return raw.map(usdaToFood).filter((f): f is OnlineFood => f != null);
   },
   async lookupBarcode(code, signal) {

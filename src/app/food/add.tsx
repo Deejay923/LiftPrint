@@ -15,6 +15,7 @@ import { Button, EmptyState, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry } from '@/db/diary';
 import { getFood, listMyFoods, listRecentFoods, searchLocalFoods, type Food } from '@/db/foods';
 import { useOnlineSearch, type SourceStatus } from '@/hooks/useOnlineSearch';
+import type { BundledFood } from '@/lib/foodSources/bundled';
 import { SOURCE_LABEL, failureMessage, onlineKey, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
 import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
 import { MEAL_LABEL, parseMeal } from '@/db/types';
@@ -174,12 +175,13 @@ export default function AddFood() {
     );
   };
 
-  const renderOnline = (o: OnlineFood) => {
+  const renderOnline = (o: OnlineFood | BundledFood) => {
+    const short = 'shortName' in o ? o.shortName : null;
     const p = defaultPortion(o);
     const n = nutrientsFor(o, p.quantity, p.unit);
     const label = amountLabel({ ...p, unit_label: servingLabel(o, p.unit) });
     const id = onlineKey(o);
-    const source = [SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
+    const source = [short ? 'USDA generic' : SOURCE_LABEL[o.source], ...(o.alsoOn ?? []).map((s) => `also ${SOURCE_LABEL[s]}`)].join(' · ');
     return (
       <Row key={id} style={[styles.row, { borderBottomColor: c.border }]}>
         <Pressable
@@ -189,13 +191,14 @@ export default function AddFood() {
           style={{ flex: 1, minHeight: touch.large, justifyContent: 'center' }}
         >
           <T weight="500" numberOfLines={1}>
-            {o.name}
+            {short ?? o.name}
           </T>
           <T variant="small" muted numberOfLines={1}>
             {[o.brand, label, `${formatKcal(n.kcal)} kcal`].filter(Boolean).join(' · ')}
           </T>
           <T variant="caption" color={o.suspect ? c.danger : c.textMuted} numberOfLines={1}>
             {source}
+            {short && short !== o.name ? ` · ${o.name}` : ''}
             {o.suspect ? ' · Check the label' : ''}
           </T>
         </Pressable>
@@ -217,6 +220,14 @@ export default function AddFood() {
 
   const onlineSection = searching ? (
     <View testID="online-results">
+      {online.generic.length > 0 ? (
+        <View testID="generic-results">
+          <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
+            USDA generic foods
+          </T>
+          {online.generic.map(renderOnline)}
+        </View>
+      ) : null}
       {online.foods.length > 0 ? (
         <T variant="small" muted weight="600" style={{ paddingTop: space.md }}>
           Online

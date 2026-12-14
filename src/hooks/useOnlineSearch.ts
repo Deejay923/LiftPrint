@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { SOURCES, failureOf, usdaEnabled, type FailureInfo, type OnlineFood, type OnlineSourceId } from '@/lib/foodSources';
+import { SOURCES, failureOf, onlineKey, usdaEnabled, type FailureInfo, type OnlineFood, type OnlineSourceId } from '@/lib/foodSources';
+import { BUNDLE_MIN_CHARS, openBundle, searchBundled, type BundledFood } from '@/lib/foodSources/bundled';
 import { mergeOnline } from '@/lib/foodSources/merge';
+import { setGenericOffline } from '@/lib/foodSources/usda';
+
+// Live USDA search skips generic foods when the bundle is there to answer them (or asks for them all if it can't open).
+setGenericOffline(async () => (await openBundle()) != null);
 
 export interface SourceStatus {
   state: 'idle' | 'loading' | 'done' | 'error';
@@ -30,7 +35,8 @@ const cached = (s: OnlineSourceId, q: string) => {
 export const clearOnlineCache = () => cache.clear();
 
 /**
- * Online food search. USDA runs as you type (after a pause, 3+ characters); Open Food Facts only
+ * Food search beyond your own foods. USDA generic foods come from the bundled offline database as you
+ * type (2+ characters, no pause, no network). Online, USDA branded foods run as you type (after a pause, 3+ characters); Open Food Facts only
  * when `searchOff()` is called, because it allows 10 searches a minute and bans over-users.
  * `have` holds "source:id" of foods already saved locally, so they aren't listed twice.
  */
@@ -38,6 +44,7 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
   const q = query.trim();
   const [usda, setUsda] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
   const [off, setOff] = useState<SourceResult>({ q: '', foods: [], status: IDLE });
+  const [bundled, setBundled] = useState<{ q: string; foods: BundledFood[] }>({ q: '', foods: [] });
   const usdaCtl = useRef<AbortController | null>(null);
   const offCtl = useRef<AbortController | null>(null);
 
@@ -60,6 +67,20 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
       set({ q: text, foods: [], status: { state: 'error', failure: failureOf(e) } });
     }
   }, []);
+
+  useEffect(() => {
+    if (q.length < BUNDLE_MIN_CHARS) return;
+    let stale = false;
+    void (async () => {
+      const db = await openBundle();
+      if (!db || stale) return;
+      const foods = await searchBundled(db, q).catch(() => []);
+      if (!stale) setBundled({ q, foods });
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [q]);
 
   useEffect(() => {
     if (!usdaEnabled() || q.length < MIN_CHARS) {
@@ -92,7 +113,10 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
   // Until a source answers this query, show it as loading (USDA, about to run) or idle (OFF, waits for a tap).
   const usdaNow: SourceResult = usda.q === q ? usda : { q, foods: [], status: q.length >= MIN_CHARS && usdaEnabled() ? { state: 'loading' } : IDLE };
   const offNow: SourceResult = off.q === q ? off : { q, foods: [], status: IDLE };
-  const foods = useMemo(() => mergeOnline([usdaNow.foods, offNow.foods], q, have), [usdaNow.foods, offNow.foods, q, have]);
+  // Generic foods you already saved (from any source) are in your own list, not here; and online skips what's listed here.
+  const generic = useMemo(() => (bundled.q === q ? bundled.foods.filter((f) => !have.has(onlineKey(f))) : []), [bundled, q, have]);
+  const seen = useMemo(() => new Set([...have, ...generic.map(onlineKey)]), [have, generic]);
+  const foods = useMemo(() => mergeOnline([usdaNow.foods, offNow.foods], q, seen), [usdaNow.foods, offNow.foods, q, seen]);
 
-  return { foods, usda: usdaNow.status, off: offNow.status, searchOff, retryUsda };
+  return { generic, foods, usda: usdaNow.status, off: offNow.status, searchOff, retryUsda };
 }

@@ -1,0 +1,224 @@
+{
+ "srBananas": {
+  "fdcId": 173944,
+  "description": "Bananas, raw",
+  "dataType": "SR Legacy",
+  "foodNutrients": [
+   {
+    "nutrient": {
+     "id": 1005
+    },
+    "amount": 22.8
+   },
+   {
+    "nutrient": {
+     "id": 1008
+    },
+    "amount": 89
+   },
+   {
+    "nutrient": {
+     "id": 1079
+    },
+    "amount": 2.6
+   },
+   {
+    "nutrient": {
+     "id": 1003
+    },
+    "amount": 1.09
+   },
+   {
+    "nutrient": {
+     "id": 1004
+    },
+    "amount": 0.33
+   }
+  ],
+  "foodPortions": [
+   {
+    "id": 93518,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "NLEA serving",
+    "gramWeight": 126,
+    "sequenceNumber": 8,
+    "amount": 1
+   },
+   {
+    "id": 93517,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "extra large (9\" or longer)",
+    "gramWeight": 152,
+    "sequenceNumber": 7,
+    "amount": 1
+   },
+   {
+    "id": 93516,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "large (8\" to 8-7/8\" long)",
+    "gramWeight": 136,
+    "sequenceNumber": 6,
+    "amount": 1
+   },
+   {
+    "id": 93512,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "cup, sliced",
+    "gramWeight": 150,
+    "sequenceNumber": 2,
+    "amount": 1
+   },
+   {
+    "id": 93514,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "small (6\" to 6-7/8\" long)",
+    "gramWeight": 101,
+    "sequenceNumber": 4,
+    "amount": 1
+   },
+   {
+    "id": 93513,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "extra small (less than 6\" long)",
+    "gramWeight": 81,
+    "sequenceNumber": 3,
+    "amount": 1
+   },
+   {
+    "id": 93515,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "medium (7\" to 7-7/8\" long)",
+    "gramWeight": 118,
+    "sequenceNumber": 5,
+    "amount": 1
+   },
+   {
+    "id": 93511,
+    "value": 1,
+    "measureUnit": {
+     "id": 9999,
+     "name": "undetermined",
+     "abbreviation": "undetermined"
+    },
+    "modifier": "cup, mashed",
+    "gramWeight": 225,
+    "sequenceNumber": 1,
+    "amount": 1
+   }
+  ]
+ },
+ "foundationApple": {
+  "fdcId": 1750340,
+  "description": "Apples, fuji, with skin, raw",
+  "dataType": "Foundation",
+  "foodNutrients": [
+   {
+    "nutrient": {
+     "id": 1004
+    },
+    "amount": 0.162
+   },
+   {
+    "nutrient": {
+     "id": 1079
+    },
+    "amount": 2.08
+   },
+   {
+    "nutrient": {
+     "id": 1003
+    },
+    "amount": 0.148
+   },
+   {
+    "nutrient": {
+     "id": 1005
+    },
+    "amount": 15.7
+   },
+   {
+    "nutrient": {
+     "id": 2047
+    },
+    "amount": 64.7
+   },
+   {
+    "nutrient": {
+     "id": 2048
+    },
+    "amount": 58.2
+   }
+  ],
+  "foodPortions": [
+   {
+    "id": 312671,
+    "value": 1,
+    "measureUnit": {
+     "id": 1121,
+     "name": "RACC",
+     "abbreviation": "RACC"
+    },
+    "gramWeight": 140,
+    "sequenceNumber": 1,
+    "amount": 1
+   }
+  ]
+ },
+ "noKcalSalt": {
+  "fdcId": 746775,
+  "description": "Salt, table, iodized",
+  "dataType": "Foundation",
+  "foodNutrients": [],
+  "foodPortions": [
+   {
+    "id": 187521,
+    "value": 1,
+    "measureUnit": {
+     "id": 1002,
+     "name": "teaspoon",
+     "abbreviation": "tsp"
+    },
+    "modifier": "",
+    "gramWeight": 6.1,
+    "sequenceNumber": 1,
+    "minYearAcquired": 2018,
+    "amount": 1
+   }
+  ]
+ }
+}
