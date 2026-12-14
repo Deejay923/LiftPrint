@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { saveWaist } from '@/db/bodymeasurements';
 import { saveWeighIn } from '@/db/bodyweight';
+import { upsertHealthDays, type HealthField } from '@/db/health';
 import { addQuickEntry } from '@/db/diary';
 import { migrateDb } from '@/db/schema';
 import { saveSettings } from '@/db/settings';
@@ -159,5 +161,79 @@ describe('Progress tab', () => {
     await act(async () => {});
     expect(screen.getByTestId('progress-training')).toBeTruthy();
     expect(screen.queryByText('Finish a workout to see training trends')).toBeNull();
+  });
+
+  describe('Health section', () => {
+    /** One value per day for the last `n` finished days (yesterday and back). */
+    const health = (field: HealthField, n: number, value: (i: number) => number) =>
+      upsertHealthDays(
+        mockDb,
+        field,
+        Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(today(), -(i + 1)), value(i)])),
+      );
+
+    it('shows one card pointing to Profile when nothing has ever been imported', async () => {
+      await show();
+      expect(await screen.findByTestId('progress-health-empty')).toBeTruthy();
+      expect(screen.queryByTestId('progress-steps')).toBeNull();
+      await fireEvent.press(screen.getByTestId('health-go-profile'));
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/profile');
+    });
+
+    it('shows a card only for the types that have data', async () => {
+      await health('steps', 10, () => 8000);
+      await health('sleep_min', 10, () => 450);
+      await show();
+      expect(await screen.findByTestId('progress-steps')).toBeTruthy();
+      expect(screen.getByTestId('progress-steps-headline')).toHaveTextContent('8,000 steps per day');
+      expect(screen.getByTestId('progress-sleep-headline')).toHaveTextContent('7 h 30 min per night');
+      expect(screen.queryByTestId('progress-resting-hr')).toBeNull();
+      expect(screen.queryByTestId('progress-body-fat')).toBeNull();
+      expect(screen.queryByTestId('progress-vo2max')).toBeNull();
+      expect(screen.queryByTestId('progress-active-kcal')).toBeNull();
+      expect(screen.queryByTestId('progress-health-empty')).toBeNull();
+    });
+
+    it('does not average today for steps until it is over, but uses last night\'s sleep', async () => {
+      await upsertHealthDays(mockDb, 'steps', { [today()]: 3000 });
+      await upsertHealthDays(mockDb, 'sleep_min', { [today()]: 420 });
+      await show();
+      expect(await screen.findByTestId('progress-steps-waiting')).toHaveTextContent(/Today counts once it/);
+      expect(screen.queryByTestId('progress-steps-chart')).toBeNull();
+      expect(screen.getByTestId('progress-sleep-headline')).toHaveTextContent('7 h per night');
+      expect(screen.getByTestId('progress-sleep-chart')).toBeTruthy();
+    });
+
+    it('explains active calories as an estimate that is never part of the food budget', async () => {
+      await health('active_kcal', 10, () => 400);
+      await show();
+      expect(await screen.findByTestId('progress-active-kcal-note')).toHaveTextContent(/Not added to your food budget/);
+      expect(screen.getByTestId('progress-active-kcal-note')).toHaveTextContent(/overestimate/);
+    });
+
+    it('draws resting heart rate, body fat and VO2 max when they have data', async () => {
+      await health('resting_hr', 10, () => 56);
+      await health('body_fat_pct', 3, () => 18.5);
+      await health('vo2max', 3, () => 44);
+      await show();
+      expect(await screen.findByTestId('progress-resting-hr-headline')).toHaveTextContent('56 bpm');
+      expect(screen.getByTestId('progress-body-fat-headline')).toHaveTextContent('18.5 %');
+      expect(screen.getByTestId('progress-vo2max-headline')).toHaveTextContent('44 ml/min/kg');
+    });
+
+    it('says so when a type has data, but none in the chosen range', async () => {
+      await upsertHealthDays(mockDb, 'steps', { [addDays(today(), -200)]: 9000 });
+      await show();
+      await fireEvent.press(await screen.findByTestId('range-4w'));
+      expect(await screen.findByTestId('progress-steps-waiting')).toHaveTextContent('No data in this range yet.');
+    });
+  });
+
+  it('draws the waist line inside the Weight card, in the unit that follows the weight unit', async () => {
+    await saveWeighIn(mockDb, addDays(today(), -2), 80, 80, 'kg');
+    await saveWaist(mockDb, addDays(today(), -2), 34, 'in');
+    await saveWaist(mockDb, addDays(today(), -1), 33.5, 'in');
+    await show(); // the default unit is lb, so the waist is shown in inches
+    expect(await screen.findByTestId('progress-waist')).toHaveTextContent('Waist · latest 33.5 in');
   });
 });

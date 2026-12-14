@@ -137,3 +137,32 @@ export function healthSeries(
     return { key, value: s ? s.sum / s.n : null };
   });
 }
+
+/**
+ * Average over the days with data in from..to (days on or after `excludeFrom` left out, F11), and how
+ * many days that was. Average is null when no day counts.
+ */
+export function healthSummary(
+  days: readonly HealthDayValue[],
+  from: string,
+  to: string,
+  excludeFrom?: string,
+): { average: number | null; count: number } {
+  let sum = 0;
+  let count = 0;
+  for (const d of days) {
+    if (d.value === null || !Number.isFinite(d.value) || d.date < from || d.date > to) continue;
+    if (excludeFrom !== undefined && d.date >= excludeFrom) continue;
+    sum += d.value;
+    count++;
+  }
+  return { average: count > 0 ? sum / count : null, count };
+}
+
+/** "7 h 24 min" for minutes of sleep. */
+export function formatSleep(minutes: number): string {
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m === 0 ? `${h} h` : h === 0 ? `${m} min` : `${h} h ${m} min`;
+}

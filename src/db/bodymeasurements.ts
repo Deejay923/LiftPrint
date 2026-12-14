@@ -70,3 +70,17 @@ export function displayWaist(w: Pick<Waist, 'waist_cm' | 'waist_input' | 'input_
   if (w.waist_input != null && w.input_unit === unit) return w.waist_input;
   return Math.round(fromCm(w.waist_cm, unit) * 10) / 10;
 }
+
+/** Parses a typed waist in `unit`; null when it isn't a plausible waist (40–250 cm). */
+export function parseWaistInput(text: string, unit: LengthUnit): number | null {
+  const n = Number(text.trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const cm = toCm(n, unit);
+  return cm >= 40 && cm <= 250 ? n : null;
+}
+
+/** An error for a typed waist, or null. Empty is fine: the waist is optional. */
+export function waistError(text: string, unit: LengthUnit): string | null {
+  if (text.trim() === '') return null;
+  return parseWaistInput(text, unit) == null ? `Enter your waist in ${unit}, like ${unit === 'cm' ? '85' : '33.5'}.` : null;
+}

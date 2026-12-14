@@ -8,8 +8,11 @@ import { LineChart } from '@/components/LineChart';
 import { Button, Card, EmptyState, Row, Segmented, T } from '@/components/ui';
 import type { Goals } from '@/db/goals';
 import { MUSCLE_LABEL } from '@/data/exercises';
+import type { HealthField } from '@/db/health';
+import { ACTIVE_KCAL_SHORT } from '@/health/copy';
 import { fitsAxis, type Point } from '@/lib/chart';
-import { addDays, daysBetween, formatDateLabel } from '@/lib/dates';
+import { addDays, daysBetween, formatDateLabel, parseLocalDate } from '@/lib/dates';
+import { formatSleep } from '@/lib/health';
 import { formatKcal } from '@/lib/nutrition';
 import { bucketEnd, bucketLabel, dayStatus, MIN_LOGGED_SHARE, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
 import { fromKg, type WeightUnit } from '@/lib/units';
@@ -34,6 +37,8 @@ export function WeightSection({
   headline,
   unit,
   goalKg,
+  waist = [],
+  waistUnit = 'cm',
 }: {
   dots: Point[];
   avg: Point[];
@@ -42,6 +47,9 @@ export function WeightSection({
   headline: string;
   unit: WeightUnit;
   goalKg: number | null;
+  /** Waist entries in the range, in `waistUnit`. */
+  waist?: Point[];
+  waistUnit?: string;
 }) {
   const { c } = useTheme();
   const [why, setWhy] = useState(false);
@@ -82,6 +90,20 @@ export function WeightSection({
         formatX={shortDate}
         accessibilityLabel={`Weight chart, dots are weigh-ins and the line is the 7-day average${dots.length ? `. Latest average ${formatWeightPoint(avg[avg.length - 1]?.y, unit)}` : ''}`}
       />
+      {waist.length > 0 ? (
+        <View style={{ gap: space.xs }} testID="progress-waist">
+          <T variant="small" muted weight="600">
+            {`Waist · latest ${round1(waist[waist.length - 1].y)} ${waistUnit}`}
+          </T>
+          <LineChart
+            points={waist}
+            height={120}
+            formatY={round1}
+            formatX={shortDate}
+            accessibilityLabel={`Waist chart in ${waistUnit}. Latest ${round1(waist[waist.length - 1].y)} ${waistUnit}`}
+          />
+        </View>
+      ) : null}
       <Pressable accessibilityRole="button" onPress={() => setWhy((v) => !v)} testID="progress-weight-why">
         <T variant="small" color={c.accentInk} weight="600">
           {why ? 'Hide' : 'Why weekly?'}
@@ -102,6 +124,132 @@ function shortDate(ms: number): string {
 
 function formatWeightPoint(y: number | undefined, unit: WeightUnit): string {
   return y == null ? '' : `${round1(y)} ${unit}`;
+}
+
+/* ───────── Health (steps, sleep, heart rate, body fat, VO2 max, active calories) ───────── */
+
+/** One Health card's data, worked out by the Progress screen. */
+export interface HealthCardData {
+  field: HealthField;
+  span: Span;
+  /** Average per bucket over the days with data (null = a gap). */
+  buckets: BucketValue[];
+  /** Daily readings in the range, for the body fat dots. */
+  daily: Point[];
+  /** Average over the range and how many days it covers. */
+  average: number | null;
+  count: number;
+  /** Only today has data so far (it isn't averaged until it's over). */
+  todayOnly: boolean;
+}
+
+const HEALTH_FIELDS: Record<
+  HealthField,
+  { title: string; testID: string; kind: 'bars' | 'line' | 'dots'; unit: string; fmt: (v: number) => string; chartValue?: (v: number) => number; dayLong: boolean }
+> = {
+  steps: { title: 'STEPS', testID: 'progress-steps', kind: 'bars', unit: 'steps', fmt: (v) => Math.round(v).toLocaleString(), dayLong: false },
+  sleep_min: { title: 'SLEEP', testID: 'progress-sleep', kind: 'bars', unit: '', fmt: formatSleep, chartValue: (v) => v / 60, dayLong: true },
+  resting_hr: { title: 'RESTING HEART RATE', testID: 'progress-resting-hr', kind: 'line', unit: 'bpm', fmt: (v) => String(Math.round(v)), dayLong: true },
+  body_fat_pct: { title: 'BODY FAT', testID: 'progress-body-fat', kind: 'dots', unit: '%', fmt: round1, dayLong: true },
+  vo2max: { title: 'VO2 MAX', testID: 'progress-vo2max', kind: 'line', unit: 'ml/min/kg', fmt: round1, dayLong: true },
+  active_kcal: { title: 'ACTIVE CALORIES', testID: 'progress-active-kcal', kind: 'bars', unit: 'kcal', fmt: (v) => Math.round(v).toLocaleString(), dayLong: false },
+};
+
+/** Steps and active calories are totals that grow all day, so today isn't averaged until it's over (F11). */
+const TODAY_WAITS: ReadonlySet<HealthField> = new Set(['steps', 'active_kcal']);
+
+/** Shown instead of the cards when no Health data has ever been stored. */
+export function HealthEmptySection() {
+  return (
+    <Card testID="progress-health-empty">
+      <SectionLabel>HEALTH</SectionLabel>
+      <EmptyState
+        title="Steps, sleep and more can show here"
+        message="Connect Health Connect on Profile to chart what your watch and phone record. A chart appears once its data arrives."
+        action={<Button title="Go to Profile" onPress={() => router.navigate('/(tabs)/profile')} testID="health-go-profile" />}
+      />
+    </Card>
+  );
+}
+
+export function HealthSection({ card }: { card: HealthCardData }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const cfg = HEALTH_FIELDS[card.field];
+  const { mode } = card.span;
+  const { buckets } = card;
+  const waits = TODAY_WAITS.has(card.field);
+  const per = mode === 'week' ? 'per week' : 'monthly averages';
+  const unitText = cfg.unit ? ` ${cfg.unit}` : '';
+  const latest = buckets.reduce((acc, b, i) => (b.value != null ? i : acc), buckets.length - 1);
+  const idx = Math.min(picked ?? latest, buckets.length - 1);
+  const sel = buckets[idx];
+  const hasBuckets = buckets.some((b) => b.value != null);
+  const toChart = cfg.chartValue ?? ((v: number) => v);
+  const perDay = cfg.dayLong ? 'night' : 'day';
+  const word = card.field === 'sleep_min' ? 'per night' : cfg.kind === 'bars' ? 'per day' : '';
+  const headline = card.average == null ? '—' : `${cfg.fmt(card.average)}${unitText}${word ? ` ${word}` : ''}`;
+  const summary = sel
+    ? sel.value == null
+      ? `${bucketTitle(sel.key, mode)} · no data`
+      : `${bucketTitle(sel.key, mode)} · avg ${cfg.fmt(sel.value)}${unitText}`
+    : '';
+  const points: Point[] = buckets.flatMap((b) => (b.value == null ? [] : [{ x: parseLocalDate(b.key).getTime(), y: toChart(b.value) }]));
+  const caption =
+    cfg.kind === 'bars'
+      ? `Average ${perDay === 'night' ? 'per night' : 'per day'} with data, ${per}.${waits ? ' Today counts once it\'s over.' : ''}`
+      : cfg.kind === 'line'
+        ? `Average of the readings, ${per}.`
+        : `Dots are readings; the line is the ${mode === 'week' ? 'weekly' : 'monthly'} average.`;
+  return (
+    <Card testID={cfg.testID}>
+      <SectionLabel>{cfg.title}</SectionLabel>
+      <T variant="title" testID={`${cfg.testID}-headline`}>
+        {headline}
+      </T>
+      <T variant="small" muted>
+        {caption}
+      </T>
+      {!hasBuckets ? (
+        <T muted testID={`${cfg.testID}-waiting`}>
+          {waits && card.todayOnly
+            ? 'Your averages start once a full day is recorded. Today counts once it\'s over.'
+            : 'No data in this range yet.'}
+        </T>
+      ) : cfg.kind === 'bars' ? (
+        <BarChart
+          bars={buckets.map((b) => ({ key: b.key, value: b.value == null ? null : toChart(b.value), label: bucketLabel(b.key, mode) }))}
+          formatY={card.field === 'sleep_min' ? round1 : (v) => cfg.fmt(v)}
+          selected={idx}
+          onSelect={setPicked}
+          accessibilityLabel={`${cfg.title.toLowerCase()} chart${card.field === 'sleep_min' ? ' in hours' : ''}. Tap a bar for that ${mode}.`}
+          testID={`${cfg.testID}-chart`}
+        />
+      ) : (
+        <LineChart
+          points={cfg.kind === 'dots' ? card.daily : points}
+          line={cfg.kind === 'dots' ? points : undefined}
+          formatY={round1}
+          formatX={shortDate}
+          accessibilityLabel={`${cfg.title.toLowerCase()} chart. Latest ${points.length ? round1(points[points.length - 1].y) : ''}${unitText}`}
+        />
+      )}
+      {cfg.kind === 'bars' && hasBuckets ? (
+        <T variant="small" testID={`${cfg.testID}-summary`}>
+          {card.field === 'sleep_min' && sel?.value != null ? `${bucketTitle(sel.key, mode)} · avg ${formatSleep(sel.value)} per night` : summary}
+        </T>
+      ) : null}
+      {card.field === 'sleep_min' ? (
+        <T variant="caption" muted>
+          Each night counts on the day you wake up. Shown as your sleep app records it.
+        </T>
+      ) : null}
+      {card.field === 'active_kcal' ? (
+        <T variant="caption" muted testID="progress-active-kcal-note">
+          For interest only. {ACTIVE_KCAL_SHORT} Watches usually overestimate calories burned, so compare days with each other, not with your food.
+        </T>
+      ) : null}
+    </Card>
+  );
 }
 
 /* ───────── Calories and protein ───────── */

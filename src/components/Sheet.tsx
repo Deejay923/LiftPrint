@@ -84,7 +84,9 @@ interface PromptProps {
   submitLabel?: string;
   /** Returns an error message, or null when the text is acceptable. */
   validate?: (text: string) => string | null;
-  onSubmit: (text: string) => void;
+  /** An optional second field under the first (e.g. waist next to weight). Its text is passed as onSubmit's 2nd argument. */
+  extra?: { label: string; initial?: string; placeholder?: string; keyboardType?: 'default' | 'decimal-pad' | 'number-pad'; validate?: (text: string) => string | null };
+  onSubmit: (text: string, extraText: string) => void;
   onClose: () => void;
 }
 
@@ -113,18 +115,26 @@ function PromptBody({
   multiline,
   submitLabel = 'Save',
   validate,
+  extra,
   onSubmit,
   onClose,
 }: PromptProps) {
   const { c } = useTheme();
   const [text, setText] = useState(initial);
+  const [extraText, setExtraText] = useState(extra?.initial ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [extraError, setExtraError] = useState<string | null>(null);
 
   const submit = () => {
     const e = validate?.(text) ?? null;
-    if (e) return setError(e);
+    const x = extra?.validate?.(extraText) ?? null;
+    if (e || x) {
+      setError(e);
+      setExtraError(x);
+      return;
+    }
     onClose();
-    onSubmit(text);
+    onSubmit(text, extraText);
   };
 
   return (
@@ -145,8 +155,23 @@ function PromptBody({
             multiline={multiline}
             error={error}
             accessibilityLabel={title}
-            onSubmitEditing={multiline ? undefined : submit}
+            onSubmitEditing={multiline || extra ? undefined : submit}
           />
+          {extra ? (
+            <Field
+              label={extra.label}
+              value={extraText}
+              onChangeText={(t) => {
+                setExtraText(t);
+                setExtraError(null);
+              }}
+              placeholder={extra.placeholder}
+              keyboardType={extra.keyboardType}
+              error={extraError}
+              accessibilityLabel={extra.label}
+              onSubmitEditing={submit}
+            />
+          ) : null}
           <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end' }}>
             <Button title="Cancel" variant="ghost" onPress={onClose} />
             <Button title={submitLabel} onPress={submit} />

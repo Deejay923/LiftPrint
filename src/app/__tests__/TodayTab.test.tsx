@@ -107,6 +107,32 @@ describe('Today tab', () => {
     expect(row!.weight_kg).toBeCloseTo(82.33, 1);
   });
 
+  it('saves an optional waist with the weigh-in (inches with lb), and shows it', async () => {
+    await show();
+    await fireEvent.press(await screen.findByTestId('weighin-log'));
+    await fireEvent.changeText(screen.getByLabelText('Weight today'), '181.5');
+    await fireEvent.changeText(screen.getByLabelText(/Waist \(optional\)/), '33.5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByTestId('weighin-waist')).toHaveTextContent('Waist 33.5 in');
+    const row = await mockDb.getFirstAsync<{ waist_cm: number; waist_input: number; input_unit: string }>(`SELECT * FROM body_measurements`);
+    expect(row).toMatchObject({ waist_input: 33.5, input_unit: 'in' });
+    expect(row!.waist_cm).toBeCloseTo(85.09, 1);
+  });
+
+  it('saves a weigh-in without a waist, and refuses a nonsense waist', async () => {
+    await show();
+    await fireEvent.press(await screen.findByTestId('weighin-log'));
+    await fireEvent.changeText(screen.getByLabelText('Weight today'), '181.5');
+    await fireEvent.changeText(screen.getByLabelText(/Waist \(optional\)/), 'abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText(/Enter your waist in in/)).toBeTruthy();
+    expect(await mockDb.getAllAsync(`SELECT * FROM body_weights`)).toEqual([]);
+    await fireEvent.changeText(screen.getByLabelText(/Waist \(optional\)/), '');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('181.5 lb')).toBeTruthy();
+    expect(await mockDb.getAllAsync(`SELECT * FROM body_measurements`)).toEqual([]);
+  });
+
   it('refuses a nonsense weight and keeps the sheet open', async () => {
     await show();
     await fireEvent.press(await screen.findByTestId('weighin-log'));

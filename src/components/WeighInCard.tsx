@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Dialog } from '@/components/Dialog';
 import { PromptSheet } from '@/components/Sheet';
 import { Button, Card, Row, T } from '@/components/ui';
+import { displayWaist, parseWaistInput, waistError, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import type { WeighIn } from '@/db/bodyweight';
 import { formatWeight, SCALE_NOTE, trendLine, type WeightTrend } from '@/lib/weight';
 import { fromKg, toKg, type WeightUnit } from '@/lib/units';
@@ -28,15 +29,20 @@ export function editValue(w: WeighIn, unit: WeightUnit): number {
 /** Today's weigh-in, the weekly trend, and the way into the full history. */
 export function WeighInCard({
   today,
+  waist = null,
   trend,
   unit,
   onSave,
 }: {
   today: WeighIn | null;
+  /** Today's waist, if one was entered. */
+  waist?: Waist | null;
   trend: WeightTrend;
   unit: WeightUnit;
-  onSave: (kg: number, input: number) => void | Promise<void>;
+  /** `waist` is what was typed in the waist unit (cm for kg, in for lb), or null when left empty. */
+  onSave: (kg: number, input: number, waist: number | null) => void | Promise<void>;
 }) {
+  const waistUnit = waistUnitFor(unit);
   const [asking, setAsking] = useState(false);
   const shown =
     today == null
@@ -66,6 +72,11 @@ export function WeighInCard({
       <T variant="small" muted testID="weighin-trend">
         {trendLine(trend, unit)}
       </T>
+      {waist ? (
+        <T variant="small" muted testID="weighin-waist">
+          Waist {displayWaist(waist, waistUnit)} {waistUnit}
+        </T>
+      ) : null}
       <T variant="caption" muted>
         {SCALE_NOTE}
       </T>
@@ -77,10 +88,17 @@ export function WeighInCard({
         keyboardType="decimal-pad"
         placeholder={unit === 'kg' ? '82.4' : '181.5'}
         validate={(t) => weightError(t, unit)}
-        onSubmit={(t) => {
+        extra={{
+          label: `Waist (optional), in ${waistUnit}`,
+          initial: waist ? String(displayWaist(waist, waistUnit)) : '',
+          placeholder: waistUnit === 'cm' ? '85' : '33.5',
+          keyboardType: 'decimal-pad',
+          validate: (t) => waistError(t, waistUnit),
+        }}
+        onSubmit={(t, w) => {
           const input = parseWeightInput(t, unit)!;
           void Promise.resolve()
-            .then(() => onSave(toKg(input, unit), input))
+            .then(() => onSave(toKg(input, unit), input, parseWaistInput(w, waistUnit)))
             .catch((e: unknown) => Dialog.alert("Couldn't save the weight", e instanceof Error ? e.message : String(e)));
         }}
         onClose={() => setAsking(false)}

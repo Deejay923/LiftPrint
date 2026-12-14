@@ -2,7 +2,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateSwitcher } from '@/components/DateSwitcher';
@@ -11,6 +11,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ActionSheet, PromptSheet } from '@/components/Sheet';
 import { editValue, parseWeightInput, weightError } from '@/components/WeighInCard';
 import { Button, Card, EmptyState, ListItem, T } from '@/components/ui';
+import { deleteWaist, displayWaist, listWaist, parseWaistInput, saveWaist, waistError, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import { deleteWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { restoreRows, snapshotRows } from '@/db/undo';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
@@ -32,9 +33,15 @@ export default function WeightHistory() {
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState<WeighIn | null>(null);
   const [editing, setEditing] = useState<WeighIn | null>(null);
+  const [waists, setWaists] = useState<Waist[]>([]);
+  const [waistMenu, setWaistMenu] = useState<Waist | null>(null);
+  /** The date a waist is being typed for (null = closed). */
+  const [waistFor, setWaistFor] = useState<string | null>(null);
+  const waistUnit = waistUnitFor(unit);
 
   const load = useCallback(async () => {
     setRows((await listWeighIns(db)).reverse());
+    setWaists((await listWaist(db)).reverse());
   }, [db]);
   useFocusEffect(
     useCallback(() => {
@@ -45,9 +52,33 @@ export default function WeightHistory() {
 
   const fail = (what: string) => (e: unknown) => Dialog.alert(`Couldn't ${what}`, e instanceof Error ? e.message : String(e));
 
-  const save = (forDate: string, text: string) => {
+  const save = (forDate: string, text: string, waistText: string) => {
     const input = parseWeightInput(text, unit)!;
-    void saveWeighIn(db, forDate, toKg(input, unit), input, unit).then(load).catch(fail('save the weight'));
+    const waist = parseWaistInput(waistText, waistUnit);
+    void saveWeighIn(db, forDate, toKg(input, unit), input, unit)
+      .then(() => (waist != null ? saveWaist(db, forDate, waist, waistUnit) : undefined))
+      .then(load)
+      .catch(fail('save the weight'));
+  };
+
+  const saveWaistOnly = (forDate: string, text: string) => {
+    const value = parseWaistInput(text, waistUnit);
+    if (value == null) return;
+    void saveWaist(db, forDate, value, waistUnit).then(load).catch(fail('save the waist'));
+  };
+
+  const removeWaist = async (w: Waist) => {
+    try {
+      const snapshot = [{ table: 'body_measurements' as const, rows: await snapshotRows(db, 'body_measurements', 'date', [w.date]) }];
+      await deleteWaist(db, w.date);
+      await load();
+      showUndo('Waist deleted', async () => {
+        await restoreRows(db, snapshot);
+        weightEvents.emit();
+      });
+    } catch (e) {
+      fail('delete the waist')(e);
+    }
   };
 
   const remove = async (w: WeighIn) => {
@@ -81,6 +112,7 @@ export default function WeightHistory() {
               </T>
               <DateSwitcher date={date} onChange={(d) => setDate(d > toLocalDate() ? toLocalDate() : d)} />
               <Button title={`Enter weight for ${formatDateLabel(date)}`} onPress={() => setEditing(rows?.find((w) => w.date === date) ?? ({ date } as WeighIn))} testID="weight-add-enter" />
+              <Button title={`Enter waist for ${formatDateLabel(date)}`} variant="secondary" onPress={() => setWaistFor(date)} testID="waist-add-enter" />
               <Button title="Close" variant="ghost" onPress={() => setAdding(false)} />
             </Card>
           ) : undefined
@@ -97,6 +129,23 @@ export default function WeightHistory() {
             onPress={() => setMenu(w)}
           />
         )}
+        ListFooterComponent={
+          <View style={{ marginTop: space.xl, gap: space.sm }} testID="waist-list">
+            <T variant="small" muted weight="600">
+              WAIST
+            </T>
+            {waists.length === 0 ? (
+              <T muted>
+                No waist entries yet. Add one with the weight above (optional), or use Add. Health Connect has no waist
+                reading, so these come only from you.
+              </T>
+            ) : (
+              waists.map((w) => (
+                <ListItem key={w.date} title={`${displayWaist(w, waistUnit)} ${waistUnit}`} subtitle={formatDateLabel(w.date)} onPress={() => setWaistMenu(w)} />
+              ))
+            )}
+          </View>
+        }
       />
       <ActionSheet
         visible={menu != null}
@@ -107,6 +156,29 @@ export default function WeightHistory() {
         ]}
         onClose={() => setMenu(null)}
       />
+      <ActionSheet
+        visible={waistMenu != null}
+        title={waistMenu ? `${displayWaist(waistMenu, waistUnit)} ${waistUnit} · ${formatDateLabel(waistMenu.date)}` : undefined}
+        options={[
+          { label: 'Edit', onPress: () => setWaistFor(waistMenu!.date) },
+          { label: 'Delete', destructive: true, onPress: () => void removeWaist(waistMenu!) },
+        ]}
+        onClose={() => setWaistMenu(null)}
+      />
+      <PromptSheet
+        visible={waistFor != null}
+        title={waistFor ? `Waist on ${formatDateLabel(waistFor)}` : ''}
+        message={`In ${waistUnit}.`}
+        initial={waistFor && waists.find((w) => w.date === waistFor) ? String(displayWaist(waists.find((w) => w.date === waistFor)!, waistUnit)) : ''}
+        keyboardType="decimal-pad"
+        placeholder={waistUnit === 'cm' ? '85' : '33.5'}
+        validate={(t) => (t.trim() === '' ? `Enter your waist in ${waistUnit}.` : waistError(t, waistUnit))}
+        onSubmit={(t) => {
+          saveWaistOnly(waistFor!, t);
+          setAdding(false);
+        }}
+        onClose={() => setWaistFor(null)}
+      />
       <PromptSheet
         visible={editing != null}
         title={editing ? `Weight on ${formatDateLabel(editing.date)}` : ''}
@@ -114,8 +186,15 @@ export default function WeightHistory() {
         initial={editing?.weight_kg ? String(editValue(editing, unit)) : ''}
         keyboardType="decimal-pad"
         validate={(t) => weightError(t, unit)}
-        onSubmit={(t) => {
-          save(editing!.date, t);
+        extra={{
+          label: `Waist (optional), in ${waistUnit}`,
+          initial: editing && waists.find((w) => w.date === editing.date) ? String(displayWaist(waists.find((w) => w.date === editing.date)!, waistUnit)) : '',
+          placeholder: waistUnit === 'cm' ? '85' : '33.5',
+          keyboardType: 'decimal-pad',
+          validate: (t) => waistError(t, waistUnit),
+        }}
+        onSubmit={(t, w) => {
+          save(editing!.date, t, w);
           setAdding(false);
         }}
         onClose={() => setEditing(null)}

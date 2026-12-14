@@ -1,4 +1,4 @@
-import { healthSeries, latestPerDay, sleepByWakeDate } from '../health';
+import { formatSleep, healthSeries, healthSummary, latestPerDay, sleepByWakeDate } from '../health';
 
 /** A local time: month is 1-based. */
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).toISOString();
@@ -128,5 +128,29 @@ describe('healthSeries', () => {
   it('ignores days outside the range', () => {
     const r = healthSeries(days, 'week', 1, '2026-12-08', '2026-12-13');
     expect(r).toEqual([{ key: '2026-12-07', value: 3000 }]);
+  });
+});
+
+describe('healthSummary', () => {
+  const days = [
+    { date: '2026-12-07', value: 1000 },
+    { date: '2026-12-08', value: 3000 },
+    { date: '2026-12-09', value: null },
+    { date: '2026-12-14', value: 500 },
+  ];
+  it('averages days with data and counts them', () => {
+    expect(healthSummary(days, '2026-12-01', '2026-12-31')).toEqual({ average: 1500, count: 3 });
+  });
+  it('leaves out today when asked, and is null when nothing is left', () => {
+    expect(healthSummary(days, '2026-12-01', '2026-12-31', '2026-12-14')).toEqual({ average: 2000, count: 2 });
+    expect(healthSummary(days, '2026-12-14', '2026-12-14', '2026-12-14')).toEqual({ average: null, count: 0 });
+  });
+});
+
+describe('formatSleep', () => {
+  it('writes hours and minutes', () => {
+    expect(formatSleep(444)).toBe('7 h 24 min');
+    expect(formatSleep(480)).toBe('8 h');
+    expect(formatSleep(45)).toBe('45 min');
   });
 });

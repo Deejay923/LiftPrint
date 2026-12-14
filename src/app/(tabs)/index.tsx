@@ -10,6 +10,7 @@ import { ResumeBanner } from '@/components/ResumeBanner';
 import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
 import { WeighInCard } from '@/components/WeighInCard';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
+import { getWaist, saveWaist, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
@@ -43,6 +44,7 @@ export default function Today() {
     fat: settings.fatGoal,
   });
   const [weighIn, setWeighIn] = useState<WeighIn | null>(null);
+  const [waist, setWaist] = useState<Waist | null>(null);
   const [trend, setTrend] = useState<WeightTrend>({ kind: 'not-enough' });
   const [suggestion, setSuggestion] = useState<TodaySuggestion | null>(null);
   const [doneToday, setDoneToday] = useState<FinishedToday[]>([]);
@@ -50,10 +52,11 @@ export default function Today() {
   const load = useCallback(async () => {
     const today = toLocalDate();
     const current = { kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal };
-    const [totals, g, w, recent, sug, done] = await Promise.all([
+    const [totals, g, w, wa, recent, sug, done] = await Promise.all([
       dayTotals(db, today),
       goalsOn(db, today, current),
       getWeighIn(db, today),
+      getWaist(db, today),
       listWeighIns(db, addDays(today, -20), today),
       loadSuggestion(db),
       workoutsDoneOn(db, today),
@@ -61,6 +64,7 @@ export default function Today() {
     setEaten(totals);
     setGoals(g);
     setWeighIn(w);
+    setWaist(wa);
     setTrend(weightTrend(recent, today));
     setSuggestion(sug);
     setDoneToday(done);
@@ -76,7 +80,8 @@ export default function Today() {
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
-  useHealthSync(health.granted, health.updatedAt, () => void load(), health.history);
+  // Tells Today and Progress (both listen) that new health days arrived.
+  useHealthSync(health.granted, health.updatedAt, () => weightEvents.emit(), health.history);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -88,8 +93,9 @@ export default function Today() {
     }
   };
 
-  const logWeight = async (kg: number, input: number) => {
+  const logWeight = async (kg: number, input: number, waistInput: number | null) => {
     await saveWeighIn(db, toLocalDate(), kg, input, settings.unit);
+    if (waistInput != null) await saveWaist(db, toLocalDate(), waistInput, waistUnitFor(settings.unit));
     await load();
   };
 
@@ -155,9 +161,10 @@ export default function Today() {
       ) : null}
       <WeighInCard
         today={weighIn}
+        waist={waist}
         trend={trend}
         unit={settings.unit}
-        onSave={(kg, input) => logWeight(kg, input)}
+        onSave={(kg, input, w) => logWeight(kg, input, w)}
       />
       <HealthCard
         status={health.status}

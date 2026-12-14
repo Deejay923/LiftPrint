@@ -4,18 +4,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   FoodEmptySection,
+  HealthEmptySection,
+  HealthSection,
   MusclesSection,
   NutritionSection,
   TrainingSection,
   WeightSection,
+  type HealthCardData,
   type Span,
 } from '@/components/ProgressSections';
 import { Screen, Segmented, T } from '@/components/ui';
+import { fromCm, listWaist, waistUnitFor } from '@/db/bodymeasurements';
 import { listWeighIns } from '@/db/bodyweight';
+import { HEALTH_FIELDS, healthBounds, healthDays, type HealthField } from '@/db/health';
 import { goalsForRange, type Goals } from '@/db/goals';
 import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
-import { addDays, startOfWeek, toLocalDate } from '@/lib/dates';
+import { addDays, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
+import { healthSeries, healthSummary } from '@/lib/health';
 import {
   bucketMode,
   muscleTable,
@@ -42,7 +48,8 @@ const RANGES: { label: string; value: TimeRange }[] = [
 
 interface Loaded {
   range: TimeRange;
-  weight: { dots: Point[]; avg: Point[]; hasAny: boolean; headline: string };
+  weight: { dots: Point[]; avg: Point[]; hasAny: boolean; headline: string; waist: Point[] };
+  health: HealthCardData[];
   food: { span: Span; buckets: NutritionBucket[]; goals: Record<string, Goals> };
   training: { span: Span; workouts: BucketValue[]; volume: BucketValue[]; hasWorkouts: boolean; muscles: MuscleRow[] };
 }
@@ -56,6 +63,11 @@ function spanFor(range: TimeRange, today: string, first: string | null): Span {
   const from = start > today ? today : start;
   return { from, to: today, mode: bucketMode(from, today) };
 }
+
+/** Card order on screen. */
+const HEALTH_ORDER: HealthField[] = ['steps', 'sleep_min', 'resting_hr', 'body_fat_pct', 'vo2max', 'active_kcal'];
+/** Totals that grow all day: today isn't averaged until it's over. */
+const TODAY_WAITS: readonly HealthField[] = ['steps', 'active_kcal'];
 
 export default function Progress() {
   const db = useSQLiteContext();
@@ -73,8 +85,15 @@ export default function Progress() {
     const foodSpan = spanFor(range, today, bounds.firstFood);
     const trainingSpan = spanFor(range, today, bounds.firstWorkout);
     const current = { kcal: kcalGoal, protein: proteinGoal, carbs: carbsGoal, fat: fatGoal };
-    const [weighIns, recent, days, goals, sets, workoutDates] = await Promise.all([
+    const healthFirst = await healthBounds(db);
+    const healthSpans = Object.fromEntries(
+      HEALTH_FIELDS.filter((f) => healthFirst[f] != null).map((f) => [f, spanFor(range, today, healthFirst[f])]),
+    ) as Partial<Record<HealthField, Span>>;
+    const healthFrom = Object.values(healthSpans).reduce<string | null>((min, sp) => (min == null || sp.from < min ? sp.from : min), null);
+    const [weighIns, waists, healthRows, recent, days, goals, sets, workoutDates] = await Promise.all([
       listWeighIns(db, weightSpan.from, today),
+      listWaist(db, weightSpan.from, today),
+      healthFrom ? healthDays(db, healthFrom, today) : Promise.resolve([]),
       listWeighIns(db, addDays(today, -20), today),
       nutritionDays(db, foodSpan.from, today),
       goalsForRange(db, foodSpan.from, today, current),
@@ -89,8 +108,29 @@ export default function Progress() {
         // Only the weigh-ins the chart draws, so the average line never starts above its own dots.
         ...weightSeries(weighIns, unit),
         hasAny: bounds.lastWeighIn != null,
+        waist: waists.map((w) => ({ x: parseLocalDate(w.date).getTime(), y: Math.round(fromCm(w.waist_cm, waistUnitFor(unit)) * 10) / 10 })),
         headline: trendHeadline(weightTrend(recent, today), unit, bounds.lastWeighIn, today),
       },
+      health: HEALTH_ORDER.flatMap((field): HealthCardData[] => {
+        const span = healthSpans[field];
+        if (!span) return [];
+        const values = healthRows.map((r) => ({ date: r.date, value: r[field] }));
+        const exclude = TODAY_WAITS.includes(field) ? today : undefined;
+        const { average, count } = healthSummary(values, span.from, today, exclude);
+        return [
+          {
+            field,
+            span,
+            buckets: healthSeries(values, span.mode, weekStart, span.from, today, exclude),
+            daily: values
+              .filter((v) => v.value != null && v.date >= span.from)
+              .map((v) => ({ x: parseLocalDate(v.date).getTime(), y: v.value as number })),
+            average,
+            count,
+            todayOnly: exclude !== undefined && count === 0 && values.some((v) => v.value != null && v.date >= today),
+          },
+        ];
+      }),
       food: { span: foodSpan, buckets: weeklyNutrition(days, goals, foodSpan.mode, weekStart, foodSpan.from, today), goals },
       training: {
         span: trainingSpan,
@@ -119,7 +159,13 @@ export default function Progress() {
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (
         <>
-          <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} />
+          <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+          {data.health.length > 0 ? (
+            // Keyed by range so a tapped bar doesn't carry over to a different week.
+            data.health.map((card) => <HealthSection key={`${card.field}-${data.range}`} card={card} />)
+          ) : (
+            <HealthEmptySection />
+          )}
           {loggedFood ? (
             <>
               {/* Keyed by range so a tapped bar doesn't carry over to a different week. */}
