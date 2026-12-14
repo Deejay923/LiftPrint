@@ -8,6 +8,7 @@ import type { Db } from '@/db/types';
 import { completeSet, finishWorkout, loadWorkout, startWorkout, addExercise, updateSet, type PlannedSet } from '@/db/workouts';
 import { finishResult } from '@/state/finishResult';
 import { SettingsProvider } from '@/state/SettingsContext';
+import { UndoProvider } from '@/state/UndoContext';
 import { createTestDb } from '@/test/nodeDb';
 
 import PastWorkout from '../workout/[id]';
@@ -68,8 +69,10 @@ async function logBench(at: string, kg: number, reps = 5) {
 async function show(ui: React.ReactElement) {
   await render(
     <SettingsProvider>
-      {ui}
-      <DialogHost />
+      <UndoProvider>
+        {ui}
+        <DialogHost />
+      </UndoProvider>
     </SettingsProvider>,
   );
 }

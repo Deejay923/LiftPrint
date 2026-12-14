@@ -1,0 +1,87 @@
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
+
+import { PromptSheet } from '@/components/Sheet';
+import { Button, Card, Row, T } from '@/components/ui';
+import type { WeighIn } from '@/db/bodyweight';
+import { formatWeight, SCALE_NOTE, trendLine, type WeightTrend } from '@/lib/weight';
+import { fromKg, toKg, type WeightUnit } from '@/lib/units';
+
+/** Parses a typed weight in `unit`; null when it isn't a plausible body weight. */
+export function parseWeightInput(text: string, unit: WeightUnit): number | null {
+  const n = Number(text.trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const kg = toKg(n, unit);
+  return kg >= 20 && kg <= 500 ? n : null;
+}
+
+export function weightError(text: string, unit: WeightUnit): string | null {
+  return parseWeightInput(text, unit) == null ? `Enter your weight in ${unit}, like ${unit === 'kg' ? '82.4' : '181.5'}.` : null;
+}
+
+/** What the edit box starts with: what was typed, in this unit, else the stored kg converted. */
+export function editValue(w: WeighIn, unit: WeightUnit): number {
+  return w.weight_input != null && w.input_unit === unit ? w.weight_input : Math.round(fromKg(w.weight_kg, unit) * 10) / 10;
+}
+
+/** Today's weigh-in, the weekly trend, and the way into the full history. */
+export function WeighInCard({
+  today,
+  trend,
+  unit,
+  onSave,
+}: {
+  today: WeighIn | null;
+  trend: WeightTrend;
+  unit: WeightUnit;
+  onSave: (kg: number, input: number) => void | Promise<void>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const shown =
+    today == null
+      ? null
+      : today.weight_input != null && today.input_unit === unit
+        ? `${today.weight_input} ${unit}`
+        : formatWeight(today.weight_kg, unit);
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="small" muted weight="600">
+          WEIGHT
+        </T>
+        <Button title="History" variant="ghost" onPress={() => router.push('/weight' as Href)} testID="weighin-history" />
+      </Row>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="title" testID="weighin-today">
+          {shown ?? 'Not logged today'}
+        </T>
+        <Button
+          title={today ? 'Edit' : 'Log weight'}
+          variant={today ? 'secondary' : 'primary'}
+          onPress={() => setAsking(true)}
+          testID="weighin-log"
+        />
+      </Row>
+      <T variant="small" muted testID="weighin-trend">
+        {trendLine(trend, unit)}
+      </T>
+      <T variant="caption" muted>
+        {SCALE_NOTE}
+      </T>
+      <PromptSheet
+        visible={asking}
+        title="Weight today"
+        message={`In ${unit}.`}
+        initial={today ? String(editValue(today, unit)) : ''}
+        keyboardType="decimal-pad"
+        placeholder={unit === 'kg' ? '82.4' : '181.5'}
+        validate={(t) => weightError(t, unit)}
+        onSubmit={(t) => {
+          const input = parseWeightInput(t, unit)!;
+          void onSave(toKg(input, unit), input);
+        }}
+        onClose={() => setAsking(false)}
+      />
+    </Card>
+  );
+}

@@ -1,41 +1,97 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, View } from 'react-native';
 
+import { Bar } from '@/components/FoodTotalsCard';
+import { CalorieRing } from '@/components/CalorieRing';
 import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
-import { Button, Card, Screen, T } from '@/components/ui';
+import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
+import { WeighInCard } from '@/components/WeighInCard';
+import { Button, Card, Row, Screen, T } from '@/components/ui';
+import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { dayTotals } from '@/db/diary';
+import { goalsOn } from '@/db/goals';
+import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
 import { useHealth } from '@/health/useHealth';
-import { toLocalDate } from '@/lib/dates';
+import { useWeightSync } from '@/health/useWeightSync';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
+import { addDays, toLocalDate } from '@/lib/dates';
 import { formatGrams, formatKcal, type Nutrients } from '@/lib/nutrition';
+import { weightTrend, type WeightTrend } from '@/lib/weight';
+import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { diaryEvents } from '@/state/diaryEvents';
+import { historyEvents } from '@/state/historyEvents';
 import { useSettings } from '@/state/SettingsContext';
-import { useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export default function Today() {
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
   const { c } = useTheme();
+  const aw = useActiveWorkout();
   const health = useHealth();
+  const { starting, startEmpty, startRoutine } = useStartWorkout();
   const [refreshing, setRefreshing] = useState(false);
   const [eaten, setEaten] = useState<Nutrients | null>(null);
+  const [goals, setGoals] = useState({
+    kcal: settings.kcalGoal,
+    protein: settings.proteinGoal,
+    carbs: settings.carbsGoal,
+    fat: settings.fatGoal,
+  });
+  const [weighIn, setWeighIn] = useState<WeighIn | null>(null);
+  const [trend, setTrend] = useState<WeightTrend>({ kind: 'not-enough' });
+  const [suggestion, setSuggestion] = useState<TodaySuggestion | null>(null);
+  const [doneToday, setDoneToday] = useState<FinishedToday[]>([]);
 
+  const load = useCallback(async () => {
+    const today = toLocalDate();
+    const current = { kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal };
+    const [totals, g, w, recent, sug, done] = await Promise.all([
+      dayTotals(db, today),
+      goalsOn(db, today, current),
+      getWeighIn(db, today),
+      listWeighIns(db, addDays(today, -13), today),
+      loadSuggestion(db),
+      workoutsDoneOn(db, today),
+    ]);
+    setEaten(totals);
+    setGoals(g);
+    setWeighIn(w);
+    setTrend(weightTrend(recent, today));
+    setSuggestion(sug);
+    setDoneToday(done);
+  }, [db, settings.kcalGoal, settings.proteinGoal, settings.carbsGoal, settings.fatGoal]);
+
+  // Reloads on focus, which includes coming back from a workout screen.
   useFocusEffect(
     useCallback(() => {
-      void dayTotals(db, toLocalDate()).then(setEaten);
-    }, [db]),
+      void load();
+    }, [load]),
   );
+  // An undo can change the diary or history behind this screen.
+  useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
+  useEffect(() => historyEvents.subscribe(() => void load()), [load]);
+  useWeightSync(health.granted, health.updatedAt, () => void load());
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
       await health.refresh();
+      await load();
     } finally {
       setRefreshing(false);
     }
   };
 
+  const logWeight = async (kg: number, input: number) => {
+    await saveWeighIn(db, toLocalDate(), kg, input, settings.unit);
+    await load();
+  };
+
+  const carbsFat = settings.nutritionMode === 'full';
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accent} colors={[c.accent]} progressBackgroundColor={c.surface} />}>
       <T variant="small" muted>
@@ -54,17 +110,53 @@ export default function Today() {
       ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Today's food. Open the Food tab" testID="today-food" onPress={() => router.navigate('/(tabs)/food')}>
         <Card>
-          <T variant="title">
-            Eaten {formatKcal(eaten?.kcal ?? 0)} of {formatKcal(settings.kcalGoal)} kcal
-          </T>
-          <T muted>
-            Protein {formatGrams(eaten?.protein ?? 0)} / {settings.proteinGoal} g
-          </T>
-          <T variant="caption" muted>
-            The calorie ring, today&apos;s workout and daily tips arrive in stage 7.
-          </T>
+          <Row gap={space.lg}>
+            <CalorieRing eaten={eaten?.kcal ?? 0} goal={goals.kcal} />
+            <View style={{ flex: 1, gap: space.sm }}>
+              <T variant="title" testID="today-eaten">
+                Eaten {formatKcal(eaten?.kcal ?? 0)} of {formatKcal(goals.kcal)} kcal
+              </T>
+              <View style={{ gap: 2 }} testID="today-protein">
+                <T variant="small" muted>
+                  Protein {formatGrams(eaten?.protein ?? 0)} / {goals.protein} g
+                </T>
+                <Bar value={eaten?.protein ?? 0} goal={goals.protein} color={c.protein} />
+              </View>
+              {carbsFat ? (
+                <>
+                  <View style={{ gap: 2 }}>
+                    <T variant="small" muted>
+                      Carbs {formatGrams(eaten?.carbs ?? 0)} / {goals.carbs} g
+                    </T>
+                    <Bar value={eaten?.carbs ?? 0} goal={goals.carbs} color={c.carbs} />
+                  </View>
+                  <View style={{ gap: 2 }}>
+                    <T variant="small" muted>
+                      Fat {formatGrams(eaten?.fat ?? 0)} / {goals.fat} g
+                    </T>
+                    <Bar value={eaten?.fat ?? 0} goal={goals.fat} color={c.fat} />
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </Row>
         </Card>
       </Pressable>
+      {!aw.full && suggestion ? (
+        <TodayWorkoutCard
+          suggestion={suggestion}
+          doneToday={doneToday}
+          starting={starting}
+          onStartRoutine={(id) => void startRoutine(id)}
+          onStartEmpty={() => void startEmpty()}
+        />
+      ) : null}
+      <WeighInCard
+        today={weighIn}
+        trend={trend}
+        unit={settings.unit}
+        onSave={(kg, input) => logWeight(kg, input)}
+      />
       <HealthCard
         status={health.status}
         day={health.day}

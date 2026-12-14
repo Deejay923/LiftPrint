@@ -108,6 +108,27 @@ export async function readLatestWeight(now = new Date()): Promise<LatestWeight |
   return { kg: r.weight.inKilograms, time: r.time };
 }
 
+/** Every weigh-in since `since` (at most 20 pages of 500), for the weight history. Null when it can't be read. */
+export async function readWeightHistory(since: Date, now = new Date()): Promise<{ kg: number; time: string }[] | null> {
+  const out: { kg: number; time: string }[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await safe(() =>
+      readRecords('Weight', {
+        timeRangeFilter: { operator: 'between', startTime: since.toISOString(), endTime: now.toISOString() },
+        ascendingOrder: true,
+        pageSize: 500,
+        pageToken,
+      }),
+    );
+    if (!res) return page === 0 ? null : out;
+    for (const r of res.records) out.push({ kg: r.weight.inKilograms, time: r.time });
+    pageToken = res.pageToken;
+    if (!pageToken) break;
+  }
+  return out;
+}
+
 /** Steps and active calories for a local day, plus the latest weight. Only reads what's granted. */
 export async function readHealthDay(granted: HealthRecordType[], localDate = toLocalDate()): Promise<HealthDay> {
   const timeRangeFilter = { operator: 'between' as const, ...dayRange(localDate) };

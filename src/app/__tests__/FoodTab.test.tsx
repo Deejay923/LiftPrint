@@ -8,6 +8,7 @@ import { saveSettings } from '@/db/settings';
 import type { Db } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
 import { SettingsProvider } from '@/state/SettingsContext';
+import { UndoProvider } from '@/state/UndoContext';
 import { createTestDb } from '@/test/nodeDb';
 
 import Food from '../(tabs)/food';
@@ -41,8 +42,10 @@ async function seed() {
 async function show() {
   await render(
     <SettingsProvider>
-      <Food />
-      <DialogHost />
+      <UndoProvider>
+        <Food />
+        <DialogHost />
+      </UndoProvider>
     </SettingsProvider>,
   );
 }

@@ -48,10 +48,18 @@ export function Screen({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({
+  children,
+  style,
+  testID,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
   const { c } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, style]}>
+    <View testID={testID} style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, style]}>
       {children}
     </View>
   );

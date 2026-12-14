@@ -23,7 +23,7 @@ import {
   type RoutineRow,
   type RoutineSummary,
 } from '@/db/routines';
-import { ActiveWorkoutExistsError } from '@/db/workouts';
+import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { historyEvents } from '@/state/historyEvents';
 import { routineEvents } from '@/state/routineEvents';
@@ -62,34 +62,7 @@ export default function Workout() {
   useEffect(() => routineEvents.subscribe(refresh), [refresh]);
   useEffect(() => historyEvents.subscribe(refresh), [refresh]);
 
-  const [starting, setStarting] = useState<string | null>(null);
-  const begin = async (key: string, run: () => Promise<void>) => {
-    if (starting) return;
-    setStarting(key);
-    try {
-      await run();
-      router.push('/workout/active');
-    } catch (e) {
-      if (e instanceof ActiveWorkoutExistsError) {
-        if (key === 'empty') {
-          // Started already (another tap or screen got there first): just open it.
-          await aw.reload();
-          router.push('/workout/active');
-        } else {
-          Dialog.alert('Workout in progress', 'Finish or discard the workout in progress before starting another.', [
-            { text: 'OK', style: 'cancel' },
-            { text: 'Resume', onPress: () => router.push('/workout/active') },
-          ]);
-        }
-      } else {
-        Dialog.alert("Couldn't start a workout", e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      setStarting(null);
-    }
-  };
-  const startEmpty = () => begin('empty', aw.start);
-  const startRoutine = (id: string) => begin(id, () => aw.startRoutine(id));
+  const { starting, startEmpty, startRoutine } = useStartWorkout();
 
   /** Runs a routine change and refreshes; failures get a dialog instead of vanishing. */
   const change = (what: string, task: () => Promise<unknown>) =>

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as HC from 'react-native-health-connect';
 
-import { dayRange, getHealthStatus, grantedReadTypes, readHealthDay, readLatestWeight } from '../healthConnect';
+import { dayRange, getHealthStatus, grantedReadTypes, readHealthDay, readLatestWeight, readWeightHistory } from '../healthConnect';
 
 jest.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
@@ -108,5 +108,28 @@ describe('readLatestWeight', () => {
   it('is null with no weigh-ins', async () => {
     hc.readRecords.mockResolvedValue({ records: [] } as never);
     expect(await readLatestWeight()).toBeNull();
+  });
+});
+
+describe('readWeightHistory', () => {
+  const rec = (kg: number, time: string) => ({ weight: { inKilograms: kg }, time });
+
+  it('follows pageToken until there are no more pages', async () => {
+    hc.readRecords
+      .mockResolvedValueOnce({ records: [rec(80, '2026-12-01T07:00:00Z')], pageToken: 'p2' } as never)
+      .mockResolvedValueOnce({ records: [rec(79.5, '2026-12-08T07:00:00Z')] } as never);
+    const out = await readWeightHistory(new Date('2026-01-01'), new Date('2026-12-14'));
+    expect(out).toEqual([{ kg: 80, time: '2026-12-01T07:00:00Z' }, { kg: 79.5, time: '2026-12-08T07:00:00Z' }]);
+    expect(hc.readRecords).toHaveBeenCalledTimes(2);
+    expect(hc.readRecords.mock.calls[1][1]).toMatchObject({ pageToken: 'p2' });
+  });
+
+  it('is null when the first read fails, and keeps what it has when a later page fails', async () => {
+    hc.readRecords.mockRejectedValueOnce(new Error('no permission'));
+    expect(await readWeightHistory(new Date('2026-01-01'))).toBeNull();
+    hc.readRecords
+      .mockResolvedValueOnce({ records: [rec(80, '2026-12-01T07:00:00Z')], pageToken: 'p2' } as never)
+      .mockRejectedValueOnce(new Error('boom'));
+    expect(await readWeightHistory(new Date('2026-01-01'))).toEqual([{ kg: 80, time: '2026-12-01T07:00:00Z' }]);
   });
 });

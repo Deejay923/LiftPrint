@@ -1,0 +1,100 @@
+# Today: the calorie ring, the suggested routine, logging a weigh-in, and Undo after a diary delete
+# and after a copy. The weekly trend needs weigh-ins dated relative to today, which a fixed backup
+# can't hold, so it's covered in Jest (src/app/__tests__/TodayTab.test.tsx).
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/seed.yaml
+- tapOn: "Today"
+- assertVisible: "Eaten 0 of .* kcal"
+- assertVisible:
+    id: "ring-caption"
+    text: "kcal left"
+# The SEED backup's one routine ("Chest", not in a program) is suggested.
+- assertVisible:
+    id: "today-routine-Chest"
+
+# 1. Log a weigh-in.
+- assertVisible:
+    id: "weighin-today"
+    text: "Not logged today"
+- tapOn:
+    id: "weighin-log"
+- inputText: "181.5"
+- tapOn: "Save"
+- assertVisible:
+    id: "weighin-today"
+    text: "181.5 lb"
+- assertVisible:
+    id: "weighin-trend"
+    text: "Not enough weigh-ins yet"
+- tapOn:
+    id: "weighin-history"
+- assertVisible: "181.5 lb"
+- assertVisible: "Entered here"
+- back
+
+# 2. Delete a diary entry, then undo it.
+- tapOn: "Food"
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "300"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- assertVisible:
+    id: "meal-kcal-lunch"
+    text: "300 kcal"
+- tapOn:
+    id: "entry-Quick add"
+- scrollUntilVisible:
+    element:
+      id: "entry-delete"
+- tapOn:
+    id: "entry-delete"
+- assertNotVisible:
+    id: "entry-Quick add"
+- assertVisible:
+    id: "undo"
+- tapOn:
+    id: "undo"
+- assertVisible:
+    id: "entry-Quick add"
+- assertVisible:
+    id: "meal-kcal-lunch"
+    text: "300 kcal"
+
+# 3. Copy yesterday's breakfast, then undo the copy.
+- tapOn:
+    id: "date-prev"
+- assertVisible: "Yesterday"
+- tapOn:
+    id: "add-food-breakfast"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "123"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- tapOn:
+    id: "date-label"
+- tapOn:
+    id: "meal-menu-breakfast"
+- tapOn: "Copy from yesterday"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "123 kcal"
+- tapOn:
+    id: "undo"
+- assertNotVisible:
+    id: "meal-kcal-breakfast"
+    text: "123 kcal"
+# The delete and the copy left Today's total at the one entry that is still there.
+- tapOn: "Profile"
+- tapOn: "Today"
+- assertVisible: "Eaten 300 of .* kcal"

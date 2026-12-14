@@ -14,18 +14,22 @@ import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import { addFoodEntry, deleteEntry, getEntry, updateEntry, type DiaryEntryRow } from '@/db/diary';
 import { getFood, type Food } from '@/db/foods';
 import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
+import { restoreRows, snapshotEntries } from '@/db/undo';
 import { toLocalDate } from '@/lib/dates';
 import { looksWrong } from '@/lib/foodQuality';
 import { sourceLabel } from '@/lib/foodSources';
 import { snapshotOf } from '@/lib/foodItems';
 import { defaultPortion, formatGrams, formatKcal, isServingKey, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
+import { diaryEvents } from '@/state/diaryEvents';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
+import { useUndo } from '@/state/UndoContext';
 import { radius, space, touch, useTheme } from '@/theme';
 
 export default function FoodDetail() {
   const db = useSQLiteContext();
+  const { showUndo } = useUndo();
   const { c } = useTheme();
   const { settings } = useSettings();
   const p = useLocalSearchParams<{ foodId?: string; entryId?: string; date?: string; meal?: string; for?: string }>();
@@ -134,19 +138,17 @@ export default function FoodDetail() {
       }
     }, "Couldn't save");
 
+  /** No confirmation: the Undo bar replaces it. */
   const remove = () =>
-    Dialog.alert('Delete this entry?', `${name} will be removed from ${MEAL_LABEL[entry!.meal].toLowerCase()}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          run(async () => {
-            await deleteEntry(db, entry!.id);
-            router.back();
-          }, "Couldn't delete"),
-      },
-    ]);
+    run(async () => {
+      const snapshot = await snapshotEntries(db, [entry!.id]);
+      await deleteEntry(db, entry!.id);
+      router.back();
+      showUndo(`Deleted ${name}`, async () => {
+        await restoreRows(db, snapshot);
+        diaryEvents.emit();
+      });
+    }, "Couldn't delete");
 
   if (missing) {
     return (

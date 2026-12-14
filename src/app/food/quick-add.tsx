@@ -10,10 +10,13 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Field, Segmented, T } from '@/components/ui';
 import { addQuickEntry, deleteEntry, getEntry, updateQuickEntry } from '@/db/diary';
 import { MEAL_LABEL, MEALS, parseMeal, type MealType } from '@/db/types';
+import { restoreRows, snapshotEntries } from '@/db/undo';
 import { toLocalDate } from '@/lib/dates';
 import { formatKcal, kcalFromMacros } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
+import { diaryEvents } from '@/state/diaryEvents';
 import { useSettings } from '@/state/SettingsContext';
+import { useUndo } from '@/state/UndoContext';
 import { space, useTheme } from '@/theme';
 
 const blank = (t: string) => t.trim() === '';
@@ -21,6 +24,7 @@ const val = (t: string) => (blank(t) ? 0 : parseDecimal(t));
 
 export default function QuickAdd() {
   const db = useSQLiteContext();
+  const { showUndo } = useUndo();
   const { c } = useTheme();
   const { settings } = useSettings();
   const p = useLocalSearchParams<{ date?: string; meal?: string; entryId?: string }>();
@@ -82,22 +86,20 @@ export default function QuickAdd() {
     }
   };
 
-  const remove = () =>
-    Dialog.alert('Delete this entry?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteEntry(db, p.entryId!);
-            router.back();
-          } catch (e) {
-            Dialog.alert("Couldn't delete", e instanceof Error ? e.message : String(e));
-          }
-        },
-      },
-    ]);
+  /** No confirmation: the Undo bar replaces it. */
+  const remove = async () => {
+    try {
+      const snapshot = await snapshotEntries(db, [p.entryId!]);
+      await deleteEntry(db, p.entryId!);
+      router.back();
+      showUndo(`Deleted ${name.trim() || 'Quick add'}`, async () => {
+        await restoreRows(db, snapshot);
+        diaryEvents.emit();
+      });
+    } catch (e) {
+      Dialog.alert("Couldn't delete", e instanceof Error ? e.message : String(e));
+    }
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>

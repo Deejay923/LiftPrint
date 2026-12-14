@@ -25,6 +25,7 @@ import {
   updateRoutineFromShape,
   type RoutineDiff,
 } from '@/db/routines';
+import { restoreRows, snapshotWorkout } from '@/db/undo';
 import { ActiveWorkoutExistsError, deleteWorkout, loadWorkout, type WorkoutFull } from '@/db/workouts';
 import { formatClockTime, formatDateLabel, formatDuration } from '@/lib/dates';
 import { describeHit, type PrHit } from '@/lib/prs';
@@ -36,6 +37,7 @@ import { finishResult } from '@/state/finishResult';
 import { historyEvents } from '@/state/historyEvents';
 import { routineEvents } from '@/state/routineEvents';
 import { useSettings } from '@/state/SettingsContext';
+import { useUndo } from '@/state/UndoContext';
 import { radius, space, useTheme } from '@/theme';
 
 type RoutineCard =
@@ -47,6 +49,7 @@ type RoutineCard =
 
 export default function PastWorkout() {
   const db = useSQLiteContext();
+  const { showUndo } = useUndo();
   const { c } = useTheme();
   const { settings } = useSettings();
   const aw = useActiveWorkout();
@@ -186,11 +189,17 @@ export default function PastWorkout() {
         onPress: async () => {
           try {
             deleting.current = true;
+            const snapshot = await snapshotWorkout(db, workout.id);
             await deleteWorkout(db, workout.id);
             finishResult.clear(workout.id);
             historyEvents.emit();
             routineEvents.emit();
             close();
+            showUndo(`Deleted ${workout.name}`, async () => {
+              await restoreRows(db, snapshot);
+              historyEvents.emit();
+              routineEvents.emit();
+            });
           } catch (e) {
             deleting.current = false;
             Dialog.alert("Couldn't delete the workout", e instanceof Error ? e.message : String(e));

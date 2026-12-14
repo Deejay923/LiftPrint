@@ -1,0 +1,53 @@
+import { addDays } from '@/lib/dates';
+import { fromKg, type WeightUnit } from '@/lib/units';
+
+export interface DatedWeight {
+  date: string;
+  weight_kg: number;
+}
+
+/** Weigh-ins needed in each 7-day window before a trend is shown. */
+export const MIN_WEIGH_INS = 3;
+
+export type WeightTrend =
+  | { kind: 'ok'; currentAvgKg: number; previousAvgKg: number; deltaKg: number }
+  | { kind: 'not-enough' };
+
+function windowAverage(rows: readonly DatedWeight[], from: string, to: string): { avg: number; n: number } {
+  let sum = 0;
+  let n = 0;
+  for (const r of rows) {
+    if (r.date >= from && r.date <= to) {
+      sum += r.weight_kg;
+      n++;
+    }
+  }
+  return { avg: n > 0 ? sum / n : 0, n };
+}
+
+/**
+ * The last 7 days' average weight against the 7 days before (today and the 6 days before it, then
+ * the 7 before those). Each window needs MIN_WEIGH_INS weigh-ins, else there's no trend yet.
+ */
+export function weightTrend(rows: readonly DatedWeight[], today: string): WeightTrend {
+  const cur = windowAverage(rows, addDays(today, -6), today);
+  const prev = windowAverage(rows, addDays(today, -13), addDays(today, -7));
+  if (cur.n < MIN_WEIGH_INS || prev.n < MIN_WEIGH_INS) return { kind: 'not-enough' };
+  return { kind: 'ok', currentAvgKg: cur.avg, previousAvgKg: prev.avg, deltaKg: cur.avg - prev.avg };
+}
+
+/** A weight as the user reads it, e.g. "182.4 lb". */
+export function formatWeight(kg: number, unit: WeightUnit): string {
+  return `${(Math.round(fromKg(kg, unit) * 10) / 10).toFixed(1)} ${unit}`;
+}
+
+/** "+0.4 lb vs last week" / "−0.4 kg vs last week" / "No change vs last week". */
+export function trendLine(t: WeightTrend, unit: WeightUnit): string {
+  if (t.kind === 'not-enough') return 'Not enough weigh-ins yet';
+  const d = Math.round(fromKg(Math.abs(t.deltaKg), unit) * 10) / 10;
+  if (d === 0) return 'No change vs last week';
+  return `${t.deltaKg < 0 ? '−' : '+'}${d.toFixed(1)} ${unit} vs last week`;
+}
+
+export const SCALE_NOTE =
+  'Water, salt, carbs and digestion swing the scale 1–2 kg in a day. The week-to-week average is the real direction.';

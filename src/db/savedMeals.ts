@@ -84,15 +84,21 @@ export async function deleteSavedMeal(db: Db, id: string): Promise<void> {
   await db.runAsync(`DELETE FROM saved_meals WHERE id = ?`, id);
 }
 
-/** Copies the snapshots onto the end of a meal and marks their foods as used. Returns the item count. */
-export async function addSavedMealToDiary(db: Db, id: string, date: string, meal: MealType): Promise<number> {
+/** Copies the snapshots onto the end of a meal and marks their foods as used. Returns the new entry ids. */
+export async function addSavedMealEntries(db: Db, id: string, date: string, meal: MealType): Promise<string[]> {
   const draft = await loadSavedMeal(db, id);
-  if (!draft || draft.items.length === 0) return 0;
+  if (!draft || draft.items.length === 0) return [];
+  let ids: string[] = [];
   await db.withTransactionAsync(async () => {
-    await appendEntries(db, date, meal, draft.items);
+    ids = await appendEntries(db, date, meal, draft.items);
     for (const i of draft.items) {
       if (i.food_id && i.unit) await touchFood(db, i.food_id, i.quantity, i.unit);
     }
   });
-  return draft.items.length;
+  return ids;
+}
+
+/** Like addSavedMealEntries, returning the item count. */
+export async function addSavedMealToDiary(db: Db, id: string, date: string, meal: MealType): Promise<number> {
+  return (await addSavedMealEntries(db, id, date, meal)).length;
 }

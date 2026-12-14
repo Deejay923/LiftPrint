@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { DateSwitcher } from '@/components/DateSwitcher';
@@ -8,19 +8,23 @@ import { Dialog } from '@/components/Dialog';
 import { FoodTotalsCard } from '@/components/FoodTotalsCard';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
-import { clearMeal, copyMeal, dayEntries, recentDaysWithMeal, type DayEntries, type DiaryEntryRow } from '@/db/diary';
+import { clearMeal, copyMealEntries, dayEntries, recentDaysWithMeal, type DayEntries, type DiaryEntryRow } from '@/db/diary';
 import { saveMealFromDiary } from '@/db/savedMeals';
+import { forgetInserted } from '@/db/undo';
 import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
 import { ACTIVE_KCAL_WHY } from '@/health/copy';
 import { addDays, formatDateLabel, toLocalDate } from '@/lib/dates';
 import { amountLabel, formatKcal, macroLine, sumNutrients } from '@/lib/nutrition';
+import { diaryEvents } from '@/state/diaryEvents';
 import { useSettings } from '@/state/SettingsContext';
+import { useUndo } from '@/state/UndoContext';
 import { radius, space, touch, useTheme } from '@/theme';
 
 export default function Food() {
   const db = useSQLiteContext();
   const { c } = useTheme();
   const { settings, update } = useSettings();
+  const { showUndo } = useUndo();
   const [date, setDate] = useState(toLocalDate());
   const [loaded, setLoaded] = useState<{ date: string; entries: DayEntries } | null>(null);
   const [tabMenu, setTabMenu] = useState(false);
@@ -39,6 +43,7 @@ export default function Food() {
       void reload();
     }, [reload]),
   );
+  useEffect(() => diaryEvents.subscribe(() => void reload()), [reload]);
 
   const mode = settings.nutritionMode;
   const all = day ? MEALS.flatMap((m) => day[m]) : [];
@@ -55,7 +60,14 @@ export default function Food() {
 
   const copyFrom = (meal: MealType, from: string) =>
     run(async () => {
-      if ((await copyMeal(db, from, meal, date, meal)) > 0) return true;
+      const ids = await copyMealEntries(db, from, meal, date, meal);
+      if (ids.length > 0) {
+        showUndo(`Copied ${itemCount(ids.length)} to ${MEAL_LABEL[meal].toLowerCase()}`, async () => {
+          await forgetInserted(db, 'diary_entries', ids);
+          diaryEvents.emit();
+        });
+        return true;
+      }
       Dialog.alert('Nothing to copy', `${MEAL_LABEL[meal]} is empty on ${dayPhrase(from)}.`);
       return false;
     });

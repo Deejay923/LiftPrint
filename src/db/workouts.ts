@@ -926,28 +926,4 @@ export async function getPreviousSets(db: Db, exerciseId: string, excludeWorkout
   );
 }
 
-/** Latest weigh-in, for bodyweight_plus and assisted exercises. */
-export async function latestBodyweightKg(db: Db): Promise<number | null> {
-  const r = await db.getFirstAsync<{ weight_kg: number }>(
-    `SELECT weight_kg FROM body_weights ORDER BY date DESC LIMIT 1`,
-  );
-  return r?.weight_kg ?? null;
-}
-
-/** Saves a weigh-in for today (replacing today's if there is one). */
-export async function saveBodyweight(db: Db, kg: number, input: number, unit: 'kg' | 'lb'): Promise<void> {
-  const now = nowIso();
-  await db.runAsync(
-    `INSERT INTO body_weights (id, date, weight_kg, weight_input, input_unit, source, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'app', ?, ?)
-     ON CONFLICT(date) DO UPDATE SET weight_kg = excluded.weight_kg, weight_input = excluded.weight_input,
-       input_unit = excluded.input_unit, source = 'app', updated_at = excluded.updated_at`,
-    newId(),
-    toLocalDate(),
-    kg,
-    input,
-    unit,
-    now,
-    now,
-  );
-}
+export { latestBodyweightKg, saveBodyweight } from './bodyweight';

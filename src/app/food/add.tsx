@@ -18,18 +18,22 @@ import { useOnlineSearch, type SourceStatus } from '@/hooks/useOnlineSearch';
 import type { BundledFood } from '@/lib/foodSources/bundled';
 import type { RestaurantFood } from '@/lib/foodSources/restaurants';
 import { SOURCE_LABEL, failureMessage, onlineKey, saveOnlineFood, usdaEnabled, type OnlineFood } from '@/lib/foodSources';
-import { addSavedMealToDiary, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
+import { addSavedMealEntries, listSavedMeals, type SavedMealSummary } from '@/db/savedMeals';
+import { forgetInserted } from '@/db/undo';
 import { MEAL_LABEL, parseMeal } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
 import { snapshotOf } from '@/lib/foodItems';
 import { amountLabel, defaultPortion, formatKcal, nutrientsFor, servingLabel } from '@/lib/nutrition';
+import { diaryEvents } from '@/state/diaryEvents';
 import { foodPickResult } from '@/state/foodPickResult';
+import { useUndo } from '@/state/UndoContext';
 import { space, touch, useTheme } from '@/theme';
 
 type Tab = 'recent' | 'mine' | 'meals';
 
 export default function AddFood() {
   const db = useSQLiteContext();
+  const { showUndo } = useUndo();
   const { c } = useTheme();
   const params = useLocalSearchParams<{ date?: string; meal?: string; for?: string }>();
   const forMeal = params.for === 'savedMeal';
@@ -134,10 +138,15 @@ export default function AddFood() {
 
   const addMeal = async (m: SavedMealSummary) => {
     try {
-      if ((await addSavedMealToDiary(db, m.id, date, meal)) === 0) {
+      const ids = await addSavedMealEntries(db, m.id, date, meal);
+      if (ids.length === 0) {
         Dialog.alert('Nothing to add', `${m.name} has no items. Tap it to add some.`);
         return;
       }
+      showUndo(`Added ${m.name}`, async () => {
+        await forgetInserted(db, 'diary_entries', ids);
+        diaryEvents.emit();
+      });
       flashAdded(m.id);
       void load();
     } catch (e) {

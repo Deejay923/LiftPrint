@@ -181,18 +181,24 @@ export async function clearMeal(db: Db, date: string, meal: MealType): Promise<v
   await db.runAsync(`DELETE FROM diary_entries WHERE date = ? AND meal = ?`, date, meal);
 }
 
-/** Copies a meal's entries (new ids) onto the end of another meal. Returns how many were copied. */
-export async function copyMeal(db: Db, fromDate: string, fromMeal: MealType, toDate: string, toMeal: MealType): Promise<number> {
+/** Copies a meal's entries (new ids) onto the end of another meal. Returns the new ids (none if the meal is empty). */
+export async function copyMealEntries(db: Db, fromDate: string, fromMeal: MealType, toDate: string, toMeal: MealType): Promise<string[]> {
   const rows = await db.getAllAsync<DiaryEntryRow>(
     `SELECT * FROM diary_entries WHERE date = ? AND meal = ? ORDER BY position, created_at, id`,
     fromDate,
     fromMeal,
   );
-  if (rows.length === 0) return 0;
+  if (rows.length === 0) return [];
+  let ids: string[] = [];
   await db.withTransactionAsync(async () => {
-    await appendEntries(db, toDate, toMeal, rows);
+    ids = await appendEntries(db, toDate, toMeal, rows);
   });
-  return rows.length;
+  return ids;
+}
+
+/** Like copyMealEntries, returning how many were copied. */
+export async function copyMeal(db: Db, fromDate: string, fromMeal: MealType, toDate: string, toMeal: MealType): Promise<number> {
+  return (await copyMealEntries(db, fromDate, fromMeal, toDate, toMeal)).length;
 }
 
 export interface MealDay {
