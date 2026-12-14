@@ -134,6 +134,18 @@ describe('workoutPrs', () => {
     expect([...prs[0].hits.values()][0].map((h) => h.record.kind)).toContain('heaviest');
   });
 
+  it('agrees with prCountsFor when two workouts start at the same time', async () => {
+    const db = await freshDb();
+    await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
+    const x = await logged(db, '2026-03-03T10:00:00Z', [[110, 5]]);
+    const y = await logged(db, '2026-03-03T10:00:00Z', [[110, 5]]);
+    const counts = await prCountsFor(db, [x, y]);
+    for (const id of [x, y]) {
+      const detail = (await workoutPrs(db, (await loadWorkout(db, id))!)).reduce((n, e) => n + e.hits.size, 0);
+      expect(detail > 0).toBe((counts.get(id) ?? 0) > 0);
+    }
+  });
+
   it('recalculates later badges when an earlier workout is deleted', async () => {
     const db = await freshDb();
     await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);

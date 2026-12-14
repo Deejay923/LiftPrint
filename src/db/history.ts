@@ -13,12 +13,14 @@ export type HistorySet = SetRow & PrSet;
 
 /**
  * Completed sets of one exercise from finished workouts, oldest first (by workout start, then
- * exercise and set position). `before` keeps only workouts that started earlier than that time.
+ * exercise and set position). `before` keeps only workouts that started earlier than that time;
+ * with `beforeId`, a workout that started at the same time counts as earlier when its id sorts
+ * lower (the same order `prCountsFor` walks history in).
  */
 export async function exerciseHistory(
   db: Db,
   exerciseId: string,
-  opts: { before?: string; excludeWorkoutId?: string } = {},
+  opts: { before?: string; beforeId?: string; excludeWorkoutId?: string } = {},
 ): Promise<HistorySet[]> {
   // started_at is stored as toISOString(); compare like with like ("…00Z" sorts after "…00.000Z").
   const before = opts.before ? new Date(opts.before).toISOString() : null;
@@ -27,11 +29,13 @@ export async function exerciseHistory(
      JOIN workout_exercises we ON we.id = s.workout_exercise_id
      JOIN workouts w ON w.id = we.workout_id
      WHERE we.exercise_id = ? AND w.status = 'done' AND s.completed = 1
-       AND (? IS NULL OR w.started_at < ?) AND w.id IS NOT ?
+       AND (? IS NULL OR w.started_at < ? OR (w.started_at = ? AND w.id < ?)) AND w.id IS NOT ?
      ORDER BY w.started_at, w.id, we.position, s.position`,
     exerciseId,
     before,
     before,
+    before,
+    opts.beforeId ?? null,
     opts.excludeWorkoutId ?? null,
   );
 }
@@ -146,7 +150,11 @@ export async function workoutPrs(db: Db, full: WorkoutFull): Promise<ExercisePrs
   for (const { exercise } of full.exercises) {
     if (seen.has(exercise.id)) continue;
     seen.add(exercise.id);
-    const prior = await exerciseHistory(db, exercise.id, { before: full.workout.started_at, excludeWorkoutId: full.workout.id });
+    const prior = await exerciseHistory(db, exercise.id, {
+      before: full.workout.started_at,
+      beforeId: full.workout.id,
+      excludeWorkoutId: full.workout.id,
+    });
     const hits = prsInWorkout(exercise, setsOf(full, exercise.id), bestsFor(exercise, prior));
     if (hits.size > 0) out.push({ exercise, hits });
   }

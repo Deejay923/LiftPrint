@@ -453,7 +453,13 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
 export async function routineFromWorkout(db: Db, workoutId: string, name: string, folder: string | null = null): Promise<string> {
   const exercises = await workoutShape(db, workoutId, true);
   const id = await saveRoutine(db, { id: null, name, notes: null, folder, exercises });
-  await db.runAsync(`UPDATE workouts SET routine_id = ?, updated_at = ? WHERE id = ?`, id, nowIso(), workoutId);
+  // Link it only if it had no routine: re-pointing a program workout would break "Up next".
+  await db.runAsync(
+    `UPDATE workouts SET routine_id = ?, updated_at = ? WHERE id = ? AND routine_id IS NULL`,
+    id,
+    nowIso(),
+    workoutId,
+  );
   return id;
 }
 

@@ -194,6 +194,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
         byExercise.set(exercise.id, await priorBests(db, exercise, f.workout.id));
         added = true;
       }
+      // A newer load (another workout, or a history edit) replaced the cache meanwhile: drop this one.
+      if (bestsCache.current.byExercise !== byExercise) return;
       if (added || cache.workoutId !== f.workout.id) setBests(new Map(byExercise));
     },
     [db],

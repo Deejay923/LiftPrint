@@ -242,7 +242,12 @@ export default function EditWorkout() {
       }
       exercisesOut.push({ ...e, sets });
     }
-    const next: WorkoutDraft = { ...draft, started_at: start.toISOString(), duration_s: Math.round(mins * 60), exercises: exercisesOut };
+    // The fields only hold whole minutes: keep the stored seconds unless the user changed them.
+    const original = new Date(draft.started_at);
+    const startedAt =
+      date === toLocalDate(original) && time === timeText(original) ? draft.started_at : start.toISOString();
+    const durationS = minutes === String(Math.round(draft.duration_s / 60)) ? draft.duration_s : Math.round(mins * 60);
+    const next: WorkoutDraft = { ...draft, started_at: startedAt, duration_s: durationS, exercises: exercisesOut };
     const dropped = exercisesOut.reduce((n, e) => n + e.sets.filter((s) => !s.completed).length, 0);
     if (dropped > 0) {
       return Dialog.alert('Save changes?', `${dropped} ${dropped === 1 ? 'set is' : 'sets are'} unticked or empty and will be removed.`, [

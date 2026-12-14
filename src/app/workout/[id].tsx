@@ -79,7 +79,9 @@ export default function PastWorkout() {
       void load();
     }, [load]),
   );
-  useEffect(() => historyEvents.subscribe(() => void load()), [load]);
+  /** Set while this screen deletes its workout, so the reload it triggers doesn't flash "not found". */
+  const deleting = useRef(false);
+  useEffect(() => historyEvents.subscribe(() => void (deleting.current || load())), [load]);
 
   // After Finish: work out which card to show, once.
   useEffect(() => {
@@ -183,11 +185,14 @@ export default function PastWorkout() {
         style: 'destructive',
         onPress: async () => {
           try {
+            deleting.current = true;
             await deleteWorkout(db, workout.id);
+            finishResult.clear(workout.id);
             historyEvents.emit();
             routineEvents.emit();
             close();
           } catch (e) {
+            deleting.current = false;
             Dialog.alert("Couldn't delete the workout", e instanceof Error ? e.message : String(e));
           }
         },

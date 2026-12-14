@@ -48,7 +48,8 @@ export default function Workout() {
   const activeId = aw.full?.workout.id;
 
   const refresh = useCallback(() => {
-    void listWorkouts(db, { limit: 5 }).then((p) => setRecent({ items: p.items, more: p.next != null }));
+    // One extra row tells whether there's more than fits (a full page of exactly 5 isn't "more").
+    void listWorkouts(db, { limit: 6 }).then((p) => setRecent({ items: p.items.slice(0, 5), more: p.items.length > 5 }));
     listRoutines(db).then(setRoutines);
     listFolders(db).then(setFolders);
     upNext(db).then(setNext);

@@ -126,8 +126,8 @@ export default function ActiveWorkout() {
             // deleted, exercises added or removed), not what got ticked, so skipping a set at
             // the gym doesn't nag. Unticked sets are gone after Finish, so take the shape now.
             setFinishing(true);
-            if (workout.routine_id) finishResult.set(workout.id, await workoutShape(db, workout.id));
             try {
+              if (workout.routine_id) finishResult.set(workout.id, await workoutShape(db, workout.id));
               await aw.finish();
             } catch (e) {
               setFinishing(false);
