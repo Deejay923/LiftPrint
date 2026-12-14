@@ -119,8 +119,18 @@
       "bk"
     ],
     "menustat": "Burger King",
-    "status": "menustat-only",
-    "notes": "2026-12-14: only a 2022 PDF on a QA host (originqa.bk.com) found; the site is a JS app. Needs a decision."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/burger-king/menu/premium",
+    "retrieved": "2026-07-20",
+    "method": "html",
+    "spot_checked": [
+      "Whopper",
+      "Original Chicken Sandwich",
+      "Medium French Fries",
+      "8 Piece Chicken Fries",
+      "Bacon King"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "california-pizza-kitchen",
@@ -184,8 +194,18 @@
       "checkers rallys"
     ],
     "menustat": "Checker's Drive-In/Rallys",
-    "status": "menustat-only",
-    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/checkers/menu/premium",
+    "retrieved": "2025-06-13",
+    "method": "html",
+    "spot_checked": [
+      "Big Buford",
+      "Checker/Rallyburger",
+      "Fries, Medium",
+      "Spicy Chicken Sandwich",
+      "Baconzilla!"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "chick-fil-a",
@@ -225,8 +245,18 @@
       "chipotle mexican grill"
     ],
     "menustat": "Chipotle",
-    "status": "menustat-only",
-    "notes": "2026-12-14: not attempted; nutrition calculator is a JS app with no data in the HTML."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/chipotle/menu/premium",
+    "retrieved": "2024-06-27",
+    "method": "html",
+    "spot_checked": [
+      "Chicken",
+      "Steak",
+      "Guacamole",
+      "Flour Tortilla (Burrito)",
+      "Cilantro-Lime White Rice"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "chuck-e-cheese",
@@ -590,8 +620,18 @@
       "maccas"
     ],
     "menustat": "McDonald's",
-    "status": "menustat-only",
-    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/mcdonalds/menu/premium",
+    "retrieved": "2026-12-09",
+    "method": "html",
+    "spot_checked": [
+      "Big Mac",
+      "McChicken",
+      "Egg McMuffin",
+      "World Famous Fries, Medium",
+      "Chicken McNuggets, 10 Piece"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "moes-southwest-grill",
@@ -662,8 +702,18 @@
       "panda"
     ],
     "menustat": "Panda Express",
-    "status": "menustat-only",
-    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/panda-express/menu/premium",
+    "retrieved": "2025-01-23",
+    "method": "html",
+    "spot_checked": [
+      "Orange Chicken",
+      "Chow Mein",
+      "Fried Rice",
+      "Beijing Beef",
+      "Broccoli Beef"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "panera-bread",
@@ -742,8 +792,18 @@
       "qdoba mexican eats"
     ],
     "menustat": "Qdoba",
-    "status": "menustat-only",
-    "notes": "2026-12-14: official site returns 403 to automated fetches. Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/qdoba/menu/premium",
+    "retrieved": "2025-03-20",
+    "method": "html",
+    "spot_checked": [
+      "Chicken Queso Bowl",
+      "Cholula Hot & Sweet Chicken Burrito",
+      "Cilantro Lime Rice (4 oz.)",
+      "Black Beans (4 oz.)",
+      "Double Protein Bowl, Chicken"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "quiznos",
@@ -833,8 +893,18 @@
       "sonic drive in"
     ],
     "menustat": "Sonic",
-    "status": "menustat-only",
-    "notes": "2026-12-14: only 2020 PDFs found (offers.sonicdrivein.com/nutrition/nutrition.pdf); too old to label as a current official menu. Needs a decision."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/sonic/menu/premium",
+    "retrieved": "2026-11-17",
+    "method": "html",
+    "spot_checked": [
+      "Sonic Cheeseburger With Ketchup & Mayo",
+      "Cherry Limeade, Medium",
+      "Crispy Tenders (3 Piece)",
+      "Tots, Medium",
+      "Chili Cheese Coney"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "starbucks",
@@ -844,8 +914,18 @@
       "bucks"
     ],
     "menustat": "Starbucks",
-    "status": "menustat-only",
-    "notes": "2026-12-14: not attempted; menu page is a JS app with no data in the HTML."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/starbucks/menu/premium",
+    "retrieved": "2026-07-16",
+    "method": "html",
+    "spot_checked": [
+      "Caffe Latte with 2% Milk, Grande",
+      "Caramel Frappuccino with 2% Milk and Whip, Grande",
+      "Caramel Macchiato with 2% Milk, Grande",
+      "Bacon, Gouda & Egg Sandwich",
+      "Bacon & Gruyère Egg Bites"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "steak-n-shake",
@@ -864,8 +944,18 @@
       "subs"
     ],
     "menustat": "Subway",
-    "status": "menustat-only",
-    "notes": "2026-12-14: subway.com and media.subway.com do not connect from this machine (2 attempts); current US nutrition PDF (Oct 2026) exists. Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/subway/menu/premium",
+    "retrieved": "2026-11-13",
+    "method": "html",
+    "spot_checked": [
+      "6\" Oven-Roasted Turkey",
+      "6\" B.M.T.",
+      "6\" Steak Philly",
+      "6\" Tuna",
+      "Chocolate Chip Cookie"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "sweetgreen",
@@ -885,8 +975,18 @@
       "tbell"
     ],
     "menustat": "Taco Bell",
-    "status": "menustat-only",
-    "notes": "2026-12-14: nutrition page loads its data from an API not found in the page or its script chunk (2 attempts). Needs Opus."
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/taco-bell/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Crunchy Taco",
+      "Crunchwrap Supreme",
+      "Bean Burrito",
+      "Cheesy Gordita Crunch",
+      "Nacho Fries"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "texas-roadhouse",
