@@ -17,6 +17,7 @@ import {
   GOAL_NOTE,
   paceRows,
   recompNote,
+  proteinWeightKg,
   suggestGoals,
   tdee,
   type ActivityLevel,
@@ -236,9 +237,16 @@ export function GoalsEditor({
   const paceKg = selectedPace?.kgPerWeek ?? null;
 
   const applySuggestion = (p: BodyProfile, kgPerWeek: number | null) => {
-    const g = suggestGoals(p, kgPerWeek);
+    const gw = parseDecimal(goalWeight);
+    const goalKg = gw && gw > 0 ? toKg(gw, unit) : null;
+    const g = suggestGoals(p, kgPerWeek, goalKg);
+    const basis = proteinWeightKg(p, goalKg);
+    const why =
+      basis < p.weightKg
+        ? ` Protein is based on ${formatNumber(fromKg(basis, unit), 0)} ${unit}${goalKg != null && goalKg < p.weightKg ? ' (your goal weight)' : ''}, not your current weight: extra body fat doesn't need extra protein.`
+        : '';
     setGoals({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) });
-    setSuggestion({ ok: true, text: 'Updated the goals below from your details. Adjust any number if you like.' });
+    setSuggestion({ ok: true, text: `Updated the goals below from your details.${why} Adjust any number if you like.` });
   };
 
   const pickPace = (row: PaceRow) => {

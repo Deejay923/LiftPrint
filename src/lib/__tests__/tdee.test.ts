@@ -8,6 +8,7 @@ import {
   kcalFloor,
   paceOptions,
   paceRows,
+  proteinWeightKg,
   recompNote,
   suggestGoals,
   tdee,
@@ -143,5 +144,28 @@ describe('pace', () => {
       const f = flagsFromGoal(goal);
       expect(goalFromFlags(f.loseFat, f.buildMuscle)).toBe(goal);
     }
+  });
+});
+
+describe('proteinWeightKg', () => {
+  // 180 cm: BMI 25 = 81 kg, BMI 30 = 97.2 kg, BMI 18.5 = 59.94 kg.
+  it('uses your weight when there is no lower goal and BMI is under 30', () => {
+    expect(proteinWeightKg({ weightKg: 95, heightCm: 180 })).toBe(95);
+    expect(proteinWeightKg({ weightKg: 80, heightCm: 180 }, 90)).toBe(80); // goal above current: gaining
+  });
+  it('uses a lower goal weight', () => {
+    expect(proteinWeightKg({ weightKg: 120, heightCm: 180 }, 95)).toBe(95);
+  });
+  it('caps at the BMI-25 weight from BMI 30 up when no goal is set', () => {
+    expect(proteinWeightKg({ weightKg: 150, heightCm: 180 })).toBeCloseTo(81, 5);
+  });
+  it('treats a goal under BMI 18.5 as a typo', () => {
+    expect(proteinWeightKg({ weightKg: 100, heightCm: 180 }, 40)).toBeCloseTo(59.94, 5);
+  });
+  it('feeds suggestGoals', () => {
+    const heavy: BodyProfile = { ...base, weightKg: 150, goal: 'lose' };
+    expect(suggestGoals(heavy).protein).toBe(160); // 2.0 × 81 = 162 → 160, not 300
+    expect(suggestGoals(heavy, null, 110).protein).toBe(220);
+    expect(suggestGoals(base).protein).toBe(145); // unchanged for a lean user: 1.8 × 80 = 144
   });
 });

@@ -244,15 +244,36 @@ export function goalKcalDelta(goal: GoalType, paceKgPerWeek?: number | null): nu
   return paceKcalPerDay(pace);
 }
 
+/** Without a goal weight, protein is capped from this BMI up (most lean lifters are below it). */
+export const PROTEIN_CAP_BMI = 30;
+/** The capped protein uses the weight at this BMI for your height. */
+const PROTEIN_REFERENCE_BMI = 25;
+/** A goal weight below this BMI is treated as a typo, not a target. */
+const MIN_GOAL_BMI = 18.5;
+
+/**
+ * The body weight protein is based on. Grams per kg of total weight overshoots when much of it
+ * is fat (150 kg × 2 g = 300 g a day), so: your goal weight when it's lower than now; otherwise,
+ * from BMI 30 up, the weight at BMI 25 for your height; otherwise your weight.
+ */
+export function proteinWeightKg(p: Pick<BodyProfile, 'weightKg' | 'heightCm'>, goalWeightKg?: number | null): number {
+  const m2 = (p.heightCm / 100) ** 2;
+  if (goalWeightKg != null && goalWeightKg > 0 && goalWeightKg < p.weightKg) {
+    return m2 > 0 ? Math.max(goalWeightKg, MIN_GOAL_BMI * m2) : goalWeightKg;
+  }
+  if (m2 > 0 && p.weightKg / m2 >= PROTEIN_CAP_BMI) return PROTEIN_REFERENCE_BMI * m2;
+  return p.weightKg;
+}
+
 /**
  * Suggested daily goals: calories from maintenance plus the goal's change (never below
- * kcalFloor), protein per GOAL_PROTEIN_PER_KG, fat 25% of calories, carbs the remainder (to the
- * gram, so the macros add up to the calorie goal within a few kcal).
+ * kcalFloor), protein per GOAL_PROTEIN_PER_KG of proteinWeightKg, fat 25% of calories, carbs the
+ * remainder (to the gram, so the macros add up to the calorie goal within a few kcal).
  */
-export function suggestGoals(p: BodyProfile, paceKgPerWeek?: number | null): NutritionGoals {
+export function suggestGoals(p: BodyProfile, paceKgPerWeek?: number | null, goalWeightKg?: number | null): NutritionGoals {
   const target = Math.max(tdee(p) + goalKcalDelta(p.goal, paceKgPerWeek), kcalFloor(p));
   const kcal = round5(target);
-  const protein = round5(p.weightKg * GOAL_PROTEIN_PER_KG[p.goal]);
+  const protein = round5(proteinWeightKg(p, goalWeightKg) * GOAL_PROTEIN_PER_KG[p.goal]);
   const fat = round5((kcal * 0.25) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat };
