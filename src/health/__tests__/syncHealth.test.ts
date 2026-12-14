@@ -48,6 +48,18 @@ it('stores sleep on the wake date', async () => {
   expect((await healthDays(db, '2026-12-01', '2026-12-31')).map((r) => [r.date, r.sleep_min])).toEqual([['2026-12-13', 480]]);
 });
 
+it('recent sleep reads from the evening before the window, and stores only wake dates inside it', async () => {
+  const db = await freshDb();
+  m.readSleepSessions.mockResolvedValue([
+    { startTime: at(5, 23), endTime: at(6, 7) }, // wakes the day before the window: not stored
+    { startTime: at(6, 23), endTime: at(7, 7) }, // began before the window, wakes on its first day
+    { startTime: at(7, 14), endTime: at(7, 15) }, // a nap that day
+  ]);
+  await syncHealthType(db, 'SleepSession', false, NOW);
+  expect(m.readSleepSessions.mock.calls[0][0]).toEqual(new Date(2026, 11, 6));
+  expect((await healthDays(db, '2026-12-01', '2026-12-31')).map((r) => [r.date, r.sleep_min])).toEqual([['2026-12-07', 540]]);
+});
+
 it('stores the latest body fat and VO2 max reading of each day', async () => {
   const db = await freshDb();
   m.readBodyFat.mockResolvedValue([

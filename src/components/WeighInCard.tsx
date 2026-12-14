@@ -39,7 +39,7 @@ export function WeighInCard({
   waist?: Waist | null;
   trend: WeightTrend;
   unit: WeightUnit;
-  /** `waist` is what was typed in the waist unit (cm for kg, in for lb), or null when left empty. */
+  /** `waist` is what was typed in the waist unit (cm for kg, in for lb), or null when the field is empty (no waist today). */
   onSave: (kg: number, input: number, waist: number | null) => void | Promise<void>;
 }) {
   const waistUnit = waistUnitFor(unit);

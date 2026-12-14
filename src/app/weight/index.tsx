@@ -11,7 +11,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ActionSheet, PromptSheet } from '@/components/Sheet';
 import { editValue, parseWeightInput, weightError } from '@/components/WeighInCard';
 import { Button, Card, EmptyState, ListItem, T } from '@/components/ui';
-import { deleteWaist, displayWaist, listWaist, parseWaistInput, saveWaist, waistError, waistUnitFor, type Waist } from '@/db/bodymeasurements';
+import { deleteWaist, displayWaist, listWaist, parseWaistInput, saveOrClearWaist, saveWaist, waistError, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import { deleteWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { restoreRows, snapshotRows } from '@/db/undo';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
@@ -38,6 +38,11 @@ export default function WeightHistory() {
   /** The date a waist is being typed for (null = closed). */
   const [waistFor, setWaistFor] = useState<string | null>(null);
   const waistUnit = waistUnitFor(unit);
+  /** The waist typed for `day`, as the sheets prefill it ('' when there is none). */
+  const waistText = (day: string | null | undefined) => {
+    const w = day ? waists.find((x) => x.date === day) : undefined;
+    return w ? String(displayWaist(w, waistUnit)) : '';
+  };
 
   const load = useCallback(async () => {
     setRows((await listWeighIns(db)).reverse());
@@ -56,7 +61,7 @@ export default function WeightHistory() {
     const input = parseWeightInput(text, unit)!;
     const waist = parseWaistInput(waistText, waistUnit);
     void saveWeighIn(db, forDate, toKg(input, unit), input, unit)
-      .then(() => (waist != null ? saveWaist(db, forDate, waist, waistUnit) : undefined))
+      .then(() => saveOrClearWaist(db, forDate, waist, waistUnit))
       .then(load)
       .catch(fail('save the weight'));
   };
@@ -169,7 +174,7 @@ export default function WeightHistory() {
         visible={waistFor != null}
         title={waistFor ? `Waist on ${formatDateLabel(waistFor)}` : ''}
         message={`In ${waistUnit}.`}
-        initial={waistFor && waists.find((w) => w.date === waistFor) ? String(displayWaist(waists.find((w) => w.date === waistFor)!, waistUnit)) : ''}
+        initial={waistText(waistFor)}
         keyboardType="decimal-pad"
         placeholder={waistUnit === 'cm' ? '85' : '33.5'}
         validate={(t) => (t.trim() === '' ? `Enter your waist in ${waistUnit}.` : waistError(t, waistUnit))}
@@ -188,7 +193,7 @@ export default function WeightHistory() {
         validate={(t) => weightError(t, unit)}
         extra={{
           label: `Waist (optional), in ${waistUnit}`,
-          initial: editing && waists.find((w) => w.date === editing.date) ? String(displayWaist(waists.find((w) => w.date === editing.date)!, waistUnit)) : '',
+          initial: waistText(editing?.date),
           placeholder: waistUnit === 'cm' ? '85' : '33.5',
           keyboardType: 'decimal-pad',
           validate: (t) => waistError(t, waistUnit),

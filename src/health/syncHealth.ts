@@ -55,8 +55,12 @@ export async function syncHealthType(db: Db, type: HealthRecordType, full: boole
       return values && upsertHealthDays(db, AGGREGATE_FIELD[type], values);
     }
     case 'SleepSession': {
-      const sessions = await readSleepSessions(since, now);
-      return sessions && upsertHealthDays(db, 'sleep_min', sleepByWakeDate(sessions));
+      // A night that wakes on `fromDate` began the evening before. Read a day earlier, then keep only
+      // wake dates in range, so the first day never ends up as just a nap (overwriting the full night).
+      const sessions = await readSleepSessions(parseLocalDate(addDays(fromDate, -1)), now);
+      if (!sessions) return null;
+      const perDate = Object.entries(sleepByWakeDate(sessions)).filter(([date]) => date >= fromDate);
+      return upsertHealthDays(db, 'sleep_min', Object.fromEntries(perDate));
     }
     case 'BodyFat': {
       const readings = await readBodyFat(since, now);

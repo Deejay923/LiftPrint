@@ -72,6 +72,19 @@ describe('Weight screen › waist', () => {
     expect(await listWaist(mockDb)).toHaveLength(1);
   });
 
+  it('emptying the prefilled waist when editing a weigh-in removes that day\'s waist', async () => {
+    await saveWeighIn(mockDb, toLocalDate(), 80, 80, 'kg');
+    await saveWaist(mockDb, toLocalDate(), 86, 'cm');
+    await show();
+    await fireEvent.press(await screen.findByText('80 kg'));
+    await fireEvent.press(screen.getByText('Edit'));
+    expect(screen.getByLabelText(/Waist \(optional\)/).props.value).toBe('86');
+    await fireEvent.changeText(screen.getByLabelText(/Waist \(optional\)/), '');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/No waist entries yet/)).toBeTruthy();
+    expect(await listWaist(mockDb)).toEqual([]);
+  });
+
   it('deletes a waist entry', async () => {
     await saveWaist(mockDb, toLocalDate(), 86, 'cm');
     await show();

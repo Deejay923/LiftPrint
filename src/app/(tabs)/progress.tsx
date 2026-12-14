@@ -14,9 +14,9 @@ import {
   type Span,
 } from '@/components/ProgressSections';
 import { Screen, Segmented, T } from '@/components/ui';
-import { fromCm, listWaist, waistUnitFor } from '@/db/bodymeasurements';
+import { displayWaist, listWaist, waistUnitFor } from '@/db/bodymeasurements';
 import { listWeighIns } from '@/db/bodyweight';
-import { HEALTH_FIELDS, healthBounds, healthDays, type HealthField } from '@/db/health';
+import { HEALTH_FIELDS, healthBounds, healthDays, TODAY_WAITS, type HealthField } from '@/db/health';
 import { goalsForRange, type Goals } from '@/db/goals';
 import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
@@ -66,8 +66,6 @@ function spanFor(range: TimeRange, today: string, first: string | null): Span {
 
 /** Card order on screen. */
 const HEALTH_ORDER: HealthField[] = ['steps', 'sleep_min', 'resting_hr', 'body_fat_pct', 'vo2max', 'active_kcal'];
-/** Totals that grow all day: today isn't averaged until it's over. */
-const TODAY_WAITS: readonly HealthField[] = ['steps', 'active_kcal'];
 
 export default function Progress() {
   const db = useSQLiteContext();
@@ -108,7 +106,7 @@ export default function Progress() {
         // Only the weigh-ins the chart draws, so the average line never starts above its own dots.
         ...weightSeries(weighIns, unit),
         hasAny: bounds.lastWeighIn != null,
-        waist: waists.map((w) => ({ x: parseLocalDate(w.date).getTime(), y: Math.round(fromCm(w.waist_cm, waistUnitFor(unit)) * 10) / 10 })),
+        waist: waists.map((w) => ({ x: parseLocalDate(w.date).getTime(), y: displayWaist(w, waistUnitFor(unit)) })),
         headline: trendHeadline(weightTrend(recent, today), unit, bounds.lastWeighIn, today),
       },
       health: HEALTH_ORDER.flatMap((field): HealthCardData[] => {

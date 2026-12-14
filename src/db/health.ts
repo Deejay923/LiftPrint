@@ -6,6 +6,9 @@ import type { Db } from './types';
 export const HEALTH_FIELDS = ['steps', 'active_kcal', 'resting_hr', 'sleep_min', 'body_fat_pct', 'vo2max'] as const;
 export type HealthField = (typeof HEALTH_FIELDS)[number];
 
+/** Totals that grow all day (steps, active calories): today isn't averaged until it's over (F11). */
+export const TODAY_WAITS: readonly HealthField[] = ['steps', 'active_kcal'];
+
 export interface HealthDayRow {
   date: string;
   steps: number | null;

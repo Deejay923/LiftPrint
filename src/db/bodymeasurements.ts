@@ -48,6 +48,15 @@ export async function saveWaist(db: Db, date: string, value: number, unit: Lengt
   );
 }
 
+/**
+ * The waist field of a weigh-in sheet: a value saves it, null (the field emptied) removes that day's
+ * waist. The field is prefilled with the day's waist, so emptying it is a deliberate removal.
+ */
+export async function saveOrClearWaist(db: Db, date: string, value: number | null, unit: LengthUnit): Promise<void> {
+  if (value == null) await deleteWaist(db, date);
+  else await saveWaist(db, date, value, unit);
+}
+
 export async function deleteWaist(db: Db, date: string): Promise<void> {
   await db.runAsync(`DELETE FROM body_measurements WHERE date = ?`, date);
 }

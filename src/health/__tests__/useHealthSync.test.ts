@@ -89,3 +89,22 @@ it('one type failing with an exception does not block a retry later', async () =
   await act(async () => {});
   expect(calls()).toEqual(['Steps:full', 'Steps:full']);
 });
+
+it('a type granted while a sync is running is imported when that sync ends, not 10 minutes later', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-14T12:00:00Z') });
+  let release!: () => void;
+  sync.mockImplementationOnce(() => new Promise((r) => (release = () => r(1))));
+  const { rerender } = await setup({ g: ['Steps'] });
+  await rerender({ g: ['Steps', 'BodyFat'], t: 2 }); // arrives mid-sync
+  await act(async () => release());
+  expect(calls()).toEqual(['Steps:full', 'Steps:recent', 'BodyFat:full']);
+});
+
+it('a full import that began before past data was allowed is done again', async () => {
+  let release!: () => void;
+  sync.mockImplementationOnce(() => new Promise((r) => (release = () => r(1))));
+  const { rerender } = await setup({ g: ['Weight'] });
+  await rerender({ g: ['Weight'], h: true }); // history allowed mid-import
+  await act(async () => release());
+  expect(calls()).toEqual(['Weight:full', 'Weight:full']);
+});

@@ -89,6 +89,16 @@ describe('demo history', () => {
     expect(await db.getAllAsync(`SELECT * FROM deleted_rows`)).toEqual([]);
   });
 
+  it('has Health days and waist readings for the Health cards (and none for VO2 max or active calories)', async () => {
+    const { db } = await demo();
+    const h = await db.getFirstAsync<Record<string, number>>(
+      `SELECT COUNT(*) AS days, COUNT(steps) AS steps, COUNT(sleep_min) AS sleep, COUNT(resting_hr) AS hr,
+              COUNT(body_fat_pct) AS fat, COUNT(vo2max) AS vo2, COUNT(active_kcal) AS active FROM health_days`,
+    );
+    expect(h).toEqual({ days: DEMO_WEEKS * 7, steps: DEMO_WEEKS * 7, sleep: DEMO_WEEKS * 7, hr: DEMO_WEEKS * 7, fat: DEMO_WEEKS, vo2: 0, active: 0 });
+    expect((await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM body_measurements`))?.n).toBe(DEMO_WEEKS);
+  });
+
   it('round-trips through Replace import', async () => {
     const { db, backup } = await demo();
     const target = createTestDb();

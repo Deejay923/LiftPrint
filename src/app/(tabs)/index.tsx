@@ -10,7 +10,7 @@ import { ResumeBanner } from '@/components/ResumeBanner';
 import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
 import { WeighInCard } from '@/components/WeighInCard';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
-import { getWaist, saveWaist, waistUnitFor, type Waist } from '@/db/bodymeasurements';
+import { getWaist, saveOrClearWaist, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
@@ -95,7 +95,7 @@ export default function Today() {
 
   const logWeight = async (kg: number, input: number, waistInput: number | null) => {
     await saveWeighIn(db, toLocalDate(), kg, input, settings.unit);
-    if (waistInput != null) await saveWaist(db, toLocalDate(), waistInput, waistUnitFor(settings.unit));
+    await saveOrClearWaist(db, toLocalDate(), waistInput, waistUnitFor(settings.unit));
     await load();
   };
 

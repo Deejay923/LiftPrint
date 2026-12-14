@@ -15,6 +15,12 @@ appId: com.dj923.fitnessapp
     element:
       text: "Finish a workout to see training trends"
 
+# No Health data yet: one card points to Profile instead of a wall of empty charts.
+- scrollUntilVisible:
+    element:
+      id: "progress-health-empty"
+- assertVisible: "Steps, sleep and more can show here"
+
 - runFlow:
     file: subflows/import-backup.yaml
     env:
@@ -45,6 +51,37 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "progress-muscles-how"
 - assertVisible: ".*Secondary muscles count as half a set.*"
+
+# Health cards (stage 7e): the DEMO backup has steps, sleep, resting heart rate, body fat and a waist
+# reading each week, but no VO2 max or active calories, so those cards must stay hidden.
+- scrollUntilVisible:
+    element:
+      id: "progress-waist"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: "progress-steps-chart"
+- assertVisible:
+    id: "progress-steps-headline"
+    text: ".*steps per day"
+- scrollUntilVisible:
+    element:
+      id: "progress-sleep-chart"
+- assertVisible:
+    id: "progress-sleep-headline"
+    text: ".* per night"
+- scrollUntilVisible:
+    element:
+      id: "progress-resting-hr"
+- scrollUntilVisible:
+    element:
+      id: "progress-body-fat"
+- assertNotVisible:
+    id: "progress-vo2max"
+- assertNotVisible:
+    id: "progress-active-kcal"
+- assertNotVisible:
+    id: "progress-health-empty"
 
 # The range toggle responds.
 - scrollUntilVisible:

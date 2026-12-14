@@ -211,6 +211,34 @@ export async function insertDemoLogs(db: Db): Promise<void> {
       }
     }
   }
+  // Health Connect days (every day of the 17 weeks) and a waist reading every Monday, for the Health
+  // cards and the waist chart. Steps vary with the weekday, sleep with the week, body fat is read
+  // on Mondays only (a reading, not a daily value); active calories and VO2 max are left empty on
+  // purpose, so the flow can also check that a card without data stays hidden.
+  for (let w = 0; w < DEMO_WEEKS; w++) {
+    const monday = addDays(DEMO_FIRST_DAY, w * 7);
+    for (let d = 0; d < 7; d++) {
+      const date = addDays(monday, d);
+      const at = `${date}T23:00:00.000Z`;
+      await db.runAsync(
+        `INSERT INTO health_days (date, steps, resting_hr, sleep_min, body_fat_pct, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        date,
+        6000 + ((w * 5 + d * 3) % 7) * 700,
+        58 - Math.floor(w / 6) + (d % 3),
+        400 + ((w + d * 2) % 6) * 12,
+        d === 0 ? Math.round((19.5 - w * 0.05) * 10) / 10 : null,
+        at, at,
+      );
+    }
+    const at = `${monday}T12:00:00.000Z`;
+    const inches = Math.round((34 + w * 0.05 - (w % 4) * 0.1) * 10) / 10;
+    await db.runAsync(
+      `INSERT INTO body_measurements (id, date, waist_cm, waist_input, input_unit, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'in', ?, ?)`,
+      id('waist', w), monday, inches * 2.54, inches, at, at,
+    );
+  }
   // migrateDb seeded one goal_history row dated 'today'; move it to the first day (UPDATE leaves
   // no tombstone, DELETE would) and add the later change.
   const at = '2026-08-03T00:00:00.000Z';
