@@ -46,7 +46,8 @@ export default function ExercisePicker() {
   const { c } = useTheme();
   const aw = useActiveWorkout();
   /**
-   * for=routine: hand the selection to the routine builder instead of the workout.
+   * for=routine | edit: hand the selection to the routine builder or a past workout's edit
+   * screen instead of the workout in progress.
    * replace=<key>: pick exactly one exercise to swap in for the routine item or workout exercise.
    */
   const { for: target, replace, similar } = useLocalSearchParams<{ for?: string; replace?: string; similar?: string }>();
@@ -87,8 +88,8 @@ export default function ExercisePicker() {
   /** Replace mode: one tap picks. Sets, position and notes stay; only the exercise changes. */
   const pickReplacement = async (id: string) => {
     if (adding) return;
-    if (target === 'routine') {
-      pickerResult.set([id], replace);
+    if (target === 'routine' || target === 'edit') {
+      pickerResult.set(target, [id], replace);
       router.back();
       return;
     }
@@ -110,8 +111,8 @@ export default function ExercisePicker() {
 
   const add = async () => {
     if (adding) return;
-    if (target === 'routine') {
-      pickerResult.set(selected);
+    if (target === 'routine' || target === 'edit') {
+      pickerResult.set(target, selected);
       router.back();
       return;
     }

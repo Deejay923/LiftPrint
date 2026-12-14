@@ -50,7 +50,7 @@ beforeEach(async () => {
   await migrateDb(mockDb);
   mockParams = { id: 'new' };
   mockRouter.back.mockClear();
-  pickerResult.take();
+  pickerResult.take('routine');
 });
 afterEach(() => act(() => resetDialogs()));
 
@@ -68,7 +68,7 @@ describe('Routine builder', () => {
   });
 
   it('adds picked exercises with their scheme, adds, removes and deletes sets, and saves', async () => {
-    pickerResult.set([BENCH]);
+    pickerResult.set('routine', [BENCH]);
     await setup();
     expect(await screen.findByText('Bench Press (Barbell)')).toBeOnTheScreen();
     // A compound gets the Profile compound default: Heavy compound, 4 × 5–8.
@@ -105,7 +105,7 @@ describe('Routine builder', () => {
   });
 
   it('switches equipment in one tap and keeps the sets', async () => {
-    pickerResult.set([BENCH]);
+    pickerResult.set('routine', [BENCH]);
     await setup();
     await screen.findByText('Bench Press (Barbell)');
     await fireEvent.press(screen.getAllByTestId('routine-remove-set')[0]);
@@ -117,7 +117,7 @@ describe('Routine builder', () => {
   });
 
   it('opens the picker in replace mode with similar suggestions for that exercise', async () => {
-    pickerResult.set([BENCH]);
+    pickerResult.set('routine', [BENCH]);
     await setup();
     await screen.findByText('Bench Press (Barbell)');
     mockRouter.push.mockClear();
@@ -129,7 +129,7 @@ describe('Routine builder', () => {
   });
 
   it('blocks a rep range with min above max', async () => {
-    pickerResult.set([BENCH]);
+    pickerResult.set('routine', [BENCH]);
     await setup();
     await screen.findByText('Bench Press (Barbell)');
     await fireEvent.changeText(screen.getByTestId('routine-name'), 'Push');

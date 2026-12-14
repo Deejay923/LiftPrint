@@ -45,10 +45,9 @@ appId: com.dj923.fitnessapp
     id: "finish-workout"
 - tapOn:
     id: "dialog-default"
-- assertVisible: "Workout saved"
-# Done | Save as routine
+- assertVisible: "Workout complete"
 - tapOn:
-    id: "dialog-cancel"
+    id: "summary-done"
 - tapOn: "Profile"
 - scrollUntilVisible:
     element:

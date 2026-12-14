@@ -6,7 +6,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Dialog } from '@/components/Dialog';
 import { ResumeBanner } from '@/components/ResumeBanner';
 import { ActionSheet, type SheetOption } from '@/components/Sheet';
-import { Button, Card, EmptyState, ListItem, Row, Screen, SectionTitle, T } from '@/components/ui';
+import { Button, Card, EmptyState, Row, Screen, SectionTitle, T } from '@/components/ui';
+import { WorkoutListRow } from '@/components/WorkoutListRow';
+import { listWorkouts, type WorkoutListItem } from '@/db/history';
 import {
   deleteFolder,
   deleteRoutine,
@@ -21,10 +23,9 @@ import {
   type RoutineRow,
   type RoutineSummary,
 } from '@/db/routines';
-import { ActiveWorkoutExistsError, recentWorkouts, type WorkoutSummary } from '@/db/workouts';
-import { formatDateLabel, formatDuration } from '@/lib/dates';
-import { formatWeight } from '@/lib/units';
+import { ActiveWorkoutExistsError } from '@/db/workouts';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { historyEvents } from '@/state/historyEvents';
 import { routineEvents } from '@/state/routineEvents';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -36,7 +37,7 @@ export default function Workout() {
   const { c } = useTheme();
   const { settings } = useSettings();
   const aw = useActiveWorkout();
-  const [recent, setRecent] = useState<WorkoutSummary[] | null>(null);
+  const [recent, setRecent] = useState<{ items: WorkoutListItem[]; more: boolean } | null>(null);
   const [routines, setRoutines] = useState<RoutineSummary[] | null>(null);
   const [next, setNext] = useState<Next>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -47,7 +48,7 @@ export default function Workout() {
   const activeId = aw.full?.workout.id;
 
   const refresh = useCallback(() => {
-    recentWorkouts(db, 15).then(setRecent);
+    void listWorkouts(db, { limit: 5 }).then((p) => setRecent({ items: p.items, more: p.next != null }));
     listRoutines(db).then(setRoutines);
     listFolders(db).then(setFolders);
     upNext(db).then(setNext);
@@ -58,6 +59,7 @@ export default function Workout() {
     refresh();
   }, [refresh, activeId]);
   useEffect(() => routineEvents.subscribe(refresh), [refresh]);
+  useEffect(() => historyEvents.subscribe(refresh), [refresh]);
 
   const [starting, setStarting] = useState<string | null>(null);
   const begin = async (key: string, run: () => Promise<void>) => {
@@ -211,32 +213,25 @@ export default function Workout() {
         );
       })}
 
-      <SectionTitle>History</SectionTitle>
-      {recent && recent.length === 0 ? (
+      <SectionTitle
+        right={
+          recent?.more ? (
+            <Button title="See all" variant="ghost" onPress={() => router.push('/workout/history')} testID="history-see-all" />
+          ) : undefined
+        }
+      >
+        History
+      </SectionTitle>
+      {recent && recent.items.length === 0 ? (
         <Card>
           <EmptyState title="No workouts yet" message="Finished workouts show up here." />
         </Card>
       ) : null}
-      {recent && recent.length > 0 ? (
+      {recent && recent.items.length > 0 ? (
         <Card style={{ paddingVertical: 0 }}>
-          {recent.map(({ workout, exerciseNames, setCount, volumeKg }) => {
-            const mins =
-              workout.ended_at != null
-                ? formatDuration((new Date(workout.ended_at).getTime() - new Date(workout.started_at).getTime()) / 1000)
-                : '';
-            const stats = [
-              `${setCount} ${setCount === 1 ? 'set' : 'sets'}`,
-              mins,
-              volumeKg > 0 ? formatWeight(volumeKg, settings.unit) : '',
-            ].filter(Boolean);
-            return (
-              <ListItem
-                key={workout.id}
-                title={`${workout.name} · ${formatDateLabel(workout.local_date)}`}
-                subtitle={`${stats.join(' · ')}\n${exerciseNames.join(', ')}`}
-              />
-            );
-          })}
+          {recent.items.map((item) => (
+            <WorkoutListRow key={item.workout.id} item={item} unit={settings.unit} />
+          ))}
         </Card>
       ) : null}
 

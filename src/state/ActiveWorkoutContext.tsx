@@ -19,12 +19,14 @@ import {
 import { AppState, Platform } from 'react-native';
 
 import { getExercise, updateExercisePrefs, type ExercisePrefs } from '@/db/exercises';
-import { startFromRoutine } from '@/db/routines';
+import { priorBests, setsOf } from '@/db/history';
+import { startFromRoutine, startFromWorkout } from '@/db/routines';
 import { getScheme, listSchemes } from '@/db/schemes';
 import type { SetType } from '@/db/types';
 import * as repo from '@/db/workouts';
 import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
 import { countsAsWork, isPerSide, needsBodyweight } from '@/lib/load';
+import { prsInWorkout, type Bests, type PrHit } from '@/lib/prs';
 import {
   cancelRestEnd,
   ensureNotificationPermission,
@@ -37,6 +39,7 @@ import {
 import { expandScheme, resolveScheme } from '@/lib/schemes';
 import { reexpressWeights, type WeightUnit } from '@/lib/units';
 import type { WarmupStep } from '@/lib/warmup';
+import { historyEvents } from '@/state/historyEvents';
 import { useSettings } from '@/state/SettingsContext';
 
 const WRITE_DELAY_MS = 300;
@@ -70,6 +73,8 @@ interface ActiveWorkoutValue {
   loading: boolean;
   /** Last session's completed sets, per exercise id. */
   previous: Record<string, SetRow[]>;
+  /** Records broken so far in this workout, by set id (derived: unticking removes them). */
+  prs: Map<string, PrHit[]>;
   /** Set when notification permission was refused: the timer then only runs in the app. */
   notificationsOff: boolean;
   /** A set waiting for the user's body weight before it can be ticked. */
@@ -77,6 +82,8 @@ interface ActiveWorkoutValue {
   start: () => Promise<void>;
   /** Starts a workout from a routine (ActiveWorkoutExistsError if one is in progress). */
   startRoutine: (routineId: string) => Promise<void>;
+  /** Starts a new workout like a past one (ActiveWorkoutExistsError if one is in progress). */
+  startRepeat: (workoutId: string) => Promise<void>;
   /** New rep range for an exercise's working sets that aren't ticked yet. */
   setRepRange: (weId: string, min: number, max: number) => Promise<void>;
   addExercises: (exerciseIds: string[]) => Promise<void>;
@@ -148,6 +155,12 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
   const pending = useRef(new Map<string, SetPatch>());
   /** Sets whose tick is still being saved; a second tap meanwhile is ignored. */
   const ticking = useRef(new Set<string>());
+  /**
+   * Records from finished workouts, per exercise id, for judging ticks. Loaded once per exercise
+   * per workout; past workouts can't change mid-workout except through an edit, which clears it.
+   */
+  const bestsCache = useRef<{ workoutId: string | null; byExercise: Map<string, Bests> }>({ workoutId: null, byExercise: new Map() });
+  const [bests, setBests] = useState<Map<string, Bests>>(new Map());
   /** The exercise the current rest follows, so a rescheduled alert still names it. */
   const restExercise = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,11 +175,26 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   const loadPrevious = useCallback(
     async (f: WorkoutFull | null) => {
-      if (!f) return setPrevious({});
+      if (!f) {
+        setPrevious({});
+        bestsCache.current = { workoutId: null, byExercise: new Map() };
+        setBests(new Map());
+        return;
+      }
       const entries = await Promise.all(
         f.exercises.map(async (e) => [e.exercise.id, await repo.getPreviousSets(db, e.exercise.id, f.workout.id)] as const),
       );
       setPrevious(Object.fromEntries(entries));
+      const cache = bestsCache.current;
+      if (cache.workoutId !== f.workout.id) bestsCache.current = { workoutId: f.workout.id, byExercise: new Map() };
+      const byExercise = bestsCache.current.byExercise;
+      let added = false;
+      for (const { exercise } of f.exercises) {
+        if (byExercise.has(exercise.id)) continue;
+        byExercise.set(exercise.id, await priorBests(db, exercise, f.workout.id));
+        added = true;
+      }
+      if (added || cache.workoutId !== f.workout.id) setBests(new Map(byExercise));
     },
     [db],
   );
@@ -194,6 +222,16 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, [reload]);
+
+  // A past workout was edited or deleted: its records may have changed.
+  useEffect(
+    () =>
+      historyEvents.subscribe(() => {
+        bestsCache.current = { workoutId: null, byExercise: new Map() };
+        void loadPrevious(fullRef.current);
+      }),
+    [loadPrevious],
+  );
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -225,6 +263,16 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     (routineId: string) => begin(() => startFromRoutine(db, routineId, new Date(), settings.unit)),
     [begin, db, settings.unit],
   );
+  const startRepeat = useCallback(
+    (workoutId: string) => begin(() => startFromWorkout(db, workoutId, new Date(), settings.unit)),
+    [begin, db, settings.unit],
+  );
+
+  const prs = useMemo(() => (full ? workoutPrs(full, bests) : new Map<string, PrHit[]>()), [full, bests]);
+  const bestsRef = useRef(bests);
+  useEffect(() => {
+    bestsRef.current = bests;
+  }, [bests]);
 
   // Keep the ongoing notification in step with the workout. Keyed on what it shows, so
   // typing weights doesn't re-post it.
@@ -363,7 +411,11 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       setFull((f) => (f ? applySetPatch(f, setId, tickPatch) : f));
       const { restUntil } = await repo.completeSet(db, setId, completing, now);
       if (completing) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        const isPr = fullRef.current != null && workoutPrs(fullRef.current, bestsRef.current).has(setId);
+        (isPr
+          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+        ).catch(() => {});
         setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
         await startRest(restUntil, entry.exercise.name);
       }
@@ -423,10 +475,12 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       full,
       loading,
       previous,
+      prs,
       notificationsOff,
       bodyweightNeeded: pendingTick != null,
       start,
       startRoutine,
+      startRepeat,
       setRepRange: (weId, min, max) => structural(() => repo.setRepRange(db, weId, min, max)),
       addExercises,
       replaceExercise,
@@ -487,10 +541,12 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       full,
       loading,
       previous,
+      prs,
       notificationsOff,
       pendingTick,
       start,
       startRoutine,
+      startRepeat,
       addExercises,
       replaceExercise,
       changeScheme,
@@ -507,6 +563,20 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Every PR in the workout in progress, judged per exercise against finished workouts. */
+function workoutPrs(full: WorkoutFull, bests: Map<string, Bests>): Map<string, PrHit[]> {
+  const out = new Map<string, PrHit[]>();
+  const done = new Set<string>();
+  for (const { exercise } of full.exercises) {
+    if (done.has(exercise.id)) continue;
+    done.add(exercise.id);
+    const prior = bests.get(exercise.id);
+    if (!prior) continue;
+    for (const [id, hits] of prsInWorkout(exercise, setsOf(full, exercise.id), prior)) out.set(id, hits);
+  }
+  return out;
 }
 
 /** Latest weigh-in from the app, else Health Connect's; null means ask the user. */

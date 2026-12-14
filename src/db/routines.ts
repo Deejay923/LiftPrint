@@ -384,6 +384,30 @@ export async function startFromRoutine(
 }
 
 /**
+ * "Repeat workout": starts a new workout with a past workout's exercises and the sets it did
+ * (types and targets; weights pre-fill from history as usual). Not linked to a routine, so it
+ * never asks to update one. Throws ActiveWorkoutExistsError if a workout is in progress.
+ */
+export async function startFromWorkout(
+  db: Db,
+  workoutId: string,
+  now: Date = new Date(),
+  fallbackUnit: WeightUnit = 'lb',
+): Promise<WorkoutRow> {
+  const source = await db.getFirstAsync<WorkoutRow>(`SELECT * FROM workouts WHERE id = ?`, workoutId);
+  if (!source) throw new Error('That workout no longer exists.');
+  const shape = await workoutShape(db, workoutId, true);
+  let workout: WorkoutRow | null = null;
+  await db.withTransactionAsync(async () => {
+    workout = await startWorkout(db, { name: source.name, now });
+    for (const ex of shape) {
+      await insertExercise(db, workout.id, ex.exercise_id, plannedSets(ex.sets), fallbackUnit, ex.scheme_id ?? null);
+    }
+  });
+  return workout!;
+}
+
+/**
  * The shape of a workout as a routine: its exercises in order and every set's type and targets.
  * `completedOnly` keeps just the ticked sets (for "Save as routine" after finishing).
  */
@@ -436,6 +460,8 @@ export async function routineFromWorkout(db: Db, workoutId: string, name: string
 export interface RoutineDiff {
   added: string[];
   removed: string[];
+  /** An exercise replaced by another in the same place: "Bench Press → Dumbbell Bench Press". */
+  swapped: { from: string; to: string }[];
   /** Working-set count changes, e.g. Bench Press 3 → 4. */
   sets: { name: string; from: number; to: number }[];
   /** Exercises whose set scheme changed. */
@@ -463,8 +489,20 @@ export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names:
   const rKeys = occurrenceKeys(routine.exercises.map((e) => e.re.exercise_id));
   const wKeys = occurrenceKeys(shape.map((e) => e.exercise_id));
   const nameOf = (key: string) => names.get(key.split('#')[0]) ?? 'Exercise';
-  const added = wKeys.filter((k) => !rKeys.includes(k)).map(nameOf);
-  const removed = rKeys.filter((k) => !wKeys.includes(k)).map(nameOf);
+  const addedKeys = wKeys.filter((k) => !rKeys.includes(k));
+  const removedKeys = rKeys.filter((k) => !wKeys.includes(k));
+  // Removed at position i and added at the same position i: a swap, not "1 added, 1 removed".
+  const swapped: RoutineDiff['swapped'] = [];
+  for (const rk of [...removedKeys]) {
+    const i = rKeys.indexOf(rk);
+    const wk = wKeys[i];
+    if (wk == null || !addedKeys.includes(wk)) continue;
+    swapped.push({ from: nameOf(rk), to: nameOf(wk) });
+    removedKeys.splice(removedKeys.indexOf(rk), 1);
+    addedKeys.splice(addedKeys.indexOf(wk), 1);
+  }
+  const added = addedKeys.map(nameOf);
+  const removed = removedKeys.map(nameOf);
   const sets: RoutineDiff['sets'] = [];
   const schemes: string[] = [];
   rKeys.forEach((k, i) => {
@@ -477,17 +515,18 @@ export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names:
   });
   const common = wKeys.filter((k) => rKeys.includes(k));
   const reordered = common.join() !== rKeys.filter((k) => wKeys.includes(k)).join();
-  return { added, removed, sets, schemes, reordered };
+  return { added, removed, swapped, sets, schemes, reordered };
 }
 
 export function diffHasChanges(d: RoutineDiff): boolean {
-  return d.added.length > 0 || d.removed.length > 0 || d.sets.length > 0 || d.schemes.length > 0 || d.reordered;
+  return d.added.length > 0 || d.removed.length > 0 || d.swapped.length > 0 || d.sets.length > 0 || d.schemes.length > 0 || d.reordered;
 }
 
 /** "1 exercise added (Dips), Bench Press: 3 → 4 sets." */
 export function describeDiff(d: RoutineDiff): string {
   const parts: string[] = [];
   const list = (names: string[]) => names.join(', ');
+  for (const s of d.swapped) parts.push(`${s.from} → ${s.to}`);
   if (d.added.length) parts.push(`${d.added.length} ${d.added.length === 1 ? 'exercise' : 'exercises'} added (${list(d.added)})`);
   if (d.removed.length) parts.push(`${d.removed.length} removed (${list(d.removed)})`);
   for (const s of d.sets) parts.push(`${s.name}: ${s.from} → ${s.to} sets`);

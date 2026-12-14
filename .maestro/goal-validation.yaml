@@ -16,6 +16,9 @@ appId: com.dj923.fitnessapp
       text: "Start"
 - tapOn: "Start"
 - assertVisible: "Calorie goal should be between 800 and 8000."
-# Still on the onboarding form, not moved on to Today
-- assertVisible: "Start"
+# Still on the onboarding form, not moved on to Today. The error pushes the button down,
+# so scroll back to it rather than asserting it's on screen.
+- scrollUntilVisible:
+    element:
+      text: "Start"
 - assertNotVisible: "Daily goal:.*"

@@ -37,6 +37,10 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "goals-kcal"
     text: "2515"
+# The goal fields sit low on the screen: bring protein into view too.
+- scrollUntilVisible:
+    element:
+      id: "goals-protein"
 - assertVisible:
     id: "goals-protein"
     text: "185"

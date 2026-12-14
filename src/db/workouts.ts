@@ -260,6 +260,176 @@ export async function discardWorkout(db: Db, workoutId: string): Promise<void> {
   await db.runAsync(`DELETE FROM workouts WHERE id = ?`, workoutId);
 }
 
+/** Deletes a finished workout; its exercises and sets go with it (ON DELETE CASCADE). */
+export async function deleteWorkout(db: Db, workoutId: string): Promise<void> {
+  await db.runAsync(`DELETE FROM workouts WHERE id = ? AND status = 'done'`, workoutId);
+}
+
+/* ───────── Editing a finished workout ───────── */
+
+/** One exercise of a workout being edited. `id` is its workout_exercises id (new rows get a fresh id). */
+export interface DraftWorkoutExercise {
+  id: string;
+  exercise_id: string;
+  notes: string | null;
+  scheme_id: string | null;
+  sets: SetRow[];
+}
+
+/** An in-memory copy of a finished workout. Nothing is written until saveWorkoutEdit. */
+export interface WorkoutDraft {
+  id: string;
+  name: string;
+  notes: string | null;
+  /** ISO time; local_date is worked out from it on save. */
+  started_at: string;
+  duration_s: number;
+  exercises: DraftWorkoutExercise[];
+}
+
+export function draftFromWorkout(full: WorkoutFull): WorkoutDraft {
+  const { workout } = full;
+  const ended = workout.ended_at ? new Date(workout.ended_at).getTime() : new Date(workout.started_at).getTime();
+  return {
+    id: workout.id,
+    name: workout.name,
+    notes: workout.notes,
+    started_at: workout.started_at,
+    duration_s: Math.max(0, Math.round((ended - new Date(workout.started_at).getTime()) / 1000)),
+    exercises: full.exercises.map(({ we, sets }) => ({
+      id: we.id,
+      exercise_id: we.exercise_id,
+      notes: we.notes,
+      scheme_id: we.scheme_id,
+      sets: sets.map((s) => ({ ...s })),
+    })),
+  };
+}
+
+export class WorkoutEditError extends Error {}
+
+const SET_VALUE_COLUMNS = [
+  'type',
+  'weight_kg',
+  'weight_input',
+  'input_unit',
+  'right_weight_kg',
+  'right_weight_input',
+  'reps',
+  'reps_left',
+  'reps_right',
+  'bodyweight_kg',
+  'duration_s',
+  'distance_m',
+  'target_rep_min',
+  'target_rep_max',
+  'target_to_failure',
+  'target_rir',
+  'rest_after_s',
+] as const;
+
+/**
+ * Writes an edited workout in one transaction. Exercises and sets keep their ids where they
+ * still exist; removed ones are deleted, new ones inserted. Unticked sets are dropped and
+ * exercises left with none are removed, the same as Finish. local_date follows the new start.
+ */
+export async function saveWorkoutEdit(db: Db, draft: WorkoutDraft): Promise<void> {
+  const name = draft.name.trim();
+  if (!name) throw new WorkoutEditError('Give the workout a name.');
+  const start = new Date(draft.started_at);
+  if (Number.isNaN(start.getTime())) throw new WorkoutEditError('The start time is not a valid date.');
+  const exercises = draft.exercises
+    .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completed) }))
+    .filter((e) => e.sets.length > 0);
+  if (exercises.length === 0) throw new WorkoutEditError('A workout needs at least one ticked set. Delete it instead?');
+
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<WorkoutRow>(`SELECT * FROM workouts WHERE id = ?`, draft.id);
+    if (!row) throw new WorkoutEditError('This workout no longer exists.');
+    if (row.status !== 'done') throw new WorkoutEditError('Finish this workout before editing it here.');
+    const now = nowIso();
+    const ended = new Date(start.getTime() + Math.max(0, draft.duration_s) * 1000);
+    await db.runAsync(
+      `UPDATE workouts SET name = ?, notes = ?, started_at = ?, ended_at = ?, local_date = ?, updated_at = ? WHERE id = ?`,
+      name,
+      draft.notes?.trim() || null,
+      start.toISOString(),
+      ended.toISOString(),
+      toLocalDate(start),
+      now,
+      draft.id,
+    );
+
+    const existingWe = await db.getAllAsync<{ id: string }>(`SELECT id FROM workout_exercises WHERE workout_id = ?`, draft.id);
+    const keepWe = new Set(exercises.map((e) => e.id));
+    for (const { id } of existingWe) {
+      if (!keepWe.has(id)) await db.runAsync(`DELETE FROM workout_exercises WHERE id = ?`, id);
+    }
+    const ownWe = new Set(existingWe.map((w) => w.id));
+
+    for (let i = 0; i < exercises.length; i++) {
+      const ex = exercises[i];
+      if (ownWe.has(ex.id)) {
+        await db.runAsync(
+          `UPDATE workout_exercises SET exercise_id = ?, position = ?, notes = ?, scheme_id = ?, updated_at = ? WHERE id = ?`,
+          ex.exercise_id,
+          i,
+          ex.notes?.trim() || null,
+          ex.scheme_id,
+          now,
+          ex.id,
+        );
+      } else {
+        await db.runAsync(
+          `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, scheme_id, notes, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          ex.id,
+          draft.id,
+          ex.exercise_id,
+          i,
+          ex.scheme_id,
+          ex.notes?.trim() || null,
+          now,
+          now,
+        );
+      }
+
+      const existingSets = await db.getAllAsync<{ id: string }>(`SELECT id FROM sets WHERE workout_exercise_id = ?`, ex.id);
+      const keepSets = new Set(ex.sets.map((s) => s.id));
+      for (const { id } of existingSets) {
+        if (!keepSets.has(id)) await db.runAsync(`DELETE FROM sets WHERE id = ?`, id);
+      }
+      const ownSets = new Set(existingSets.map((s) => s.id));
+      for (let j = 0; j < ex.sets.length; j++) {
+        const s = ex.sets[j];
+        const values = SET_VALUE_COLUMNS.map((c) => (s[c] ?? (c === 'target_to_failure' ? 0 : null)) as string | number | null);
+        if (ownSets.has(s.id)) {
+          await db.runAsync(
+            `UPDATE sets SET position = ?, ${SET_VALUE_COLUMNS.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+            j,
+            ...values,
+            now,
+            s.id,
+          );
+        } else {
+          const cols = ['id', 'workout_exercise_id', 'position', ...SET_VALUE_COLUMNS, 'completed', 'completed_at', 'created_at', 'updated_at'];
+          await db.runAsync(
+            `INSERT INTO sets (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+            s.id,
+            ex.id,
+            j,
+            ...values,
+            1,
+            s.completed_at ?? ended.toISOString(),
+            now,
+            now,
+          );
+        }
+      }
+    }
+  });
+}
+
 export interface WorkoutSummary {
   workout: WorkoutRow;
   exerciseNames: string[];

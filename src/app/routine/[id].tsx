@@ -96,7 +96,7 @@ export default function RoutineBuilder() {
   // Exercises chosen in the picker arrive here when the builder is shown again.
   useFocusEffect(
     useCallback(() => {
-      const sel = pickerResult.take();
+      const sel = pickerResult.take('routine');
       if (!sel?.ids.length) return;
       if (sel.replace) return void swapExercise(sel.replace, sel.ids[0]);
       void (async () => {

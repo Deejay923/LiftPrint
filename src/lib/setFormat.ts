@@ -58,6 +58,21 @@ export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 
   return load ? `${load} × ${reps}` : `× ${reps}`;
 }
 
+/** A logged set with units, for reading back: "100 kg × 5", "BW +10 kg × 8", "20 kg assist × 8". */
+export function formatLoggedSet(set: SetRow, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'>, unit: WeightUnit): string {
+  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') return formatPrevious(set, ex, unit);
+  const w = weightText(set, unit);
+  const rw = set.right_weight_kg != null ? rightWeightText(set, unit) : '';
+  const weights = rw && rw !== w ? `${w}/${rw}` : w;
+  const reps = isPerSide(set) ? `${set.reps_left ?? 0}/${set.reps_right ?? 0}` : String(set.reps ?? 0);
+  const added = w !== '' && Number(w) !== 0;
+  let load: string;
+  if (ex.load_type === 'assisted') load = added ? `${weights} ${unit} assist` : 'BW';
+  else if (ex.load_type === 'bodyweight_plus' || ex.log_type === 'bodyweight_reps') load = added ? `BW +${weights} ${unit}` : 'BW';
+  else load = w ? `${weights} ${unit}` : '';
+  return load ? `${load} × ${reps}` : `${reps} reps`;
+}
+
 /** The values to copy from last time's set into this one (targets and type stay as planned). */
 export function copyFromPrevious(prev: SetRow): SetPatch {
   return {

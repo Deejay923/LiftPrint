@@ -38,6 +38,7 @@ import {
   finishWorkout,
   loadWorkout,
   removeExercise,
+  replaceExercise,
   setRepRange,
   startWorkout,
   updateSet,
@@ -50,6 +51,7 @@ jest.mock('@/lib/id', () => ({
 const BENCH = seedExerciseId('barbell-bench-press');
 const FLY = seedExerciseId('cable-fly');
 const DIPS = seedExerciseId('dips');
+const DB_BENCH = seedExerciseId('dumbbell-bench-press');
 
 const work = (min = 5, max = 8, rest = 150): DraftSet => ({ type: 'working', rep_min: min, rep_max: max, to_failure: false, rest_after_s: rest });
 
@@ -220,8 +222,16 @@ describe('routines', () => {
       const shape = await workoutShape(d, w.id);
       const names = new Map([[BENCH, 'Bench Press (Barbell)'], [FLY, 'Cable Fly'], [DIPS, 'Dips']]);
       const diff = routineDiff((await getRoutine(d, id))!, shape, names);
-      expect(diff).toEqual({ added: ['Dips'], removed: ['Cable Fly'], sets: [{ name: 'Bench Press (Barbell)', from: 3, to: 4 }], schemes: [], reordered: false });
-      expect(describeDiff(diff)).toBe('1 exercise added (Dips), 1 removed (Cable Fly), Bench Press (Barbell): 3 → 4 sets.');
+      // Cable Fly out and Dips in at the same place reads as a swap.
+      expect(diff).toEqual({
+        added: [],
+        removed: [],
+        swapped: [{ from: 'Cable Fly', to: 'Dips' }],
+        sets: [{ name: 'Bench Press (Barbell)', from: 3, to: 4 }],
+        schemes: [],
+        reordered: false,
+      });
+      expect(describeDiff(diff)).toBe('Cable Fly → Dips, Bench Press (Barbell): 3 → 4 sets.');
 
       await updateRoutineFromShape(d, id, shape);
       const r = (await getRoutine(d, id))!;
@@ -229,6 +239,31 @@ describe('routines', () => {
       expect(r.exercises[0].sets.map((s) => s.type)).toEqual(['warmup', 'working', 'working', 'working', 'working']);
       expect(r.exercises[0].sets[4]).toMatchObject({ rep_min: 5, rep_max: 8 }); // copied from the routine, not the workout
       expect(diffHasChanges(routineDiff(r, shape, names))).toBe(false);
+    });
+
+    it('keeps added and removed apart when they are in different places', async () => {
+      const d = await db();
+      const id = await saveRoutine(d, push());
+      const w = await startFromRoutine(d, id);
+      const full = (await loadWorkout(d, w.id))!;
+      await removeExercise(d, full.exercises[0].we.id);
+      await addExercise(d, w.id, DIPS, [{ type: 'working', target_rep_min: 8, target_rep_max: 12, target_to_failure: false, target_rir: null, rest_after_s: 90 }]);
+      const names = new Map([[BENCH, 'Bench Press (Barbell)'], [FLY, 'Cable Fly'], [DIPS, 'Dips']]);
+      const diff = routineDiff((await getRoutine(d, id))!, await workoutShape(d, w.id), names);
+      expect(diff).toMatchObject({ added: ['Dips'], removed: ['Bench Press (Barbell)'], swapped: [] });
+      expect(describeDiff(diff)).toBe('1 exercise added (Dips), 1 removed (Bench Press (Barbell)).');
+    });
+
+    it('describes Replace exercise as a swap', async () => {
+      const d = await db();
+      const id = await saveRoutine(d, push());
+      const w = await startFromRoutine(d, id);
+      const full = (await loadWorkout(d, w.id))!;
+      await replaceExercise(d, full.exercises[0].we.id, DB_BENCH);
+      const names = new Map([[BENCH, 'Bench Press (Barbell)'], [FLY, 'Cable Fly'], [DB_BENCH, 'Bench Press (Dumbbell)']]);
+      const diff = routineDiff((await getRoutine(d, id))!, await workoutShape(d, w.id), names);
+      expect(describeDiff(diff)).toBe('Bench Press (Barbell) → Bench Press (Dumbbell).');
+      expect(diffHasChanges(diff)).toBe(true);
     });
 
     it('has no changes for an unchanged workout', async () => {

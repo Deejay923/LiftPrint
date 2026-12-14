@@ -1,0 +1,51 @@
+# Log a workout, see the summary, open it from History, edit the reps, then delete it.
+appId: com.dj923.fitnessapp
+---
+- runFlow: onboarding.yaml
+- tapOn: "Workout"
+- runFlow: subflows/start-bench.yaml
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- tapOn:
+    id: "finish-workout"
+- tapOn:
+    id: "dialog-default"
+- assertVisible: "Workout complete"
+# First session of the lift: the baseline, so no records.
+- assertVisible: ".*first session sets the baseline.*"
+- assertVisible:
+    id: "past-set"
+    text: "135 lb × 10"
+- tapOn:
+    id: "summary-done"
+
+# Open it again from the History list on the Workout tab.
+- scrollUntilVisible:
+    element:
+      text: ".*Bench Press \\(Barbell\\).*"
+- tapOn: ".*Bench Press \\(Barbell\\).*"
+- assertVisible:
+    id: "workout-stats"
+- tapOn:
+    id: "workout-menu"
+- tapOn: "Edit"
+- assertVisible: "Edit workout"
+- tapOn:
+    id: "set-reps"
+    index: 0
+- eraseText: 4
+- inputText: "7"
+- hideKeyboard
+- tapOn:
+    id: "edit-save"
+- assertVisible:
+    id: "past-set"
+    text: "135 lb × 7"
+
+- tapOn:
+    id: "workout-menu"
+- tapOn: "Delete workout"
+- tapOn:
+    id: "dialog-destructive"
+- assertVisible: "No workouts yet"

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
 import { EquipmentChip } from '@/components/EquipmentChip';
+import { PrLine } from '@/components/PrLine';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
 import { SchemePickerSheet } from '@/components/SchemePickerSheet';
 import { RestBar } from '@/components/RestBar';
@@ -14,24 +15,16 @@ import { COL, SetRow, STRIPE } from '@/components/SetRow';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
-import {
-  describeDiff,
-  diffHasChanges,
-  getRoutine,
-  routineDiff,
-  routineFromWorkout,
-  updateRoutineFromShape,
-  workoutShape,
-} from '@/db/routines';
+import { workoutShape } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
 import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
 import { isCompound, isUnilateral } from '@/lib/exercise';
-import { countsAsWork, setVolumeKg } from '@/lib/load';
 import { alignPrevious } from '@/lib/previous';
 import { bumpedWeight, failureFeedback, isFirstFailure, progressionFor } from '@/lib/progression';
+import { describeHit, type PrHit } from '@/lib/prs';
 import { describeSets, FAILURE_CAUTION_SLUGS, failureWindow, guidedLine, type Scheme } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import {
@@ -39,14 +32,13 @@ import {
   distanceUnitFor,
   exerciseUnit,
   formatNumber,
-  formatWeight,
   makeStoredWeight,
   parseDecimal,
   type WeightUnit,
 } from '@/lib/units';
 import { warmupRamp } from '@/lib/warmup';
 import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { routineEvents } from '@/state/routineEvents';
+import { finishResult } from '@/state/finishResult';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, useTheme } from '@/theme';
 
@@ -69,6 +61,8 @@ export default function ActiveWorkout() {
   const [schemeFor, setSchemeFor] = useState<WorkoutExerciseFull | null>(null);
   const [sideFor, setSideFor] = useState<WorkoutExerciseFull | null>(null);
   const [schemes, setSchemes] = useState<Scheme[]>([]);
+  /** Between Finish and the summary screen: hides the "no workout" state for that moment. */
+  const [finishing, setFinishing] = useState(false);
   const now = useNow(1000, aw.full != null);
 
   // Names for the scheme labels; refreshed when the picker closes (a scheme may have been added).
@@ -86,6 +80,7 @@ export default function ActiveWorkout() {
     [tipSeen, update],
   );
 
+  if (finishing) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!aw.full) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -127,74 +122,24 @@ export default function ActiveWorkout() {
         {
           text: 'Finish',
           onPress: async () => {
-            const volume = exercises.reduce(
-              (sum, e) => sum + e.sets.reduce((v, s) => v + setVolumeKg(s, e.exercise.load_type), 0),
-              0,
-            );
-            // Same rule as History: warm-ups don't count as sets.
-            const done = exercises.reduce((n, e) => n + e.sets.filter(countsAsWork).length, 0);
-            const summary = `${done} ${done === 1 ? 'set' : 'sets'} in ${formatDuration(elapsed)}${volume > 0 ? ` · ${formatWeight(volume, settings.unit)} lifted` : ''}.`;
-            // The routine prompt compares what the user set up (sets added or deleted, exercises
-            // added or removed), not what got ticked, so skipping a set at the gym doesn't nag.
-            const routineId = workout.routine_id;
-            const shape = routineId ? await workoutShape(db, workout.id) : null;
-            router.back();
-            await aw.finish();
-            await afterFinish(workout.id, routineId, shape, summary);
+            // The routine card on the summary compares what the user set up (sets added or
+            // deleted, exercises added or removed), not what got ticked, so skipping a set at
+            // the gym doesn't nag. Unticked sets are gone after Finish, so take the shape now.
+            setFinishing(true);
+            if (workout.routine_id) finishResult.set(workout.id, await workoutShape(db, workout.id));
+            try {
+              await aw.finish();
+            } catch (e) {
+              setFinishing(false);
+              Dialog.alert("Couldn't finish the workout", e instanceof Error ? e.message : String(e));
+              return;
+            }
+            router.replace({ pathname: '/workout/[id]', params: { id: workout.id, summary: '1' } });
           },
         },
       ],
     );
   };
-
-  async function afterFinish(
-    workoutId: string,
-    routineId: string | null,
-    shape: Awaited<ReturnType<typeof workoutShape>> | null,
-    summary: string,
-  ) {
-    const routine = routineId ? await getRoutine(db, routineId) : null;
-    if (routine && shape) {
-      const names = new Map(exercises.map((e) => [e.exercise.id, e.exercise.name]));
-      for (const e of routine.exercises) names.set(e.exercise.id, e.exercise.name);
-      const diff = routineDiff(routine, shape, names);
-      if (!diffHasChanges(diff)) return Dialog.alert('Workout saved', summary);
-      return Dialog.alert('Workout saved', `${summary}\n\nUpdate “${routine.routine.name}” with today's changes? ${describeDiff(diff)}`, [
-        { text: 'Keep routine', style: 'cancel' },
-        {
-          text: 'Update routine',
-          onPress: async () => {
-            try {
-              await updateRoutineFromShape(db, routine.routine.id, shape);
-              routineEvents.emit();
-            } catch (e) {
-              Dialog.alert("Couldn't update the routine", e instanceof Error ? e.message : String(e));
-            }
-          },
-        },
-      ]);
-    }
-    Dialog.alert('Workout saved', summary, [
-      { text: 'Done', style: 'cancel' },
-      {
-        text: 'Save as routine',
-        onPress: () =>
-          Dialog.prompt('Save as routine', {
-            message: 'Saves the exercises and sets you did (not the weights; those come from your history).',
-            placeholder: 'e.g. Push',
-            validate: (t) => (t.trim() ? null : 'Give the routine a name.'),
-            onSubmit: async (name) => {
-              try {
-                await routineFromWorkout(db, workoutId, name.trim());
-                routineEvents.emit();
-              } catch (e) {
-                Dialog.alert("Couldn't save the routine", e instanceof Error ? e.message : String(e));
-              }
-            },
-          }),
-      },
-    ]);
-  }
 
   async function discardNow() {
     router.back();
@@ -327,6 +272,7 @@ export default function ActiveWorkout() {
             <ExerciseCard
               key={entry.we.id}
               entry={entry}
+              prs={aw.prs}
               unit={exerciseUnit(entry.sets, aw.previous[entry.exercise.id] ?? [], settings.unit)}
               previous={aw.previous[entry.exercise.id] ?? []}
               onUnitChange={aw.setExerciseUnit}
@@ -467,6 +413,7 @@ function BodyweightPrompt({ unit }: { unit: WeightUnit }) {
 
 const ExerciseCard = memo(function ExerciseCard({
   entry,
+  prs,
   unit,
   previous,
   onPatch,
@@ -487,6 +434,8 @@ const ExerciseCard = memo(function ExerciseCard({
   onDismissCaution,
 }: {
   entry: WorkoutExerciseFull;
+  /** Records broken in this workout, by set id. */
+  prs: Map<string, PrHit[]>;
   /** This exercise's unit; can differ from the app-wide one (e.g. a kg-only machine). */
   unit: WeightUnit;
   onUnitChange: (weId: string, unit: WeightUnit) => void;
@@ -643,6 +592,7 @@ const ExerciseCard = memo(function ExerciseCard({
       ) : null}
       {entry.sets.map((s, i) => {
         const fb = guided ? failureFeedback(s, window, isFirstFailure(entry.sets, i)) : null;
+        const pr = prs.get(s.id);
         return (
           <View key={s.id}>
             <SetRow
@@ -656,6 +606,9 @@ const ExerciseCard = memo(function ExerciseCard({
               onToggle={onToggle}
               onLabelPress={onLabelPress}
             />
+            {pr ? (
+              <PrLine indent={COL.label + space.xs} text={`${describeHit(pr[0], unit)}${pr.length > 1 ? ` +${pr.length - 1} more` : ''}`} />
+            ) : null}
             {fb ? (
               <T variant="caption" color={fb.kind === 'in' ? c.success : c.warning} style={{ paddingLeft: COL.label + space.xs }} testID="failure-feedback">
                 {fb.message}

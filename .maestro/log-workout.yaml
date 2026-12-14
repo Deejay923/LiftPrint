@@ -18,10 +18,12 @@ tags:
 - assertVisible: "3 unticked sets will be removed\\."
 - tapOn:
     id: "dialog-default"
-- assertVisible: "Workout saved"
-# Done | Save as routine: Done is the cancel-style button.
+# Finish opens the summary screen (no routine, so it offers Save as routine).
+- assertVisible: "Workout complete"
+- assertVisible:
+    id: "save-as-routine"
 - tapOn:
-    id: "dialog-cancel"
+    id: "summary-done"
 - assertVisible:
     id: "start-workout"
 - assertVisible: ".*1 set.*"

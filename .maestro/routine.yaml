@@ -69,7 +69,14 @@ appId: com.dj923.fitnessapp
     id: "finish-workout"
 - tapOn:
     id: "dialog-default"
-- assertVisible: ".*Update “Push” with today's changes\\?.*"
+# The summary screen asks as a card, not a dialog.
+- assertVisible: "Workout complete"
+- assertVisible: "Update “Push”\\?"
 - assertVisible: ".*Bench Press \\(Barbell\\): 4 → 3 sets.*"
-- tapOn: "Keep routine"
+- tapOn:
+    id: "keep-routine"
+- assertNotVisible:
+    id: "keep-routine"
+- tapOn:
+    id: "summary-done"
 - assertVisible: "2 exercises · 7 sets"
