@@ -6,7 +6,7 @@ import { PromptSheet } from '@/components/Sheet';
 import { Button, Card, Row, T } from '@/components/ui';
 import { displayWaist, parseWaistInput, waistError, waistUnitFor, type Waist } from '@/db/bodymeasurements';
 import type { WeighIn } from '@/db/bodyweight';
-import { formatWeight, SCALE_NOTE, trendLine, type WeightTrend } from '@/lib/weight';
+import { formatWeight, trendLine, type WeightTrend } from '@/lib/weight';
 import { fromKg, toKg, type WeightUnit } from '@/lib/units';
 
 /** Parses a typed weight in `unit`; null when it isn't a plausible body weight. */
@@ -26,11 +26,15 @@ export function editValue(w: WeighIn, unit: WeightUnit): number {
   return w.weight_input != null && w.input_unit === unit ? w.weight_input : Math.round(fromKg(w.weight_kg, unit) * 10) / 10;
 }
 
-/** Today's weigh-in, the weekly trend, and the way into the full history. */
+/**
+ * Today's weigh-in, the weekly trend with the direction against your goal, and the way into the full
+ * history. The scale note lives in the Progress weight section, not on Today.
+ */
 export function WeighInCard({
   today,
   waist = null,
   trend,
+  direction = null,
   unit,
   onSave,
 }: {
@@ -38,6 +42,8 @@ export function WeighInCard({
   /** Today's waist, if one was entered. */
   waist?: Waist | null;
   trend: WeightTrend;
+  /** The weekly score's direction line ("On track"), shown after the trend; null without a profile. */
+  direction?: string | null;
   unit: WeightUnit;
   /** `waist` is what was typed in the waist unit (cm for kg, in for lb), or null when the field is empty (no waist today). */
   onSave: (kg: number, input: number, waist: number | null) => void | Promise<void>;
@@ -72,14 +78,17 @@ export function WeighInCard({
       <T variant="small" muted testID="weighin-trend">
         {trendLine(trend, unit)}
       </T>
+      {/* With no trend there's no direction either, and "Not enough weigh-ins" is already said. */}
+      {direction && trend.kind === 'ok' ? (
+        <T variant="small" testID="weighin-direction">
+          {direction}
+        </T>
+      ) : null}
       {waist ? (
         <T variant="small" muted testID="weighin-waist">
           Waist {displayWaist(waist, waistUnit)} {waistUnit}
         </T>
       ) : null}
-      <T variant="caption" muted>
-        {SCALE_NOTE}
-      </T>
       <PromptSheet
         visible={asking}
         title="Weight today"

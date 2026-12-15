@@ -13,6 +13,34 @@ export function scoreText(hitCount: number, total: number): string {
   return `${hitCount} of ${total}`;
 }
 
+/** One dot per row that's on, filled once its target is reached (Today's card, each Progress week). */
+export function ScoreDots({ rows }: { rows: readonly RowScore[] }) {
+  const { c } = useTheme();
+  return (
+    <Row gap={4}>
+      {rows.map((r) => (
+        <View
+          key={r.row}
+          testID={`week-dot-${ROW_ID[r.row]}${r.hit ? '-hit' : ''}`}
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: radius.pill,
+            backgroundColor: r.hit ? c.accent : c.surfaceAlt,
+            borderWidth: 1,
+            borderColor: r.hit ? c.accent : c.border,
+          }}
+        />
+      ))}
+    </Row>
+  );
+}
+
+/** "Calories done, Protein 2 of 4, ..." for a screen reader, since the dots say nothing. */
+export function rowsLabel(rows: readonly RowScore[]): string {
+  return rows.map((r) => `${ROW_LABEL[r.row]} ${r.hit ? 'done' : `${r.count} of ${r.target}`}`).join(', ');
+}
+
 /**
  * The weekly rows (plan H1, H8): label, count / target, a thin bar and a tick once the target is
  * reached. A row that isn't reached is plain grey, never red.

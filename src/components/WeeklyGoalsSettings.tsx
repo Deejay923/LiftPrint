@@ -34,9 +34,10 @@ export function WeeklyGoalsSettings() {
   const detail = (row: ScoreRow) => {
     if (resolved[row] === 0) return 'Off';
     if (row === 'workouts' && t.workouts == null) {
-      return program.folder ? `Auto (${resolved.workouts}, from ${program.folder})` : `Auto (${resolved.workouts})`;
+      const days = `Auto: ${resolved.workouts} days a week`;
+      return program.folder ? `${days} (from ${program.folder})` : days;
     }
-    return `${resolved[row]} a week`;
+    return `${resolved[row]} ${resolved[row] === 1 ? 'day' : 'days'} a week`;
   };
 
   return (

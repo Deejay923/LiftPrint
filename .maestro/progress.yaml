@@ -53,6 +53,9 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "sets-chest"
+- scrollUntilVisible:
+    element:
+      id: "progress-muscles-how"
 - tapOn:
     id: "progress-muscles-how"
 - assertVisible: ".*Secondary muscles count as half a set.*"

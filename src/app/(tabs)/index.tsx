@@ -192,6 +192,7 @@ export default function Today() {
         today={weighIn}
         waist={waist}
         trend={trend}
+        direction={score?.direction ?? null}
         unit={settings.unit}
         onSave={(kg, input, w) => logWeight(kg, input, w)}
       />
