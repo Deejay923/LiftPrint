@@ -41,7 +41,7 @@ export function Screen({
       {scroll ? (
         // Shrinks the scroll area above the keyboard, so the focused field can scroll into view;
         // the offset leaves a small gap between the field and the keyboard.
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.md} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.xl} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
             {children}
           </ScrollView>
