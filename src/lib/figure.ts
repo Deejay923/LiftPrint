@@ -75,8 +75,9 @@ export interface Pose {
 /**
  * `pad`: a roller pad seen end-on (leg extension, leg curl, calf machine shoulder pads).
  * `kneePad`: a flat pad under the knees and shins that moves with them (assisted pull-up); use loadAt 'knee'.
+ * `wheel`: an ab wheel at the hands; put the hands WHEEL_R above the floor so it rolls on it.
  */
-export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'pad' | 'kneePad' | 'none';
+export type Prop = 'barbell' | 'dumbbell' | 'kettlebell' | 'handle' | 'bar' | 'platform' | 'pad' | 'kneePad' | 'wheel' | 'none';
 export type LoadAt = 'hand' | 'shoulder' | 'hip' | 'foot' | 'chest' | 'knee';
 export type ViewName = 'side' | 'front' | 'back';
 
@@ -151,6 +152,8 @@ export const FRONT_CX = 60;
 const DEPTH: V = [-1.6, -1.2];
 /** Front view: half the length of a barbell. */
 const BAR_HALF = 27;
+/** Radius of the ab wheel prop. */
+export const WHEEL_R = 4.5;
 
 const RAD = Math.PI / 180;
 
@@ -261,7 +264,11 @@ export function blendPose(a: Pose, b: Pose, t: number, arc = false, legArc = fal
     kneeAt: a.kneeAt && b.kneeAt ? lerpV(a.kneeAt, b.kneeAt, t) : undefined,
     shrug: lerp(a.shrug ?? 0, b.shrug ?? 0, t),
   };
-  if (legArc) p.foot = arcFoot(a, b, p.hip, t);
+  if (legArc) {
+    p.foot = arcFoot(a, b, p.hip, t);
+    // No separate far foot: both legs swing together (hanging leg raise).
+    if (a.foot2 == null && b.foot2 == null) p.foot2 = p.foot;
+  }
   if (arc) {
     const aSh = shoulderOf(a);
     const bSh = shoulderOf(b);
@@ -519,7 +526,15 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
         propFill += circlePath([c[0], c[1] + 4], 4.5);
         break;
       case 'pad':
-        propStroke += circlePath(c, 2.5);
+        // On the knees or feet: a pad on each leg (hip abduction, adduction).
+        if (at === 'knee') propStroke += circlePath(P(N.knee), 2.5) + circlePath(P(F.knee), 2.5);
+        else if (at === 'foot') propStroke += circlePath(P(N.ankle), 2.5) + circlePath(P(F.ankle), 2.5);
+        else propStroke += circlePath(c, 2.5);
+        break;
+      case 'wheel':
+        // Edge-on: the handle across the hands and the tyre under it.
+        propStroke += seg([Math.min(hn[0], hf[0]) - 2, c[1]], [Math.max(hn[0], hf[0]) + 2, c[1]]);
+        propStroke += seg([c[0], c[1] - WHEEL_R], [c[0], c[1] + WHEEL_R]);
         break;
       case 'kneePad': {
         const kn = P(N.knee);
@@ -567,6 +582,9 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
     case 'pad':
       // A ring, drawn over the limb it presses on.
       propStroke += circlePath(load, 2.5);
+      break;
+    case 'wheel':
+      propStroke += circlePath(load, WHEEL_R);
       break;
     case 'kneePad':
       // Under the knee and the shin, which runs back from it.
@@ -631,7 +649,7 @@ export function figureBounds(fig: Figure, view: FigureView, pad = 6): [number, n
     }
     take(project(j.head, v), LIMB.headR);
     const load = project(loadPoint3(j, fig.loadAt ?? 'hand', pose.torso), v);
-    if (v === 'side') take(load, fig.prop === 'barbell' ? 9 : 4);
+    if (v === 'side') take(load, fig.prop === 'barbell' ? 9 : fig.prop === 'wheel' ? WHEEL_R : 4);
     else if (fig.prop === 'barbell') {
       const c = (fig.loadAt ?? 'hand') === 'hand' ? project(j.near.hand, v)[1] : load[1];
       take([FRONT_CX - BAR_HALF, c - 9]);

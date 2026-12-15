@@ -83,6 +83,8 @@ describe('exercise figures', () => {
     const fig = FIGURES[slug];
     // Feet that don't move between the poses must not slide while the rest of the body moves.
     if (fig.start.foot[0] !== fig.end.foot[0] || fig.start.foot[1] !== fig.end.foot[1]) return;
+    // A changing stance width moves the feet on purpose (hip abduction, adduction).
+    if ((fig.start.footW ?? 0) !== (fig.end.footW ?? 0)) return;
     const a = solve3D(fig.start).near.ankle;
     for (const t of [0.3, 0.6, 1]) {
       const b = solve3D(blendPose(fig.start, fig.end, t, fig.arc, fig.legArc)).near.ankle;
@@ -156,7 +158,7 @@ describe('exercise figures', () => {
 
   it('looks figures up by exercise id', () => {
     expect(figureFor(seedExerciseId('back-squat'))).toBe(FIGURES['back-squat']);
-    expect(figureFor(seedExerciseId('leg-curl'))).toBeNull();
+    expect(figureFor(seedExerciseId('plank'))).toBeNull();
     expect(figureFor('custom-123')).toBeNull();
   });
 });

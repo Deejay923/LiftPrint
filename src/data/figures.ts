@@ -8,6 +8,8 @@ import type { Figure, FigureView, Pose, Scenery, V, V3 } from '@/lib/figure';
  * Stage 3b pilot: 15 common lifts. Stage 6b chunk 1: 20 variants of them (same rig, no rig changes).
  * Chunk 2 (before stage 7): 20 more, mostly machines, cables and lying moves; the rig gained
  * `shrug`, `kneeAt`, a second cable and the `pad` prop for them.
+ * Chunk 3 (before stage 7.5): 20 more machines, cables, bodyweight and single-leg moves; the rig
+ * gained the `wheel` prop, pads on both knees from the front, and `legArc` for both legs.
  * No runtime imports on purpose: scripts/render-figures.mts runs this file directly with Node.
  */
 
@@ -536,6 +538,168 @@ const crPose = (toe: number): Pose => {
 const crBottom = crPose(20);
 const crTop = crPose(-40);
 
+/* ═════════ Chunk 3 (before stage 7.5): machines, cables, bodyweight and single-leg moves ═════════ */
+
+/** The hip for a shoulder position and torso lean (the inverse of `sh`). */
+function hipUnder(s: V, torso: number): V {
+  return [s[0] - Math.sin(torso * RAD) * TORSO, s[1] + Math.cos(torso * RAD) * TORSO];
+}
+/** Radius of the ab wheel, matching WHEEL_R in the rig. */
+const WHEEL = 4.5;
+
+/* Seated leg curl: legs out straight on the pad, thigh pad on top, heels pulled down and back under the seat. */
+const slcHip: V = [48, 64];
+const SLC_T = -8;
+const slcKnee = off(slcHip, 23, 1);
+const slcBase = { hip: slcHip, torso: SLC_T, kneeAt: slcKnee, footW: 5, hand: off(slcHip, 6, 5), elbowPole: [0.5, 0.2, -1] as V3 };
+const slcStart: Pose = { ...slcBase, foot: off(slcKnee, 22, 1), toe: 80 };
+const slcEnd: Pose = { ...slcBase, foot: off(slcKnee, -6, 21), toe: -10 };
+const slcScene: Scenery[] = [
+  { kind: 'bench', a: [34, 67], b: [slcKnee[0] - 2, 67] },
+  { kind: 'line', a: behind(slcHip, SLC_T, 5), b: behind(sh(slcHip, SLC_T), SLC_T, 5) },
+  // The thigh pad, pressing down just above the knees.
+  { kind: 'line', a: off(slcKnee, -11, -7), b: off(slcKnee, -1, -7) },
+];
+
+/* Seated calf raise: pad on the lower thighs, balls of the feet on a block; the heels drop and rise, lifting the knees. */
+const SCR_BALL: V = [74, 86];
+const scrAnkle = (toe: number): V => [SCR_BALL[0] - Math.cos(toe * RAD) * 7, SCR_BALL[1] + Math.sin(toe * RAD) * 7];
+const scrcHip: V = [44, 62.5];
+const scrcPose = (toe: number): Pose => ({ hip: scrcHip, torso: 4, foot: scrAnkle(toe), footW: 6, toe, hand: [64, 58], handW: 9, elbowPole: [0.3, 1, 0] });
+const scrcBottom = scrcPose(22);
+const scrcTop = scrcPose(-35);
+
+/* Back extension (45° bench): hips on the pad, heels hooked; hinge down until the chest points at the floor, then back to a straight line. */
+const BE_T = 45;
+const beHip: V = [56, 52];
+/** Down the legs, from the hip toward the feet. */
+const beLeg: V = [-Math.sin(BE_T * RAD), Math.cos(BE_T * RAD)];
+/** Perpendicular to the legs, on their front (floor) side. */
+const beFront: V = [Math.cos(BE_T * RAD), Math.sin(BE_T * RAD)];
+const beFoot = off(beHip, beLeg[0] * 44.5, beLeg[1] * 44.5);
+const beArms = (torso: number) => ({ hand: onTorso(beHip, torso, -4, 5), handW: 2, elbowPole: pressElbows(torso, 0.3, -1, 0.6) });
+const beBase = { hip: beHip, foot: beFoot, footW: 5, toe: -45 };
+const beTop: Pose = { ...beBase, torso: BE_T, neck: -10, ...beArms(BE_T) };
+const beBottom: Pose = { ...beBase, torso: 125, neck: -5, ...beArms(125) };
+const beAlong = (k: number, side: number): V => off(beHip, beLeg[0] * k + beFront[0] * side, beLeg[1] * k + beFront[1] * side);
+const beScene: Scenery[] = [
+  // Hip pad just under the front of the thighs, the foot plate under the heels, the frame between them.
+  { kind: 'line', a: beAlong(3, 5), b: beAlong(14, 5) },
+  { kind: 'line', a: beAlong(46.5, -5), b: beAlong(46.5, 6) },
+  { kind: 'line', a: beAlong(9, 9), b: beAlong(46.5, 9) },
+  { kind: 'line', a: beAlong(9, 9), b: [beAlong(9, 9)[0], 95] },
+  { kind: 'line', a: beAlong(46.5, 9), b: [beAlong(46.5, 9)[0], 95] },
+];
+
+/* Overhead cable extension: facing away from the pulley in a split stance, elbows pinned up by the head; rope from behind the head to overhead. */
+const oceHip: V = [56, 48];
+const OCE_T = 22;
+const oceElbow = onTorso(oceHip, OCE_T, 17, 4);
+const oceBase = { hip: oceHip, torso: OCE_T, neck: -10, foot: [70, 92] as V, foot2: [42, 92] as V, toe2: -30, footW: 5, elbowAt: oceElbow, elbowW: 6, handW: 3 };
+const oceStart: Pose = { ...oceBase, hand: onTorso(oceHip, OCE_T, 4, -9) };
+const oceEnd: Pose = { ...oceBase, hand: onTorso(oceHip, OCE_T, 35, 6) };
+const OCE_PULLEY: V = [8, 18];
+
+/* Cable crunch: kneeling, rope held beside the head; the hips stay put over the knees and the trunk curls down. */
+const ccKnee: V = [50, 92];
+const ccHip: V = [49, 69.5];
+const ccArms = (torso: number) => ({ hand: onTorso(ccHip, torso, 6, 5), handW: 4, elbowPole: pressElbows(torso, 0.3, -1, 0.5) });
+const ccBase = { hip: ccHip, kneeAt: ccKnee, foot: [28, 91] as V, footW: 5, toe: -170 };
+const ccStart: Pose = { ...ccBase, torso: 12, neck: 0, ...ccArms(12) };
+const ccEnd: Pose = { ...ccBase, torso: 62, neck: 25, ...ccArms(62) };
+const CC_PULLEY: V = [96, -14];
+
+/* Hip abduction and adduction (front view): seated, knees pinned out in front; the thighs swing apart or together. */
+const habHip: V = [56, 66];
+const habKnee = off(habHip, 22, 1);
+const habPose = (w: number): Pose => ({ hip: habHip, torso: -5, kneeAt: habKnee, foot: off(habKnee, 2, 22), footW: w, hand: off(habHip, 2, 4), handW: 13, elbowPole: [0.3, 0, -1] });
+const habNarrow = habPose(6);
+const habWide = habPose(17);
+
+/* Rear delt fly (back view): seated facing the pad, arms out front at shoulder height, sweeping out and back in line with the body. */
+const rpdHip: V = [56, 66];
+const rpdSh = sh(rpdHip, 4);
+const rpdBase = { hip: rpdHip, torso: 4, foot: [76, 92] as V, footW: 9 };
+const rpdStart: Pose = { ...rpdBase, hand: off(rpdSh, 31, 3), handW: 5, elbowPole: [1, 0.4, 0] };
+const rpdEnd: Pose = { ...rpdBase, hand: off(rpdSh, 2, 3), handW: SHOULDER + 31, elbowPole: [0, 0.4, -1] };
+
+/* Machine row: seated, chest on the pad, handles from arms straight out front to the lower ribs; the arms hang from a pivot above. */
+const mrHip: V = [46, 66];
+const MR_T = 4;
+const mrSh = sh(mrHip, MR_T);
+const MR_Y = mrSh[1] + 9;
+const mrBase = { hip: mrHip, torso: MR_T, foot: [70, 92] as V, footW: 8, handW: 9 };
+const mrStart: Pose = { ...mrBase, hand: [mrSh[0] + 32, MR_Y], elbowPole: [0.3, 1, 0] };
+const mrEnd: Pose = { ...mrBase, hand: [mrSh[0] + 5, MR_Y], elbowPole: [0.3, 0.3, -1] };
+const mrPadTop = inFront(onTorso(mrHip, MR_T, -6, 0), MR_T, 5);
+const mrPadLow = inFront(onTorso(mrHip, MR_T, -20, 0), MR_T, 5);
+const mrScene: Scenery[] = [
+  { kind: 'bench', a: [34, 69], b: [56, 69] },
+  { kind: 'line', a: mrPadTop, b: mrPadLow },
+  { kind: 'line', a: off(mrPadLow, 2, -3), b: [mrPadLow[0] + 14, mrPadLow[1] - 3] },
+  { kind: 'dot', c: [mrSh[0] + 22, -12], r: 2.5 },
+];
+
+/* Dips: straight arms on parallel bars, knees bent and shins crossed back; lean forward a little and lower until the shoulders pass the elbows. */
+const DIP_HAND: V = [60, 50];
+const DIP_W = 12;
+const dipTopSh: V = [59, 16];
+const dipBotSh: V = [56, 35];
+const dipTop: Pose = { hip: hipUnder(dipTopSh, 8), torso: 8, foot: off(hipUnder(dipTopSh, 8), -17, 21), footW: 3, hand: DIP_HAND, handW: DIP_W, elbowPole: [0.2, 0, -1] };
+const dipBot: Pose = { hip: hipUnder(dipBotSh, 24), torso: 24, neck: 5, foot: off(hipUnder(dipBotSh, 24), -17, 21), footW: 3, hand: DIP_HAND, handW: DIP_W, elbowPole: [0.2, 0, -1] };
+
+/* Bench dip: hands on the bench edge behind, hips just off it, knees bent; lower the hips until the elbows reach about 90°. */
+const BD_HAND: V = [42, 70];
+const BD_T = -6;
+const bdBase = { torso: BD_T, foot: [80, 92] as V, footW: 6, hand: BD_HAND, handW: 9, elbowPole: [0.1, 0, -1] as V3 };
+const bdTop: Pose = { ...bdBase, hip: hipUnder([45, 36], BD_T) };
+const bdBottom: Pose = { ...bdBase, hip: hipUnder([47, 52], BD_T) };
+
+/* Arnold press: seated, dumbbells start in front of the shoulders with the elbows forward, then sweep out to the sides and press overhead. */
+const apStart: Pose = { ...sdpBase, hand: off(sdpSh, 6, -3), handW: 6, elbowPole: [0.2, 1, 1] };
+const apEnd: Pose = { ...sdpEnd };
+
+/* Dumbbell overhead extension: one dumbbell in both hands, elbows pinned up by the head; lower it behind the head and press back up. */
+const doeSh = sh(STAND_HIP, 0);
+const doeElbow = off(doeSh, 6, -16.5);
+const doeBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, elbowAt: doeElbow, elbowW: 6, handW: 1 };
+const doeTop: Pose = { ...doeBase, hand: off(doeElbow, 2, -17) };
+const doeBottom: Pose = { ...doeBase, hand: off(doeElbow, -12, 12) };
+
+/* Hanging leg raise: from a dead hang, straight legs swing up past parallel as the pelvis curls; the body tips back a little. */
+const hlrHang: Pose = { hip: [58, 54], torso: -3, foot: [57, 98], footW: 3, toe: -80, hand: [62, BAR_Y], handW: 12, elbowPole: [1, 0.7, -0.3] };
+const hlrTop: Pose = { hip: [56, 50], torso: -12, foot: [99.8, 40], footW: 3, toe: 15, hand: [62, BAR_Y], handW: 12, elbowPole: [1, 0.7, -0.3] };
+
+/* Ab wheel: kneeling, wheel under the shoulders; roll it out until the body is long and low, then pull back. */
+const awKnee: V = [36, 92];
+const AW_Y = 95 - WHEEL;
+const awBase = { kneeAt: awKnee, foot: [14, 91] as V, footW: 5, toe: -170, handW: 5 };
+const awStartHip: V = [40, 70];
+const awEndHip: V = [54.8, 78.8];
+const awStart: Pose = { ...awBase, hip: awStartHip, torso: 61, neck: -10, hand: [sh(awStartHip, 61)[0], AW_Y] };
+const awEnd: Pose = { ...awBase, hip: awEndHip, torso: 80, neck: -15, hand: [sh(awEndHip, 80)[0] + 31, AW_Y] };
+
+/* Single-leg press: one foot on the platform, the other resting on the floor. */
+const slpFar = { foot2: [62, 92] as V, toe2: 0 };
+const slpTop: Pose = { ...lpTop, ...slpFar };
+const slpBottom: Pose = { ...lpBottom, ...slpFar };
+
+/* Single-leg extension and curl: one leg works, the other stays where both start. */
+const sleStart: Pose = { ...leStart, foot2: leStart.foot, toe2: 0 };
+const sleEnd: Pose = { ...leEnd, foot2: leStart.foot, toe2: 0 };
+const slcuStart: Pose = { ...llcStart, foot2: llcStart.foot, toe2: -100 };
+const slcuEnd: Pose = { ...llcEnd, foot2: llcStart.foot, toe2: -100 };
+
+/* Single-leg calf raise: ball of the near foot on a step, the far foot hooked behind the ankle, dumbbell in the near hand, far hand on a rail. */
+const SLCR_RAIL: V = [84, 34];
+const slcrPose = (toe: number): Pose => {
+  const ankle = crAnkle(toe);
+  const hip = off(ankle, -1.3, -44.4);
+  return { hip, torso: 0, foot: ankle, foot2: off(ankle, -9, -9), footW: 3, toe, toe2: -30, hand: hang(hip, 0, 1.5), hand2: SLCR_RAIL, handW: 9 };
+};
+const slcrBottom = slcrPose(20);
+const slcrTop = slcrPose(-40);
+
 export const FIGURES: Record<string, Figure> = {
   'back-squat': { start: squatTop, end: squatBottom, prop: 'barbell', loadAt: 'shoulder', tempo: 1.4, views: [SIDE, FRONT] },
   'barbell-bench-press': {
@@ -901,6 +1065,165 @@ export const FIGURES: Record<string, Figure> = {
         scenery: [
           { kind: 'box', x: CR_BALL[0] - 4, y: CR_BALL[1] + 3, w: 20, h: 95 - CR_BALL[1] - 3 },
           { kind: 'line', a: [24, 6], b: [24, 95] },
+        ],
+      },
+    ],
+  },
+  // ───── Chunk 3 ─────
+  'leg-curl': { start: slcStart, end: slcEnd, prop: 'pad', loadAt: 'foot', tempo: 1.2, views: [{ view: 'side', scenery: slcScene }] },
+  'seated-calf-raise': {
+    start: scrcBottom,
+    end: scrcTop,
+    prop: 'pad',
+    loadAt: 'knee',
+    tempo: 1.1,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'bench', a: [30, 65.5], b: [54, 65.5] },
+          { kind: 'box', x: SCR_BALL[0] - 4, y: SCR_BALL[1] + 3, w: 16, h: 95 - SCR_BALL[1] - 3 },
+        ],
+      },
+    ],
+  },
+  'back-extension': { start: beTop, end: beBottom, prop: 'none', tempo: 1.4, views: [{ view: 'side', scenery: beScene }] },
+  'overhead-cable-extension': {
+    start: oceStart,
+    end: oceEnd,
+    prop: 'handle',
+    tempo: 1.2,
+    views: [{ view: 'side', cable: OCE_PULLEY, scenery: [{ kind: 'dot', c: OCE_PULLEY, r: 2.5 }, { kind: 'line', a: [OCE_PULLEY[0] - 5, -14], b: [OCE_PULLEY[0] - 5, 95] }] }],
+  },
+  'cable-crunch': {
+    start: ccStart,
+    end: ccEnd,
+    prop: 'handle',
+    tempo: 1.2,
+    views: [{ view: 'side', cable: CC_PULLEY, scenery: [{ kind: 'dot', c: CC_PULLEY, r: 2.5 }, { kind: 'line', a: [CC_PULLEY[0] + 5, -20], b: [CC_PULLEY[0] + 5, 95] }] }],
+  },
+  // Front-on, so the knees can be seen moving apart (pads on the outside) or together (pads on the inside).
+  'hip-abduction': { start: habNarrow, end: habWide, prop: 'pad', loadAt: 'knee', tempo: 1.2, views: [{ view: 'front', scenery: [{ kind: 'box', x: CX - 12, y: 69, w: 24, h: 26 }] }] },
+  'hip-adduction': { start: habWide, end: habNarrow, prop: 'pad', loadAt: 'knee', tempo: 1.2, views: [{ view: 'front', scenery: [{ kind: 'box', x: CX - 12, y: 69, w: 24, h: 26 }] }] },
+  // From behind, the arms sweep out toward the camera's sides; side-on they would only get shorter.
+  'reverse-pec-deck': { start: rpdStart, end: rpdEnd, prop: 'handle', arc: true, tempo: 1.3, views: [{ view: 'back', scenery: [{ kind: 'box', x: CX - 10, y: 69, w: 20, h: 26 }] }] },
+  'cable-curl': {
+    start: bcStart,
+    end: bcEnd,
+    prop: 'bar',
+    tempo: 1.1,
+    views: [
+      { view: 'side', cable: [90, 91], scenery: [{ kind: 'dot', c: [90, 91], r: 2.5 }, { kind: 'line', a: [95, 40], b: [95, 95] }] },
+      { view: 'front', cable: [CX, 91], scenery: [{ kind: 'dot', c: [CX, 91], r: 2.5 }] },
+    ],
+  },
+  'machine-row': { start: mrStart, end: mrEnd, prop: 'handle', tempo: 1.2, views: [{ view: 'side', lever: [mrSh[0] + 22, -12], scenery: mrScene }] },
+  dips: {
+    start: dipTop,
+    end: dipBot,
+    prop: 'none',
+    ground: false,
+    tempo: 1.2,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'line', a: [42, DIP_HAND[1] + 1.5], b: [80, DIP_HAND[1] + 1.5] },
+          { kind: 'line', a: [76, DIP_HAND[1] + 1.5], b: [76, 95] },
+        ],
+      },
+      {
+        view: 'front',
+        scenery: [
+          { kind: 'dot', c: [CX - DIP_W, DIP_HAND[1] + 1.5], r: 2.2 },
+          { kind: 'dot', c: [CX + DIP_W, DIP_HAND[1] + 1.5], r: 2.2 },
+          { kind: 'line', a: [CX - DIP_W - 1, DIP_HAND[1] + 3], b: [CX - DIP_W - 1, 95] },
+          { kind: 'line', a: [CX + DIP_W + 1, DIP_HAND[1] + 3], b: [CX + DIP_W + 1, 95] },
+        ],
+      },
+    ],
+  },
+  'bench-dip': { start: bdTop, end: bdBottom, prop: 'none', tempo: 1.2, views: [{ view: 'side', scenery: [{ kind: 'bench', a: [16, BD_HAND[1] + 2], b: [44, BD_HAND[1] + 2] }] }] },
+  'arnold-press': {
+    start: apStart,
+    end: apEnd,
+    prop: 'dumbbell',
+    tempo: 1.4,
+    views: [
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 10, y: 71, w: 20, h: 24 }] },
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'bench', a: [44, 71], b: [64, 71] },
+          { kind: 'line', a: behind(sdpHip, SDP_TORSO, 5), b: behind(off(sdpSh, -0.8, -8), SDP_TORSO, 5) },
+        ],
+      },
+    ],
+  },
+  'dumbbell-overhead-extension': { start: doeTop, end: doeBottom, prop: 'dumbbell', grip: 'neutral', tempo: 1.2, views: [SIDE, FRONT] },
+  'hanging-leg-raise': {
+    start: hlrHang,
+    end: hlrTop,
+    prop: 'none',
+    ground: false,
+    legArc: true,
+    tempo: 1.4,
+    views: [{ view: 'side', scenery: [{ kind: 'dot', c: [62, BAR_Y], r: 2.2 }] }],
+  },
+  'ab-wheel': { start: awStart, end: awEnd, prop: 'wheel', tempo: 1.6, views: [SIDE] },
+  'single-leg-press': {
+    start: slpTop,
+    end: slpBottom,
+    prop: 'platform',
+    loadAt: 'foot',
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'bench', a: [14, 58], b: [41, 75], legs: false },
+          { kind: 'line', a: [41, 75], b: [52, 75] },
+          { kind: 'line', a: [44, 75], b: [44, 95] },
+          { kind: 'line', a: [66, 58], b: [98, 26] },
+          { kind: 'line', a: [80, 44], b: [80, 95] },
+        ],
+      },
+    ],
+  },
+  'single-leg-extension': {
+    start: sleStart,
+    end: sleEnd,
+    prop: 'pad',
+    loadAt: 'foot',
+    tempo: 1.2,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'bench', a: [36, 67], b: [leKnee[0] - 2, 67] },
+          { kind: 'line', a: behind(leHip, LE_T, 5), b: behind(sh(leHip, LE_T), LE_T, 5) },
+        ],
+      },
+    ],
+  },
+  'single-leg-curl': {
+    start: slcuStart,
+    end: slcuEnd,
+    prop: 'pad',
+    loadAt: 'foot',
+    tempo: 1.2,
+    views: [{ view: 'side', scenery: [{ kind: 'bench', a: [llcKnee[0] + 4, 71], b: [94, 71] }, { kind: 'dot', c: [86, 78], r: 1.8 }] }],
+  },
+  'single-leg-calf-raise': {
+    start: slcrBottom,
+    end: slcrTop,
+    prop: 'dumbbell',
+    tempo: 1.1,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'box', x: CR_BALL[0] - 4, y: CR_BALL[1] + 3, w: 20, h: 95 - CR_BALL[1] - 3 },
+          { kind: 'line', a: [SLCR_RAIL[0] + 2, SLCR_RAIL[1] - 4], b: [SLCR_RAIL[0] + 2, 95] },
         ],
       },
     ],
