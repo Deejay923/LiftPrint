@@ -10,7 +10,7 @@ import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerShee
 import { ActionSheet } from '@/components/Sheet';
 import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
-import { pickAndImportBackup, shareBackup } from '@/db/backupFile';
+import { pickAndImportBackup, saveBackupToFolder, shareBackup } from '@/db/backupFile';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
@@ -30,14 +30,20 @@ export default function Profile() {
   const aw = useActiveWorkout();
   const [editingGoals, setEditingGoals] = useState(false);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const [exportMenu, setExportMenu] = useState(false);
   /** One import only: never saved, and switched back off after every import. */
   const [restoreDeleted, setRestoreDeleted] = useState(false);
   const health = useHealth();
 
-  const exportData = async () => {
+  const exportData = async (where: 'phone' | 'share') => {
     setBusy('export');
     try {
-      await shareBackup(db);
+      if (where === 'share') {
+        await shareBackup(db);
+      } else {
+        const saved = await saveBackupToFolder(db);
+        if (saved) Dialog.alert('Backup saved', `${saved.file} is in ${saved.folder}.`);
+      }
     } catch (e) {
       Dialog.alert('Export failed', e instanceof Error ? e.message : String(e));
     } finally {
@@ -203,12 +209,12 @@ export default function Profile() {
       <SectionTitle>Your data</SectionTitle>
       <Card>
         <T variant="small" muted>
-          Everything is stored only on this phone. Export a backup regularly (save it to Drive or email
-          it to yourself) so you can restore it after reinstalling or on a new phone. Your exercise photos
+          Everything is stored only on this phone. Export a backup regularly (save it to a folder on
+          this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a new phone. Your exercise photos
           aren’t in the backup: on a new phone you’d need to add them again.
         </T>
         <View style={{ gap: space.sm }}>
-          <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={exportData} />
+          <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={() => setExportMenu(true)} testID="export-backup" />
           <Button title="Import backup" variant="secondary" loading={busy === 'import'} disabled={busy != null} onPress={confirmImport} />
         </View>
         <Row style={{ justifyContent: 'space-between', gap: space.md }}>
@@ -230,6 +236,20 @@ export default function Profile() {
           or a merge would also bring back everything you deleted on purpose since that backup.
         </T>
       </Card>
+
+      <ActionSheet
+        visible={exportMenu}
+        title="Export backup"
+        options={[
+          {
+            label: 'Save to phone',
+            detail: 'Pick a folder, such as Documents. Android doesn’t allow the Download folder itself; make a folder inside it.',
+            onPress: () => void exportData('phone'),
+          },
+          { label: 'Share', detail: 'Google Drive, email or another app', onPress: () => void exportData('share') },
+        ]}
+        onClose={() => setExportMenu(false)}
+      />
 
       <SectionTitle>About</SectionTitle>
       <T variant="caption" muted>
