@@ -623,11 +623,13 @@ const rpdBase = { hip: rpdHip, torso: 4, foot: [76, 92] as V, footW: 9 };
 const rpdStart: Pose = { ...rpdBase, hand: off(rpdSh, 31, 3), handW: 5, elbowPole: [1, 0.4, 0] };
 const rpdEnd: Pose = { ...rpdBase, hand: off(rpdSh, 2, 3), handW: SHOULDER + 31, elbowPole: [0, 0.4, -1] };
 
-/* Machine row: seated, chest on the pad, handles from arms straight out front to the lower ribs; the arms hang from a pivot above. */
+/* Machine row: seated, chest on the pad, handles pulled from arms straight out front to the lower ribs, toward you along a level arm. */
 const mrHip: V = [46, 66];
 const MR_T = 4;
 const mrSh = sh(mrHip, MR_T);
 const MR_Y = mrSh[1] + 9;
+/** The handles' arm runs level from here, in front of the hands. */
+const MR_PIVOT: V = [mrSh[0] + 46, MR_Y];
 const mrBase = { hip: mrHip, torso: MR_T, foot: [70, 92] as V, footW: 8, handW: 9 };
 const mrStart: Pose = { ...mrBase, hand: [mrSh[0] + 32, MR_Y], elbowPole: [0.3, 1, 0] };
 const mrEnd: Pose = { ...mrBase, hand: [mrSh[0] + 5, MR_Y], elbowPole: [0.3, 0.3, -1] };
@@ -637,7 +639,8 @@ const mrScene: Scenery[] = [
   { kind: 'bench', a: [34, 69], b: [56, 69] },
   { kind: 'line', a: mrPadTop, b: mrPadLow },
   { kind: 'line', a: off(mrPadLow, 2, -3), b: [mrPadLow[0] + 14, mrPadLow[1] - 3] },
-  { kind: 'dot', c: [mrSh[0] + 22, -12], r: 2.5 },
+  { kind: 'dot', c: MR_PIVOT, r: 2.5 },
+  { kind: 'line', a: off(MR_PIVOT, 4, -6), b: [MR_PIVOT[0] + 4, 95] },
 ];
 
 /* Dips: straight arms on parallel bars, knees bent and shins crossed back; lean forward a little and lower until the shoulders pass the elbows. */
@@ -659,7 +662,7 @@ const bdBottom: Pose = { ...bdBase, hip: hipUnder([47, 52], BD_T) };
 const apStart: Pose = { ...sdpBase, hand: off(sdpSh, 6, -3), handW: 6, elbowPole: [0.2, 1, 1] };
 const apEnd: Pose = { ...sdpEnd };
 
-/* Dumbbell overhead extension: one dumbbell in both hands, elbows pinned up by the head; lower it behind the head and press back up. */
+/* Dumbbell overhead extension: one dumbbell in both hands, elbows pinned up by the head; from behind the head, press it up overhead. */
 const doeSh = sh(STAND_HIP, 0);
 const doeElbow = off(doeSh, 6, -16.5);
 const doeBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, elbowAt: doeElbow, elbowW: 6, handW: 1 };
@@ -1117,7 +1120,7 @@ export const FIGURES: Record<string, Figure> = {
       { view: 'front', cable: [CX, 91], scenery: [{ kind: 'dot', c: [CX, 91], r: 2.5 }] },
     ],
   },
-  'machine-row': { start: mrStart, end: mrEnd, prop: 'handle', tempo: 1.2, views: [{ view: 'side', lever: [mrSh[0] + 22, -12], scenery: mrScene }] },
+  'machine-row': { start: mrStart, end: mrEnd, prop: 'handle', tempo: 1.2, views: [{ view: 'side', lever: MR_PIVOT, scenery: mrScene }] },
   dips: {
     start: dipTop,
     end: dipBot,
@@ -1160,7 +1163,7 @@ export const FIGURES: Record<string, Figure> = {
       },
     ],
   },
-  'dumbbell-overhead-extension': { start: doeTop, end: doeBottom, prop: 'dumbbell', grip: 'neutral', tempo: 1.2, views: [SIDE, FRONT] },
+  'dumbbell-overhead-extension': { start: doeBottom, end: doeTop, prop: 'dumbbell', grip: 'neutral', tempo: 1.2, views: [SIDE, FRONT] },
   'hanging-leg-raise': {
     start: hlrHang,
     end: hlrTop,
