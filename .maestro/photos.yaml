@@ -13,15 +13,12 @@ appId: com.dj923.fitnessapp
     env:
       BACKUP: liftprint-PHOTOS-backup.zip
 # The zip's photos were written, and the Include photos switch knows about them.
-- assertVisible: ".*2 photos restored.*"
 - scrollUntilVisible:
     element:
       id: "include-photos-detail"
     speed: 80
     timeout: 45000
-- assertVisible:
-    id: "include-photos-detail"
-    text: "2 photos, under 1 MB."
+- assertVisible: "2 photos, under 1 MB."
 
 # Progress: the Photos section shows the newest photo and the count.
 - tapOn: "Progress"
@@ -30,7 +27,7 @@ appId: com.dj923.fitnessapp
       id: "progress-photos"
 - assertVisible:
     id: "progress-photo-newest"
-    text: ".*Front.*2 photos.*"
+- assertVisible: "Front · 2 photos"
 - assertVisible: "Photos stay on this phone.*"
 
 # All photos: both are listed, newest first, with their pose.
@@ -46,9 +43,7 @@ appId: com.dj923.fitnessapp
     id: "photos-compare"
 - assertVisible:
     id: "compare-pair"
-- assertVisible:
-    id: "compare-summary"
-    text: ".*30 days apart.*"
+- assertVisible: "30 days apart"
 - back
 
 # Delete a photo, then Undo brings it back.

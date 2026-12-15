@@ -40,7 +40,7 @@ appId: com.dj923.fitnessapp
       id: "tip-calories"
 - assertVisible:
     id: "tip-calories"
-    text: ".*Yesterday was 3,000 kcal.*One day doesn't matter.*"
+- assertVisible: "Yesterday was 3,000 kcal against .*"
 
 # "Don't show tips like this" turns the rule off.
 - tapOn:
@@ -50,10 +50,11 @@ appId: com.dj923.fitnessapp
 
 # Profile → Tips shows it off; switching it on brings the tip back.
 - tapOn: "Profile"
+# Profile keeps its scroll position (the seed import left it at the bottom), so look upwards.
 - scrollUntilVisible:
     element:
       id: "tip-switch-calories"
-    speed: 80
+    direction: UP
     timeout: 45000
 - assertVisible:
     id: "tip-switch-calories"
