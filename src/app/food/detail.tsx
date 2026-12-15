@@ -21,7 +21,7 @@ import { sourceLabel } from '@/lib/foodSources';
 import { snapshotOf } from '@/lib/foodItems';
 import { defaultPortion, formatGrams, formatKcal, isServingKey, macroLine, nutrientsFor, scaleEntry, unitOptions, type Nutrients } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
-import { diaryEvents } from '@/state/diaryEvents';
+import { diaryEvents } from '@/state/events';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';

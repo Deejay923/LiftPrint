@@ -40,10 +40,7 @@ import {
   type NutritionBucket,
 } from '@/lib/progressStats';
 import { trendHeadline, weightTrend } from '@/lib/weight';
-import { diaryEvents } from '@/state/diaryEvents';
-import { historyEvents } from '@/state/historyEvents';
-import { photoEvents } from '@/state/photoEvents';
-import { weightEvents } from '@/state/weightEvents';
+import { diaryEvents, historyEvents, photoEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 
 const RANGES: { label: string; value: TimeRange }[] = [

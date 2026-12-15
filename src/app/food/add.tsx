@@ -24,7 +24,7 @@ import { MEAL_LABEL, parseMeal } from '@/db/types';
 import { toLocalDate } from '@/lib/dates';
 import { snapshotOf } from '@/lib/foodItems';
 import { amountLabel, defaultPortion, formatKcal, nutrientsFor, servingLabel } from '@/lib/nutrition';
-import { diaryEvents } from '@/state/diaryEvents';
+import { diaryEvents } from '@/state/events';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useUndo } from '@/state/UndoContext';
 import { space, touch, useTheme } from '@/theme';

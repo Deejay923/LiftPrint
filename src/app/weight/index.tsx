@@ -19,7 +19,7 @@ import { toKg } from '@/lib/units';
 import { formatWeight } from '@/lib/weight';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';
-import { weightEvents } from '@/state/weightEvents';
+import { weightEvents } from '@/state/events';
 import { space, useTheme } from '@/theme';
 
 export default function WeightHistory() {

@@ -13,7 +13,7 @@ import { Button, Card, Field, Segmented, T } from '@/components/ui';
 import { deletePhotoRow, getPhoto, restorePhotoRows, updatePhoto, type ProgressPhoto } from '@/db/progressPhotos';
 import { toLocalDate } from '@/lib/dates';
 import { POSES } from '@/lib/progressPhotos';
-import { photoEvents } from '@/state/photoEvents';
+import { photoEvents } from '@/state/events';
 import { useUndo } from '@/state/UndoContext';
 import { space, useTheme } from '@/theme';
 

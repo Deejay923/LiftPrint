@@ -29,9 +29,7 @@ import { pickTips, type TipInputs, type TipRule } from '@/lib/tips';
 import { weightTrend, type WeightTrend } from '@/lib/weight';
 import { resolveWorkoutTarget } from '@/lib/weeklyScore';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { diaryEvents } from '@/state/diaryEvents';
-import { historyEvents } from '@/state/historyEvents';
-import { weightEvents } from '@/state/weightEvents';
+import { diaryEvents, historyEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 

@@ -39,7 +39,7 @@ import {
 import { expandScheme, resolveScheme } from '@/lib/schemes';
 import { reexpressWeights, type WeightUnit } from '@/lib/units';
 import type { WarmupStep } from '@/lib/warmup';
-import { historyEvents } from '@/state/historyEvents';
+import { historyEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 
 const WRITE_DELAY_MS = 300;

@@ -14,7 +14,7 @@ import { restoreRows, snapshotEntries } from '@/db/undo';
 import { toLocalDate } from '@/lib/dates';
 import { formatKcal, kcalFromMacros } from '@/lib/nutrition';
 import { formatNumber, parseDecimal } from '@/lib/units';
-import { diaryEvents } from '@/state/diaryEvents';
+import { diaryEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';
 import { space, useTheme } from '@/theme';

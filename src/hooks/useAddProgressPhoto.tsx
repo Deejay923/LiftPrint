@@ -14,7 +14,7 @@ import {
   saveProgressImage,
   type Pose,
 } from '@/lib/progressPhotos';
-import { photoEvents } from '@/state/photoEvents';
+import { photoEvents } from '@/state/events';
 
 /**
  * "Add photo": camera or gallery, then an optional pose, then the shrink-and-save (plan G7).

@@ -9,7 +9,7 @@ import { EmptyState, Row, T } from '@/components/ui';
 import { WorkoutListRow } from '@/components/WorkoutListRow';
 import { listWorkouts, workoutCountsByMonth, type WorkoutCursor, type WorkoutListItem } from '@/db/history';
 import { parseLocalDate } from '@/lib/dates';
-import { historyEvents } from '@/state/historyEvents';
+import { historyEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 

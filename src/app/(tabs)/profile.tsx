@@ -24,9 +24,8 @@ import { TIP_RULES, TIP_RULE_LABEL } from '@/lib/tips';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { photoEvents } from '@/state/photoEvents';
+import { photoEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
-import { weightEvents } from '@/state/weightEvents';
 import { space, useTheme } from '@/theme';
 
 export default function Profile() {

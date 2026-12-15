@@ -12,7 +12,7 @@ import { listPhotos, type ProgressPhoto } from '@/db/progressPhotos';
 import { useAddProgressPhoto } from '@/hooks/useAddProgressPhoto';
 import { formatDateLabel } from '@/lib/dates';
 import { PHOTO_PRIVACY_NOTE, poseLabel } from '@/lib/progressPhotos';
-import { photoEvents } from '@/state/photoEvents';
+import { photoEvents } from '@/state/events';
 import { space, useTheme } from '@/theme';
 
 const COLUMNS = 3;

@@ -25,8 +25,7 @@ import {
 } from '@/db/routines';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { historyEvents } from '@/state/historyEvents';
-import { routineEvents } from '@/state/routineEvents';
+import { historyEvents, routineEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, touch, useTheme } from '@/theme';
 

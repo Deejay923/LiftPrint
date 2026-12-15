@@ -15,7 +15,7 @@ import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
 import { ACTIVE_KCAL_WHY } from '@/health/copy';
 import { addDays, formatDateLabel, toLocalDate } from '@/lib/dates';
 import { amountLabel, formatKcal, macroLine, sumNutrients } from '@/lib/nutrition';
-import { diaryEvents } from '@/state/diaryEvents';
+import { diaryEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';
 import { radius, space, touch, useTheme } from '@/theme';

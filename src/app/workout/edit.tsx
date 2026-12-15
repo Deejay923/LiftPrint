@@ -32,7 +32,7 @@ import { newId } from '@/lib/id';
 import { needsBodyweight } from '@/lib/load';
 import { setLabels } from '@/lib/setFormat';
 import { distanceUnitFor, exerciseUnit, type WeightUnit } from '@/lib/units';
-import { historyEvents } from '@/state/historyEvents';
+import { historyEvents } from '@/state/events';
 import { pickerResult } from '@/state/pickerResult';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
