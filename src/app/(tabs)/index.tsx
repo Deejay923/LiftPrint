@@ -9,6 +9,7 @@ import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
 import { TipsCard } from '@/components/TipsCard';
 import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
+import { WeeklyScoreCard } from '@/components/WeeklyScoreCard';
 import { WeighInCard } from '@/components/WeighInCard';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { getWaist, saveOrClearWaist, waistUnitFor, type Waist } from '@/db/bodymeasurements';
@@ -16,6 +17,7 @@ import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodywe
 import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
 import { loadTipInputs } from '@/db/tips';
+import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
 import { useHealth } from '@/health/useHealth';
 import { useHealthSync } from '@/health/useHealthSync';
@@ -52,11 +54,12 @@ export default function Today() {
   const [suggestion, setSuggestion] = useState<TodaySuggestion | null>(null);
   const [doneToday, setDoneToday] = useState<FinishedToday[]>([]);
   const [tipInputs, setTipInputs] = useState<TipInputs | null>(null);
+  const [score, setScore] = useState<WeeklyScoreData | null>(null);
 
   const load = useCallback(async () => {
     const today = toLocalDate();
     const current = { kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal };
-    const [totals, g, w, wa, recent, sug, done, tipData] = await Promise.all([
+    const [totals, g, w, wa, recent, sug, done, tipData, scoreData] = await Promise.all([
       dayTotals(db, today),
       goalsOn(db, today, current),
       getWeighIn(db, today),
@@ -64,7 +67,8 @@ export default function Today() {
       listWeighIns(db, addDays(today, -20), today),
       loadSuggestion(db),
       workoutsDoneOn(db, today),
-      loadTipInputs(db, new Date(), today, settings.weekStart, current),
+      loadTipInputs(db, new Date(), today, settings.weekStart, current, settings.weeklyTargets.workouts),
+      loadWeeklyScore(db, today, settings),
     ]);
     setEaten(totals);
     setGoals(g);
@@ -74,7 +78,8 @@ export default function Today() {
     setSuggestion(sug);
     setDoneToday(done);
     setTipInputs(tipData);
-  }, [db, settings.kcalGoal, settings.proteinGoal, settings.carbsGoal, settings.fatGoal, settings.weekStart]);
+    setScore(scoreData);
+  }, [db, settings]);
 
   // Reloads on focus, which includes coming back from a workout screen.
   useFocusEffect(
@@ -184,6 +189,7 @@ export default function Today() {
         unit={settings.unit}
         onSave={(kg, input, w) => logWeight(kg, input, w)}
       />
+      {score ? <WeeklyScoreCard data={score} /> : null}
       <HealthCard
         status={health.status}
         day={health.day}

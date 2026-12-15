@@ -15,12 +15,14 @@ import {
   type Span,
 } from '@/components/ProgressSections';
 import { Screen, Segmented, T } from '@/components/ui';
+import { WeeklyScoresSection } from '@/components/WeeklyScoresSection';
 import { displayWaist, listWaist, waistUnitFor } from '@/db/bodymeasurements';
 import { listWeighIns } from '@/db/bodyweight';
 import { HEALTH_FIELDS, healthBounds, healthDays, TODAY_WAITS, type HealthField } from '@/db/health';
 import { goalsForRange, type Goals } from '@/db/goals';
 import { photoSummary, type ProgressPhoto } from '@/db/progressPhotos';
 import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
+import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { useAddProgressPhoto } from '@/hooks/useAddProgressPhoto';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
 import { addDays, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
@@ -77,6 +79,7 @@ export default function Progress() {
   const [range, setRange] = useState<TimeRange>('3m');
   const [data, setData] = useState<Loaded | null>(null);
   const [photos, setPhotos] = useState<{ count: number; newest: ProgressPhoto | null }>({ count: 0, newest: null });
+  const [score, setScore] = useState<WeeklyScoreData | null>(null);
   const latest = useRef(0);
   const addPhoto = useAddProgressPhoto();
   const { unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal } = settings;
@@ -148,22 +151,29 @@ export default function Progress() {
 
   // Photos don't depend on the range, so they load apart from the charts.
   const loadPhotos = useCallback(async () => setPhotos(await photoSummary(db)), [db]);
+  // The weekly scores ignore the range too.
+  const loadScore = useCallback(async () => setScore(await loadWeeklyScore(db, toLocalDate(), settings)), [db, settings]);
   useFocusEffect(
     useCallback(() => {
       void load();
       void loadPhotos();
-    }, [load, loadPhotos]),
+      void loadScore();
+    }, [load, loadPhotos, loadScore]),
   );
   useEffect(() => photoEvents.subscribe(() => void loadPhotos()), [loadPhotos]);
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
+  useEffect(() => diaryEvents.subscribe(() => void loadScore()), [loadScore]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
+  useEffect(() => historyEvents.subscribe(() => void loadScore()), [loadScore]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
+  useEffect(() => weightEvents.subscribe(() => void loadScore()), [loadScore]);
 
   // Any food at all, even if it's only today so far: the section explains why there's no bar yet.
   const loggedFood = data?.food.buckets.some((b) => b.days.length > 0) ?? false;
   return (
     <Screen>
       <T variant="heading">Progress</T>
+      {score ? <WeeklyScoresSection data={score} /> : null}
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (
         <>

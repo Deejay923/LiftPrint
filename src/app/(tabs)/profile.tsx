@@ -6,6 +6,7 @@ import { Linking, Platform, Pressable, Switch, View } from 'react-native';
 import { Dialog } from '@/components/Dialog';
 import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { GoalsEditor } from '@/components/GoalsEditor';
+import { WeeklyGoalsSettings } from '@/components/WeeklyGoalsSettings';
 import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerSheet';
 import { ActionSheet } from '@/components/Sheet';
 import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
@@ -205,6 +206,8 @@ export default function Profile() {
           Calories + protein hides carbs and fat in the diary. Your carb and fat goals are kept.
         </T>
       </Card>
+
+      <WeeklyGoalsSettings />
 
       <SectionTitle>Workout defaults</SectionTitle>
       <Card>

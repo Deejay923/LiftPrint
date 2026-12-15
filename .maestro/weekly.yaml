@@ -1,0 +1,60 @@
+# Weekly score (stage 7d). Fixed-date backups can't fill "this week", so the flow starts from a fresh
+# app and logs a weigh-in: the Weigh-ins row counts it at once, Progress lists the week, and turning
+# the Weigh-ins goal off in Profile shrinks the score to "of 4". Row boundaries are in Jest
+# (src/lib/__tests__/weeklyScore.test.ts). The first week's targets scale to the days left, so the
+# flow asserts the count, not the target.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- scrollUntilVisible:
+    element:
+      id: "week-score"
+- assertVisible:
+    id: "week-score-total"
+    text: "0 of 5"
+- assertVisible:
+    id: "week-count-weighins"
+    text: "0/.*"
+
+# 1. A weigh-in counts the moment it is saved.
+- scrollUntilVisible:
+    element:
+      id: "weighin-log"
+    direction: UP
+- tapOn:
+    id: "weighin-log"
+- inputText: "181.5"
+- tapOn: "Save"
+- scrollUntilVisible:
+    element:
+      id: "week-score"
+- assertVisible:
+    id: "week-count-weighins"
+    text: "1/.*"
+
+# 2. Progress lists the week.
+- tapOn: "Progress"
+- assertVisible:
+    id: "weekly-scores"
+
+# 3. Turn the Weigh-ins goal off: the row goes and the score is "of 4".
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      id: "weekly-weighins-minus"
+- tapOn:
+    id: "weekly-weighins-minus"
+- tapOn:
+    id: "weekly-weighins-minus"
+- assertVisible:
+    id: "weekly-weighins-value"
+    text: "Off"
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "week-score"
+- assertVisible:
+    id: "week-score-total"
+    text: ".* of 4"
+- assertNotVisible:
+    id: "week-row-weighins"

@@ -1,0 +1,131 @@
+import { type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Bar } from '@/components/FoodTotalsCard';
+import { Button, Row, T } from '@/components/ui';
+import { KCAL_TOLERANCE_PCT, PROTEIN_MIN_PCT, ROW_ID, ROW_LABEL, type RowScore } from '@/lib/weeklyScore';
+import { MIN_LOGGED_SHARE } from '@/lib/progressStats';
+import { radius, space, useTheme } from '@/theme';
+
+/** "3 of 5" (the score). */
+export function scoreText(hitCount: number, total: number): string {
+  return `${hitCount} of ${total}`;
+}
+
+/**
+ * The weekly rows (plan H1, H8): label, count / target, a thin bar and a tick once the target is
+ * reached. A row that isn't reached is plain grey, never red.
+ */
+export function ScoreRows({ rows }: { rows: readonly RowScore[] }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: space.md }}>
+      {rows.map((r) => (
+        <View
+          key={r.row}
+          style={{ gap: 4 }}
+          testID={`week-row-${ROW_ID[r.row]}`}
+          accessible
+          accessibilityLabel={`${ROW_LABEL[r.row]}: ${r.count} of ${r.target}${r.hit ? ', done' : ''}`}
+        >
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="small" weight="600">
+              {ROW_LABEL[r.row]}
+            </T>
+            <Row gap={space.sm}>
+              <T variant="small" muted testID={`week-count-${ROW_ID[r.row]}`}>
+                {Math.min(r.count, 99)}/{r.target}
+              </T>
+              <T variant="small" weight="700" color={c.accent} style={{ width: 14, textAlign: 'center' }}>
+                {r.hit ? '✓' : ''}
+              </T>
+            </Row>
+          </Row>
+          <Bar value={r.count} goal={r.target} color={r.hit ? c.accent : c.textMuted} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A bottom sheet with a title, content and a Close button. */
+export function InfoSheet({
+  visible,
+  title,
+  onClose,
+  children,
+  testID,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  testID?: string;
+}) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <Pressable
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
+        onPress={onClose}
+        accessibilityLabel="Close"
+      >
+        <Pressable
+          onPress={() => {}}
+          testID={testID}
+          style={{
+            backgroundColor: c.surface,
+            borderColor: c.border,
+            borderWidth: 1,
+            borderTopLeftRadius: radius.lg,
+            borderTopRightRadius: radius.lg,
+            maxHeight: '80%',
+            paddingBottom: insets.bottom + space.md,
+          }}
+        >
+          <T variant="small" muted weight="600" style={{ padding: space.lg }}>
+            {title}
+          </T>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.md }}>
+            {children}
+          </ScrollView>
+          <Button title="Close" variant="ghost" onPress={onClose} testID="sheet-close" />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** "How it's counted" (plan H1, H3, H7). */
+export function HowCountedSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const lines: [string, string][] = [
+    ['Calories', `A day counts when you logged it and ate within ${KCAL_TOLERANCE_PCT}% of that day's calorie goal, over or under.`],
+    ['Protein', `A day counts when you logged it and reached ${PROTEIN_MIN_PCT}% of that day's protein goal.`],
+    ['Logging', `A day counts as logged when it has at least ${Math.round(MIN_LOGGED_SHARE * 100)}% of its calorie goal in the diary. Logging a day you went over still counts here.`],
+    ['Workouts', 'A day with a finished workout that has at least one completed set. Two sessions in a day count once.'],
+    ['Weigh-ins', 'A day with a weigh-in, from the app or Health Connect.'],
+  ];
+  return (
+    <InfoSheet visible={visible} title="How the week is counted" onClose={onClose} testID="week-info-sheet">
+      {lines.map(([k, v]) => (
+        <View key={k} style={{ gap: 2 }}>
+          <T weight="600">{k}</T>
+          <T variant="small" muted>
+            {v}
+          </T>
+        </View>
+      ))}
+      <T variant="small" muted>
+        Today&apos;s food is counted once the day is over. Each day is judged against the goals you had on that
+        day. Weeks are scored with your targets as they are now, so changing a target changes past weeks too.
+        Days before 14 December 2026 use the goals you had on that date, because older goals weren&apos;t recorded.
+      </T>
+      <T variant="small" muted>
+        Active calories from a watch are never used. Set the targets, or turn a row off, in Profile → Goals →
+        Weekly goals. Your first week only asks for the days that were left in it.
+      </T>
+    </InfoSheet>
+  );
+}
