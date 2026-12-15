@@ -312,7 +312,8 @@ export function failureWindow(
 export const FAILURE_CAUTION_SLUGS = new Set<string>([
   'back-squat', 'front-squat', 'smith-squat', 'deadlift', 'sumo-deadlift', 'trap-bar-deadlift', 'romanian-deadlift',
   'rack-pull', 'good-morning', 'barbell-bench-press', 'incline-barbell-bench-press', 'decline-bench-press',
-  'close-grip-bench-press', 'smith-bench-press', 'overhead-press',
+  'close-grip-bench-press', 'smith-bench-press', 'overhead-press', 'smith-incline-press', 'smith-overhead-press',
+  'smith-romanian-deadlift',
 ]);
 
 /* ───────── Choosing ───────── */

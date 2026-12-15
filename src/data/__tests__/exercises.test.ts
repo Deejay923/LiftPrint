@@ -2,6 +2,7 @@ import {
   COMPOUND_SLUGS,
   EQUIPMENT_LABEL,
   FLAGGED_SLUGS,
+  MOVEMENTS,
   MUSCLE_GROUP,
   MUSCLE_LABEL,
   SEED_EXERCISES,
@@ -114,5 +115,22 @@ describe('built-in exercise library', () => {
     const unilateral = SEED_EXERCISES.filter((e) => seedFlags(e).isUnilateral);
     expect(unilateral.length).toBeGreaterThanOrEqual(12);
     for (const e of unilateral) expect(e.logType ?? 'weight_reps').toBe('weight_reps');
+  });
+
+  it('builds equipment dropdowns only from real exercises, each in one movement', () => {
+    const slugs = new Set(SEED_EXERCISES.map((e) => e.slug));
+    const listed = MOVEMENTS.flatMap((m) => m.options.map((o) => o.slug));
+    for (const s of listed) expect(slugs).toContain(s);
+    expect(new Set(listed).size).toBe(listed.length);
+    for (const m of MOVEMENTS) expect(m.options.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('offers machine or Smith options for the common free-weight lifts', () => {
+    const labels = (name: string) => MOVEMENTS.find((m) => m.name === name)!.options.map((o) => o.label);
+    expect(labels('Incline press')).toEqual(expect.arrayContaining(['Machine', 'Smith machine']));
+    expect(labels('Overhead press')).toContain('Smith machine');
+    expect(labels('Romanian deadlift')).toContain('Smith machine');
+    expect(labels('Hip thrust')).toContain('Machine');
+    expect(labels('Shrug')).toEqual(expect.arrayContaining(['Barbell', 'Machine']));
   });
 });

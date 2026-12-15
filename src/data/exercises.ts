@@ -7,7 +7,7 @@ import type { LoadType, LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 
 export type Muscle =
   | 'chest'
@@ -1662,6 +1662,355 @@ export const SEED_EXERCISES: SeedExercise[] = [
     ],
   },
 
+  // ───────────── Machine, Smith and other equipment options ─────────────
+  // Equipment swaps for movements above (see MOVEMENTS). No figures yet: backlog.
+
+  // Chest
+  {
+    slug: 'machine-incline-press',
+    name: 'Incline Press (Machine)',
+    primary: 'chest',
+    secondary: ['shoulders', 'triceps'],
+    equipment: 'machine',
+    steps: [
+      'Adjust the seat so the handles line up with your upper chest.',
+      'Sit with your back against the pad and grab the handles.',
+      'Press up and forward until your arms are nearly straight.',
+      'Return slowly until you feel a stretch across your upper chest.',
+    ],
+    cues: ['Shoulder blades against the pad', 'Handles start at upper-chest height', 'Control the return'],
+    mistakes: ['Seat so low the handles start at your shoulders', 'Shoulders rolling forward at the top', 'Letting the stack slam between reps'],
+  },
+  {
+    slug: 'smith-incline-press',
+    name: 'Incline Bench Press (Smith Machine)',
+    primary: 'chest',
+    secondary: ['shoulders', 'triceps'],
+    equipment: 'smith',
+    steps: [
+      'Set an incline bench to about 30° under the bar so it comes down to your upper chest. Set the safety stops just below that.',
+      'Lie back, grip slightly wider than shoulder width and twist the bar to unhook it.',
+      'Lower the bar under control to just below your collarbones.',
+      'Press up until your arms are straight, then twist to rehook.',
+    ],
+    cues: ['Bar lands just below the collarbones', 'Use the safety stops', 'Shoulder blades pinned back'],
+    mistakes: ['Bench too steep (turns it into a shoulder press)', 'Bench in the wrong spot so the bar lands on your neck', 'Bouncing off your chest'],
+  },
+
+  // Back
+  {
+    slug: 'machine-lat-pulldown',
+    name: 'Lat Pulldown (Machine)',
+    primary: 'lats',
+    secondary: ['biceps', 'upper_back'],
+    equipment: 'machine',
+    steps: [
+      'Set the seat and thigh pad so your legs are locked in and you can just reach the handles.',
+      'Grab the handles with arms straight overhead.',
+      'Pull the handles down toward your upper chest, driving your elbows down and back.',
+      'Let the handles rise slowly until your arms are straight again.',
+    ],
+    cues: ['Lead with your elbows', 'Chest up, slight lean back', 'Full stretch at the top'],
+    mistakes: ['Swinging your body to move the weight', 'Stopping short of a full stretch', 'Shrugging your shoulders up to your ears'],
+  },
+  {
+    slug: 'barbell-shrug',
+    name: 'Shrug (Barbell)',
+    primary: 'traps',
+    equipment: 'barbell',
+    steps: [
+      'Stand tall holding a barbell in front of your thighs, hands just outside your hips.',
+      'Lift your shoulders straight up toward your ears.',
+      'Pause at the top.',
+      'Lower slowly back down.',
+    ],
+    cues: ['Straight up toward your ears', 'Pause at the top, no rolling', 'Arms stay straight'],
+    mistakes: ['Rolling your shoulders in circles', 'Bending your elbows to curl it up', 'Leaning back to heave the bar'],
+  },
+  {
+    slug: 'smith-shrug',
+    name: 'Shrug (Smith Machine)',
+    primary: 'traps',
+    equipment: 'smith',
+    steps: [
+      'Set the bar at mid-thigh height and stand close to it.',
+      'Grip just outside your hips and twist the bar to unhook it.',
+      'Lift your shoulders straight up toward your ears and pause.',
+      'Lower slowly, then twist to rehook after the last rep.',
+    ],
+    cues: ['Straight up toward your ears', 'Pause at the top', 'Stand tall, arms straight'],
+    mistakes: ['Rolling your shoulders in circles', 'Standing too far from the bar', 'Bouncing through tiny reps'],
+  },
+  {
+    slug: 'machine-shrug',
+    name: 'Shrug (Machine)',
+    primary: 'traps',
+    equipment: 'machine',
+    steps: [
+      'Set the pads or handles so you start with your arms straight and shoulders relaxed down.',
+      'Grip the handles and stand or sit tall.',
+      'Lift your shoulders straight up toward your ears and pause.',
+      'Lower slowly back down.',
+    ],
+    cues: ['Straight up toward your ears', 'Pause at the top', 'Arms stay straight'],
+    mistakes: ['Rolling your shoulders in circles', 'Bending your elbows', 'Bouncing through tiny reps'],
+  },
+
+  // Shoulders
+  {
+    slug: 'smith-overhead-press',
+    name: 'Shoulder Press (Smith Machine)',
+    primary: 'shoulders',
+    secondary: ['triceps'],
+    equipment: 'smith',
+    steps: [
+      'Set a bench upright under the bar so it comes down in front of your face to about chin height. Set the safety stops there.',
+      'Sit with your back against the pad, grip just wider than shoulder width and twist the bar to unhook it.',
+      'Lower the bar under control to about chin height.',
+      'Press up until your arms are straight, then twist to rehook.',
+    ],
+    cues: ['Bar passes in front of your face', 'Back against the pad', 'Use the safety stops'],
+    mistakes: ['Bench in the wrong spot so the bar hits your nose or forehead', 'Arching off the pad', 'Lowering behind your neck'],
+  },
+  {
+    slug: 'machine-lateral-raise',
+    name: 'Lateral Raise (Machine)',
+    primary: 'shoulders',
+    equipment: 'machine',
+    steps: [
+      "Set the seat so your shoulders line up with the machine's pivot points.",
+      'Sit with your chest against the pad and the arm pads on the outside of your elbows or forearms.',
+      'Raise your arms out to the sides until they are about shoulder height.',
+      'Lower slowly back to the start.',
+    ],
+    cues: ['Shoulders level with the pivots', 'Lead with your elbows', 'Stop at shoulder height'],
+    mistakes: ['Seat too high or low so the pads drag', 'Shrugging the weight up', 'Letting the stack slam between reps'],
+  },
+  {
+    slug: 'reverse-dumbbell-fly',
+    name: 'Rear Delt Fly (Dumbbell)',
+    primary: 'rear_delts',
+    secondary: ['upper_back'],
+    equipment: 'dumbbell',
+    steps: [
+      'Hold a dumbbell in each hand and hinge forward until your chest is nearly level with the floor, or lie chest-down on an incline bench.',
+      'Let the dumbbells hang under your shoulders with a slight bend in your elbows.',
+      'Raise your arms out to the sides until they are level with your body.',
+      'Lower slowly back down.',
+    ],
+    cues: ['Elbows slightly bent and fixed', 'Lead with the backs of your hands', 'Light weight, slow reps'],
+    mistakes: ['Standing up as you lift', 'Squeezing the shoulder blades instead of moving the arms', 'Going too heavy and swinging'],
+  },
+
+  // Arms
+  {
+    slug: 'machine-curl',
+    name: 'Bicep Curl (Machine)',
+    primary: 'biceps',
+    equipment: 'machine',
+    steps: [
+      'Set the seat so the backs of your upper arms rest flat on the pad and your elbows line up with the pivot.',
+      'Grab the handles with arms nearly straight.',
+      'Curl the handles up toward your shoulders.',
+      'Lower slowly until your arms are nearly straight again.',
+    ],
+    cues: ['Elbows in line with the pivot', 'Upper arms stay on the pad', 'Full stretch at the bottom'],
+    mistakes: ['Seat set so your elbows sit off the pivot', 'Lifting your elbows off the pad', 'Cutting the bottom of the rep short'],
+  },
+  {
+    slug: 'machine-preacher-curl',
+    name: 'Preacher Curl (Machine)',
+    primary: 'biceps',
+    equipment: 'machine',
+    steps: [
+      'Set the seat so your armpits are snug against the top of the pad.',
+      'Grab the handles with your upper arms flat on the pad.',
+      'Curl the handles up toward your shoulders.',
+      'Lower slowly until your arms are nearly straight.',
+    ],
+    cues: ['Armpits snug on the pad', 'Upper arms stay down', 'Slow on the way down'],
+    mistakes: ['Lifting your elbows off the pad', 'Dropping the weight fast at the bottom', 'Seat too low'],
+  },
+  {
+    slug: 'dumbbell-preacher-curl',
+    name: 'Preacher Curl (Dumbbell)',
+    primary: 'biceps',
+    equipment: 'dumbbell',
+    steps: [
+      'Sit at a preacher bench with one arm over the pad, the back of your upper arm flat on it.',
+      'Hold a dumbbell with your arm nearly straight, palm up.',
+      'Curl the dumbbell up toward your shoulder.',
+      'Lower slowly until your arm is nearly straight. Finish the set, then switch arms.',
+    ],
+    cues: ['Upper arm stays flat on the pad', 'Palm up the whole time', 'Slow on the way down'],
+    mistakes: ['Lifting your elbow off the pad', 'Letting the dumbbell drop at the bottom', 'Twisting your torso to help'],
+  },
+  {
+    slug: 'machine-triceps-extension',
+    name: 'Triceps Extension (Machine)',
+    primary: 'triceps',
+    equipment: 'machine',
+    steps: [
+      'Set the seat so your elbows line up with the pivot and the backs of your upper arms rest on the pad.',
+      'Grab the handles with elbows bent.',
+      'Straighten your arms to push the handles down and away.',
+      'Return slowly until your elbows are fully bent.',
+    ],
+    cues: ['Elbows in line with the pivot', 'Upper arms stay on the pad', 'Squeeze at the bottom'],
+    mistakes: ['Elbows drifting off the pad', 'Leaning forward to push with your body', 'Letting the stack slam between reps'],
+  },
+  {
+    slug: 'seated-dip-machine',
+    name: 'Seated Dip (Machine)',
+    primary: 'triceps',
+    secondary: ['chest', 'shoulders'],
+    equipment: 'machine',
+    steps: [
+      'Set the seat so the handles start a little below chest height with your elbows bent.',
+      'Sit tall with your back against the pad and grip the handles.',
+      'Push the handles down until your arms are straight.',
+      'Let them rise slowly back to the start.',
+    ],
+    cues: ['Elbows point back, not out', 'Shoulders down, away from your ears', 'Stay tall in the seat'],
+    mistakes: ['Shrugging up at the start of each rep', 'Flaring your elbows out wide', 'Rising off the seat to push'],
+  },
+  {
+    slug: 'assisted-dip',
+    name: 'Assisted Dip (Machine)',
+    primary: 'chest',
+    secondary: ['triceps', 'shoulders'],
+    equipment: 'machine',
+    steps: [
+      'Choose the assistance weight: more weight makes it easier.',
+      'Kneel or stand on the platform and grip the dip handles with your arms straight.',
+      'Lower yourself until your upper arms are about level with the floor.',
+      'Push back up until your arms are straight.',
+    ],
+    cues: ['Lean slightly forward for more chest', 'Shoulders down, away from your ears', 'Control the bottom'],
+    mistakes: ['Going so deep your shoulders hurt', 'Bouncing out of the bottom', 'Typing the assistance as if it were added weight'],
+  },
+
+  // Legs
+  {
+    slug: 'machine-hip-thrust',
+    name: 'Hip Thrust (Machine)',
+    primary: 'glutes',
+    secondary: ['hamstrings'],
+    equipment: 'machine',
+    steps: [
+      'Sit with your upper back against the pad and the hip pad or belt across your hips.',
+      'Place your feet flat, about hip width, so your shins are vertical at the top.',
+      'Drive through your heels to lift your hips until your body is straight from shoulders to knees.',
+      'Squeeze your glutes, then lower slowly.',
+    ],
+    cues: ['Chin tucked, ribs down', 'Shins vertical at the top', 'Squeeze and pause at the top'],
+    mistakes: ['Arching your lower back instead of extending your hips', 'Feet too far out (turns it into a hamstring move)', 'Rushing the top'],
+  },
+  {
+    slug: 'smith-hip-thrust',
+    name: 'Hip Thrust (Smith Machine)',
+    primary: 'glutes',
+    secondary: ['hamstrings'],
+    equipment: 'smith',
+    steps: [
+      'Sit on the floor with your upper back against a bench placed across the Smith machine, with the bar over your hips. Use a pad.',
+      'Twist the bar to unhook it, feet flat about hip width.',
+      'Drive through your heels to lift your hips until your body is straight from shoulders to knees.',
+      'Squeeze your glutes, lower slowly, and rehook after the last rep.',
+    ],
+    cues: ['Bar pad across your hip crease', 'Shins vertical at the top', 'Squeeze and pause at the top'],
+    mistakes: ['Arching your lower back instead of extending your hips', 'Bench too far from the bar path', 'Skipping the pad'],
+  },
+  {
+    slug: 'dumbbell-romanian-deadlift',
+    name: 'Romanian Deadlift (Dumbbell)',
+    primary: 'hamstrings',
+    secondary: ['glutes', 'lower_back'],
+    equipment: 'dumbbell',
+    steps: [
+      'Stand tall with a dumbbell in each hand in front of your thighs.',
+      'With a slight bend in your knees, push your hips back and lower the dumbbells along your legs.',
+      'Go down until you feel a strong stretch in your hamstrings, usually around mid-shin.',
+      'Drive your hips forward to stand back up.',
+    ],
+    cues: ['Hips back, not down', 'Dumbbells stay close to your legs', 'Flat back the whole time'],
+    mistakes: ['Rounding your back to reach lower', 'Bending your knees into a squat', 'Letting the dumbbells drift forward'],
+  },
+  {
+    slug: 'smith-romanian-deadlift',
+    name: 'Romanian Deadlift (Smith Machine)',
+    primary: 'hamstrings',
+    secondary: ['glutes', 'lower_back'],
+    equipment: 'smith',
+    steps: [
+      'Set the bar at mid-thigh height and set the safety stops around mid-shin.',
+      'Stand close, grip just outside your legs and twist the bar to unhook it.',
+      'With a slight bend in your knees, push your hips back and lower the bar along your legs.',
+      'Stop at a strong hamstring stretch, then drive your hips forward to stand up.',
+    ],
+    cues: ['Hips back, not down', 'Stand close so the bar stays near your legs', 'Flat back the whole time'],
+    mistakes: ['Rounding your back to reach lower', 'Standing too far from the bar', 'Bending your knees into a squat'],
+  },
+  {
+    slug: 'smith-split-squat',
+    name: 'Bulgarian Split Squat (Smith Machine)',
+    primary: 'quads',
+    secondary: ['glutes', 'adductors'],
+    equipment: 'smith',
+    steps: [
+      'Set a bench behind the Smith machine and the bar at shoulder height. Set the safety stops below your lowest point.',
+      'Step under the bar, unhook it, and rest the top of your back foot on the bench with your front foot forward.',
+      'Lower straight down until your back knee nearly touches the floor.',
+      'Drive through your front foot to stand up. Finish the set, then switch legs.',
+    ],
+    cues: ['Front foot far enough forward that your heel stays down', 'Straight down, straight up', 'Most of your weight on the front leg'],
+    mistakes: ['Front foot too close to the bench', 'Pushing off the back foot', 'Front knee caving inward'],
+  },
+  {
+    slug: 'smith-calf-raise',
+    name: 'Calf Raise (Smith Machine)',
+    primary: 'calves',
+    equipment: 'smith',
+    steps: [
+      'Put a step or plate under the bar and set the bar on your upper back as for a squat.',
+      'Stand with the balls of your feet on the step and your heels hanging off.',
+      'Rise onto your toes as high as you can and pause.',
+      'Lower slowly until you feel a stretch in your calves.',
+    ],
+    cues: ['Full stretch at the bottom', 'Pause at the top', 'Knees straight but not locked'],
+    mistakes: ['Bouncing out of the bottom', 'Bending your knees to help', 'Tiny half reps'],
+  },
+  {
+    slug: 'leg-press-calf-raise',
+    name: 'Calf Raise (Leg Press)',
+    primary: 'calves',
+    equipment: 'machine',
+    steps: [
+      'Sit in the leg press and put the balls of your feet on the bottom edge of the platform.',
+      'Press the platform up with straight legs, keeping the safety catches in reach.',
+      'Push the platform away by pointing your toes as far as you can.',
+      'Let it come back slowly until you feel a stretch in your calves.',
+    ],
+    cues: ['Only your ankles move', 'Full stretch at the bottom', 'Pause at the top'],
+    mistakes: ['Bending your knees to move the sled', 'Feet slipping off the edge', 'Bouncing through tiny reps'],
+  },
+
+  // Core
+  {
+    slug: 'machine-crunch',
+    name: 'Crunch (Machine)',
+    primary: 'abs',
+    equipment: 'machine',
+    steps: [
+      'Set the seat so the pads or handles sit at your chest or over your shoulders.',
+      'Sit with your feet hooked under the foot pads if there are any.',
+      'Curl your chest down toward your hips by rounding your spine.',
+      'Return slowly until your abs are stretched.',
+    ],
+    cues: ["Round your spine, don't hinge at the hips", 'Exhale as you crunch', 'Slow on the way back'],
+    mistakes: ['Pulling with your arms', 'Going too heavy and using your hips', 'Letting the stack slam between reps'],
+  },
+
   // ───────────── Core ─────────────
   {
     slug: 'plank',
@@ -2275,6 +2624,9 @@ export const COMPOUND_SLUGS = new Set<string>([
   'back-squat', 'front-squat', 'smith-squat', 'hack-squat', 'goblet-squat', 'leg-press', 'single-leg-press',
   'romanian-deadlift', 'single-leg-rdl', 'sumo-deadlift', 'trap-bar-deadlift', 'good-morning', 'hip-thrust',
   'bulgarian-split-squat', 'walking-lunge', 'step-up',
+  'machine-incline-press', 'smith-incline-press', 'smith-overhead-press', 'machine-lat-pulldown', 'seated-dip-machine',
+  'assisted-dip', 'machine-hip-thrust', 'smith-hip-thrust', 'dumbbell-romanian-deadlift', 'smith-romanian-deadlift',
+  'smith-split-squat',
 ]);
 
 /** One side at a time: logged as separate left and right reps. */
@@ -2282,7 +2634,7 @@ export const UNILATERAL_SLUGS = new Set<string>([
   'dumbbell-row', 'concentration-curl', 'cable-lateral-raise', 'bulgarian-split-squat', 'walking-lunge', 'step-up',
   'single-arm-cable-row', 'single-arm-lat-pulldown', 'single-arm-lateral-raise', 'single-arm-cable-curl',
   'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
-  'single-leg-calf-raise',
+  'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat',
 ]);
 
 /** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
@@ -2295,6 +2647,7 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'single-arm-lateral-raise': 'total',
   'single-leg-rdl': 'total',
   'single-leg-calf-raise': 'total',
+  'dumbbell-preacher-curl': 'total',
   // Body weight plus optional added weight (belt, vest, plate).
   'push-up': 'bodyweight_plus',
   dips: 'bodyweight_plus',
@@ -2304,6 +2657,7 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'back-extension': 'bodyweight_plus',
   // Assistance is subtracted from body weight.
   'assisted-pull-up': 'assisted',
+  'assisted-dip': 'assisted',
 };
 
 export interface SeedFlags {
@@ -2336,20 +2690,27 @@ export interface Movement {
 
 export const MOVEMENTS: Movement[] = [
   { name: 'Bench press', options: [{ label: 'Barbell', slug: 'barbell-bench-press' }, { label: 'Dumbbell', slug: 'dumbbell-bench-press' }, { label: 'Machine', slug: 'machine-chest-press' }, { label: 'Smith machine', slug: 'smith-bench-press' }] },
-  { name: 'Incline press', options: [{ label: 'Barbell', slug: 'incline-barbell-bench-press' }, { label: 'Dumbbell', slug: 'incline-dumbbell-press' }] },
+  { name: 'Incline press', options: [{ label: 'Barbell', slug: 'incline-barbell-bench-press' }, { label: 'Dumbbell', slug: 'incline-dumbbell-press' }, { label: 'Machine', slug: 'machine-incline-press' }, { label: 'Smith machine', slug: 'smith-incline-press' }] },
   { name: 'Chest fly', options: [{ label: 'Cable', slug: 'cable-fly' }, { label: 'Machine', slug: 'pec-deck' }, { label: 'Dumbbell', slug: 'dumbbell-fly' }] },
-  { name: 'Vertical pull', options: [{ label: 'Cable', slug: 'lat-pulldown' }, { label: 'Bodyweight', slug: 'pull-up' }, { label: 'Assisted machine', slug: 'assisted-pull-up' }] },
+  { name: 'Vertical pull', options: [{ label: 'Cable', slug: 'lat-pulldown' }, { label: 'Bodyweight', slug: 'pull-up' }, { label: 'Machine', slug: 'machine-lat-pulldown' }, { label: 'Assisted machine', slug: 'assisted-pull-up' }] },
   { name: 'Row', options: [{ label: 'Barbell', slug: 'barbell-row' }, { label: 'Dumbbell', slug: 'dumbbell-row' }, { label: 'Cable', slug: 'seated-cable-row' }, { label: 'T-bar', slug: 't-bar-row' }, { label: 'Chest-supported', slug: 'chest-supported-row' }, { label: 'Machine', slug: 'machine-row' }] },
-  { name: 'Overhead press', options: [{ label: 'Barbell', slug: 'overhead-press' }, { label: 'Dumbbell', slug: 'seated-dumbbell-press' }, { label: 'Machine', slug: 'machine-shoulder-press' }] },
-  { name: 'Lateral raise', options: [{ label: 'Dumbbell', slug: 'lateral-raise' }, { label: 'Cable', slug: 'cable-lateral-raise' }, { label: 'One-arm dumbbell', slug: 'single-arm-lateral-raise' }] },
-  { name: 'Rear delt', options: [{ label: 'Cable', slug: 'face-pull' }, { label: 'Machine', slug: 'reverse-pec-deck' }] },
-  { name: 'Biceps curl', options: [{ label: 'Barbell', slug: 'barbell-curl' }, { label: 'Dumbbell', slug: 'dumbbell-curl' }, { label: 'Cable', slug: 'cable-curl' }, { label: 'EZ bar (preacher)', slug: 'preacher-curl' }] },
-  { name: 'Overhead triceps extension', options: [{ label: 'Cable', slug: 'overhead-cable-extension' }, { label: 'Dumbbell', slug: 'dumbbell-overhead-extension' }, { label: 'EZ bar (lying)', slug: 'skull-crusher' }] },
+  { name: 'Overhead press', options: [{ label: 'Barbell', slug: 'overhead-press' }, { label: 'Dumbbell', slug: 'seated-dumbbell-press' }, { label: 'Machine', slug: 'machine-shoulder-press' }, { label: 'Smith machine', slug: 'smith-overhead-press' }] },
+  { name: 'Lateral raise', options: [{ label: 'Dumbbell', slug: 'lateral-raise' }, { label: 'Cable', slug: 'cable-lateral-raise' }, { label: 'Machine', slug: 'machine-lateral-raise' }, { label: 'One-arm dumbbell', slug: 'single-arm-lateral-raise' }] },
+  { name: 'Rear delt', options: [{ label: 'Cable', slug: 'face-pull' }, { label: 'Machine', slug: 'reverse-pec-deck' }, { label: 'Dumbbell', slug: 'reverse-dumbbell-fly' }] },
+  { name: 'Biceps curl', options: [{ label: 'Barbell', slug: 'barbell-curl' }, { label: 'Dumbbell', slug: 'dumbbell-curl' }, { label: 'Cable', slug: 'cable-curl' }, { label: 'Machine', slug: 'machine-curl' }] },
+  { name: 'Preacher curl', options: [{ label: 'EZ bar', slug: 'preacher-curl' }, { label: 'Machine', slug: 'machine-preacher-curl' }, { label: 'One-arm dumbbell', slug: 'dumbbell-preacher-curl' }] },
+  { name: 'Triceps extension', options: [{ label: 'Cable (overhead)', slug: 'overhead-cable-extension' }, { label: 'Dumbbell (overhead)', slug: 'dumbbell-overhead-extension' }, { label: 'EZ bar (lying)', slug: 'skull-crusher' }, { label: 'Machine', slug: 'machine-triceps-extension' }] },
+  { name: 'Dip', options: [{ label: 'Bodyweight', slug: 'dips' }, { label: 'Assisted machine', slug: 'assisted-dip' }, { label: 'Seated machine', slug: 'seated-dip-machine' }] },
   { name: 'Triceps pushdown', options: [{ label: 'Cable', slug: 'tricep-pushdown' }, { label: 'One-arm cable', slug: 'single-arm-pushdown' }] },
   { name: 'Squat', options: [{ label: 'Barbell', slug: 'back-squat' }, { label: 'Smith machine', slug: 'smith-squat' }, { label: 'Hack squat', slug: 'hack-squat' }, { label: 'Leg press', slug: 'leg-press' }, { label: 'Dumbbell (goblet)', slug: 'goblet-squat' }] },
   { name: 'Deadlift', options: [{ label: 'Barbell', slug: 'deadlift' }, { label: 'Trap bar', slug: 'trap-bar-deadlift' }, { label: 'Sumo', slug: 'sumo-deadlift' }] },
-  { name: 'Calf raise', options: [{ label: 'Standing machine', slug: 'standing-calf-raise' }, { label: 'Seated machine', slug: 'seated-calf-raise' }, { label: 'One-leg dumbbell', slug: 'single-leg-calf-raise' }] },
+  { name: 'Romanian deadlift', options: [{ label: 'Barbell', slug: 'romanian-deadlift' }, { label: 'Dumbbell', slug: 'dumbbell-romanian-deadlift' }, { label: 'Smith machine', slug: 'smith-romanian-deadlift' }, { label: 'One-leg dumbbell', slug: 'single-leg-rdl' }] },
+  { name: 'Hip thrust', options: [{ label: 'Barbell', slug: 'hip-thrust' }, { label: 'Machine', slug: 'machine-hip-thrust' }, { label: 'Smith machine', slug: 'smith-hip-thrust' }] },
+  { name: 'Split squat', options: [{ label: 'Dumbbell', slug: 'bulgarian-split-squat' }, { label: 'Smith machine', slug: 'smith-split-squat' }] },
+  { name: 'Calf raise', options: [{ label: 'Standing machine', slug: 'standing-calf-raise' }, { label: 'Seated machine', slug: 'seated-calf-raise' }, { label: 'Leg press', slug: 'leg-press-calf-raise' }, { label: 'Smith machine', slug: 'smith-calf-raise' }, { label: 'One-leg dumbbell', slug: 'single-leg-calf-raise' }] },
   { name: 'Leg curl', options: [{ label: 'Seated machine', slug: 'leg-curl' }, { label: 'Lying machine', slug: 'lying-leg-curl' }, { label: 'One-leg machine', slug: 'single-leg-curl' }] },
+  { name: 'Shrug', options: [{ label: 'Dumbbell', slug: 'dumbbell-shrug' }, { label: 'Barbell', slug: 'barbell-shrug' }, { label: 'Smith machine', slug: 'smith-shrug' }, { label: 'Machine', slug: 'machine-shrug' }] },
+  { name: 'Crunch', options: [{ label: 'Cable', slug: 'cable-crunch' }, { label: 'Machine', slug: 'machine-crunch' }] },
   { name: 'Leg extension', options: [{ label: 'Machine', slug: 'leg-extension' }, { label: 'One-leg machine', slug: 'single-leg-extension' }] },
 ];
 
