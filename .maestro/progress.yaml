@@ -39,6 +39,9 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "progress-kcal-chart"
+- scrollUntilVisible:
+    element:
+      id: "progress-kcal-summary"
 - assertVisible:
     id: "progress-kcal-summary"
     text: ".*logged days?"
