@@ -104,6 +104,20 @@ describe('Routine builder', () => {
     expect([sets[1].rep_min, sets[1].rep_max, sets[1].rir]).toEqual([6, 10, 2]);
   });
 
+  it('plans only sets and rest for a timed exercise like a carry, with no rep range or scheme', async () => {
+    pickerResult.set('routine', [seedExerciseId('farmers-carry')]);
+    await setup();
+    expect(await screen.findByText("Farmer's Carry (Dumbbell)")).toBeOnTheScreen();
+    expect(screen.getAllByTestId('routine-set-row').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('routine-rep-min')).toBeNull();
+    expect(screen.queryByText('Reps')).toBeNull();
+    expect(screen.getAllByTestId('routine-rest').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('routine-scheme')).toBeNull();
+    await fireEvent.press(button("Farmer's Carry (Dumbbell) options"));
+    expect(screen.queryByText('Rep range…')).toBeNull();
+    expect(screen.queryByText('Set scheme…')).toBeNull();
+  });
+
   it('switches equipment in one tap and keeps the sets', async () => {
     pickerResult.set('routine', [BENCH]);
     await setup();

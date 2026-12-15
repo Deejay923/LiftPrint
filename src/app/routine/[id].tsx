@@ -21,7 +21,7 @@ import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
 import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExercise, type DraftSet } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
-import { isCompound } from '@/lib/exercise';
+import { hasReps, isCompound } from '@/lib/exercise';
 import { describeSets, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
 import { useSettings } from '@/state/SettingsContext';
@@ -157,9 +157,16 @@ export default function RoutineBuilder() {
     if (exMenu == null || !items[exMenu]) return [];
     const i = exMenu;
     const it = items[i];
+    const ex = exercises[it.exercise_id];
+    // Timed exercises (plank, cardio, carries) have no reps, so no scheme or rep range.
+    const counted = ex ? hasReps(ex) : true;
     const opts: SheetOption[] = [
-      { label: 'Set scheme…', onPress: () => setSchemeFor(i) },
-      { label: 'Rep range…', onPress: () => setRangeFor(i) },
+      ...(counted
+        ? [
+            { label: 'Set scheme…', onPress: () => setSchemeFor(i) },
+            { label: 'Rep range…', onPress: () => setRangeFor(i) },
+          ]
+        : []),
       {
         label: 'Replace exercise',
         onPress: () => router.push(`/exercise/picker?for=routine&replace=${it.key}&similar=${encodeURIComponent(it.exercise_id)}`),
@@ -237,12 +244,18 @@ export default function RoutineBuilder() {
                       ) : null}
                       <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
                         <EquipmentChip exerciseId={it.exercise_id} onChange={(eid) => void swapExercise(it.key, eid)} />
-                        <Pressable onPress={() => setSchemeFor(i)} accessibilityRole="button" accessibilityLabel="Change scheme" testID="routine-scheme" hitSlop={6}>
+                        {exercise && !hasReps(exercise) ? (
                           <T variant="small" muted>
-                            {schemeName(it.scheme_id) ?? describeSets(it.sets.filter((s) => s.type !== 'warmup'))} · ~
-                            {timeCostMinutes(it.sets)} min ▾
+                            {it.sets.length} {it.sets.length === 1 ? 'set' : 'sets'} · ~{timeCostMinutes(it.sets)} min
                           </T>
-                        </Pressable>
+                        ) : (
+                          <Pressable onPress={() => setSchemeFor(i)} accessibilityRole="button" accessibilityLabel="Change scheme" testID="routine-scheme" hitSlop={6}>
+                            <T variant="small" muted>
+                              {schemeName(it.scheme_id) ?? describeSets(it.sets.filter((s) => s.type !== 'warmup'))} · ~
+                              {timeCostMinutes(it.sets)} min ▾
+                            </T>
+                          </Pressable>
+                        )}
                       </Row>
                     </View>
                     <Pressable onPress={() => setExMenu(i)} accessibilityRole="button" accessibilityLabel={`${title} options`} style={styles.iconBtn}>
@@ -254,7 +267,7 @@ export default function RoutineBuilder() {
                       📝 {it.notes}
                     </T>
                   ) : null}
-                  <PlanEditor sets={it.sets} onChange={(sets) => setSets(i, sets)} />
+                  <PlanEditor sets={it.sets} onChange={(sets) => setSets(i, sets)} reps={exercise ? hasReps(exercise) : true} />
                 </Card>
               );
             })}

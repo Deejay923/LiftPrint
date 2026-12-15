@@ -14,7 +14,8 @@ import type { SchemeSet } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import { radius, space, touch, useTheme } from '@/theme';
 
-export function PlanEditor<S extends SchemeSet>({ sets, onChange }: { sets: S[]; onChange: (sets: S[]) => void }) {
+/** reps = false for timed exercises (plank, cardio, carries): only sets and rest are planned. */
+export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }: { sets: S[]; onChange: (sets: S[]) => void; reps?: boolean }) {
   const { c } = useTheme();
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const labels = setLabels(sets);
@@ -51,12 +52,16 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange }: { sets: S[];
         <T variant="caption" muted style={{ width: LABEL_W, textAlign: 'center' }}>
           Set
         </T>
-        <T variant="caption" muted style={{ flex: 2, textAlign: 'center' }}>
-          Reps
-        </T>
-        <T variant="caption" muted style={styles.failCol}>
-          Failure
-        </T>
+        {reps ? (
+          <>
+            <T variant="caption" muted style={{ flex: 2, textAlign: 'center' }}>
+              Reps
+            </T>
+            <T variant="caption" muted style={styles.failCol}>
+              Failure
+            </T>
+          </>
+        ) : null}
         <T variant="caption" muted style={{ flex: 1.2, textAlign: 'center' }}>
           Rest
         </T>
@@ -68,22 +73,26 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange }: { sets: S[];
           testID="routine-set-row"
         >
           <SetLabelChip label={labels[j]} working={s.type === 'working'} onPress={() => setMenuFor(j)} width={LABEL_W} />
-          <Row gap={space.xs} style={{ flex: 2 }}>
-            <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_min: v })} label="Min reps" testID="routine-rep-min" />
-            <T muted>–</T>
-            <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_max: v })} label="Max reps" testID="routine-rep-max" />
-          </Row>
-          <Pressable
-            onPress={() => patch(j, { to_failure: !s.to_failure })}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: s.to_failure }}
-            accessibilityLabel="To failure"
-            style={[styles.failCol, styles.chip, { backgroundColor: s.to_failure ? c.accent : c.surfaceAlt }]}
-          >
-            <T variant="small" weight="700" color={s.to_failure ? c.accentText : c.textMuted}>
-              F
-            </T>
-          </Pressable>
+          {reps ? (
+            <>
+              <Row gap={space.xs} style={{ flex: 2 }}>
+                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_min: v })} label="Min reps" testID="routine-rep-min" />
+                <T muted>–</T>
+                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_max: v })} label="Max reps" testID="routine-rep-max" />
+              </Row>
+              <Pressable
+                onPress={() => patch(j, { to_failure: !s.to_failure })}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: s.to_failure }}
+                accessibilityLabel="To failure"
+                style={[styles.failCol, styles.chip, { backgroundColor: s.to_failure ? c.accent : c.surfaceAlt }]}
+              >
+                <T variant="small" weight="700" color={s.to_failure ? c.accentText : c.textMuted}>
+                  F
+                </T>
+              </Pressable>
+            </>
+          ) : null}
           <View style={{ flex: 1.2 }}>
             <DraftField
               value={s.rest_after_s}
