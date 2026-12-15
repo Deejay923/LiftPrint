@@ -663,9 +663,11 @@ const apStart: Pose = { ...sdpBase, hand: off(sdpSh, 6, -3), handW: 6, elbowPole
 const apEnd: Pose = { ...sdpEnd };
 
 /* Dumbbell overhead extension: one dumbbell in both hands, elbows pinned up by the head; from behind the head, press it up overhead. */
-const doeSh = sh(STAND_HIP, 0);
+const DOE_T = 6;
+const doeHip: V = [57, 47.6];
+const doeSh = sh(doeHip, DOE_T);
 const doeElbow = off(doeSh, 6, -16.5);
-const doeBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, elbowAt: doeElbow, elbowW: 6, handW: 1 };
+const doeBase = { hip: doeHip, torso: DOE_T, foot: ANKLE, footW: 5.5, elbowAt: doeElbow, elbowW: 6, handW: 1 };
 const doeTop: Pose = { ...doeBase, hand: off(doeElbow, 2, -17) };
 const doeBottom: Pose = { ...doeBase, hand: off(doeElbow, -12, 12) };
 
