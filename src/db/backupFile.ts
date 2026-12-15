@@ -1,28 +1,85 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { strFromU8 } from 'fflate';
 
 import { toLocalDate } from '@/lib/dates';
 
 import { exportBackup, importBackup, parseBackup, type ImportMode, type ImportResult } from './backup';
+import {
+  buildBackupZip,
+  isBackupPhotoName,
+  isZip,
+  readBackupZip,
+  referencedPhotoNames,
+  type BackupFile,
+} from './backupZip';
 import type { Db } from './types';
 
-const backupName = () => `fitness-backup-${toLocalDate()}.json`;
+/** What a backup export writes: JSON, or a zip when the photos come along. */
+interface Payload {
+  name: string;
+  mime: string;
+  data: string | Uint8Array;
+}
 
-/** Writes a backup JSON to the cache dir and opens the share sheet (Drive, email…). */
-export async function shareBackup(db: Db): Promise<void> {
+/** Lets the screen paint its busy state before a blocking zip/unzip (it freezes JS for ~60 ms per MB). */
+const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 50));
+
+/** The photo files a backup would carry: referenced by a row and present on this phone. */
+async function photoFilesOnPhone(names: readonly string[], read: boolean): Promise<{ name: string; size: number; bytes?: Uint8Array }[]> {
+  const out: { name: string; size: number; bytes?: Uint8Array }[] = [];
+  for (const name of names) {
+    try {
+      const f = new File(Paths.document, name);
+      if (!f.exists) continue;
+      out.push({ name, size: f.size ?? 0, bytes: read ? await f.bytes() : undefined });
+    } catch {
+      // A file we can't read just isn't in the backup.
+    }
+  }
+  return out;
+}
+
+/** How many photos "Include photos" would add, and how big they are (for the switch's label). */
+export async function photoBackupSummary(db: Db): Promise<{ count: number; bytes: number }> {
+  const names = referencedPhotoNames({
+    tables: {
+      progress_photos: await db.getAllAsync<Record<string, unknown>>(`SELECT file FROM progress_photos`),
+      exercises: await db.getAllAsync<Record<string, unknown>>(`SELECT photo_uri FROM exercises WHERE photo_uri IS NOT NULL`),
+    },
+  });
+  const files = await photoFilesOnPhone(names, false);
+  return { count: files.length, bytes: files.reduce((sum, f) => sum + f.size, 0) };
+}
+
+async function buildPayload(db: Db, includePhotos: boolean): Promise<Payload> {
   const backup = await exportBackup(db);
-  const file = new File(Paths.cache, backupName());
+  const stamp = toLocalDate();
+  if (includePhotos) {
+    const files = (await photoFilesOnPhone(referencedPhotoNames(backup), true)).map((f) => ({ name: f.name, bytes: f.bytes! }));
+    if (files.length > 0) {
+      await yieldFrame();
+      return { name: `fitness-backup-${stamp}.zip`, mime: 'application/zip', data: buildBackupZip(backup, files) };
+    }
+  }
+  return { name: `fitness-backup-${stamp}.json`, mime: 'application/json', data: JSON.stringify(backup) };
+}
+
+/** Writes a backup to the cache dir and opens the share sheet (Drive, email…). */
+export async function shareBackup(db: Db, includePhotos = false): Promise<void> {
+  const payload = await buildPayload(db, includePhotos);
+  const file = new File(Paths.cache, payload.name);
   if (file.exists) file.delete();
   file.create();
   // write() is async in expo-file-system 58: without the await the share sheet could open before
   // the file was complete and hand over an empty or cut-off backup.
-  await file.write(JSON.stringify(backup));
+  await file.write(payload.data);
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error('Sharing is not available on this device.');
   }
   await Sharing.shareAsync(file.uri, {
-    mimeType: 'application/json',
+    mimeType: payload.mime,
     dialogTitle: 'Save your backup',
   });
 }
@@ -39,7 +96,7 @@ function isPickerCancel(e: unknown): boolean {
  * folder and file name, or null if the user backed out. A file with the same name isn't replaced:
  * Android adds " (1)".
  */
-export async function saveBackupToFolder(db: Db): Promise<{ folder: string; file: string } | null> {
+export async function saveBackupToFolder(db: Db, includePhotos = false): Promise<{ folder: string; file: string } | null> {
   let dir: Directory;
   try {
     dir = await Directory.pickDirectoryAsync();
@@ -47,23 +104,70 @@ export async function saveBackupToFolder(db: Db): Promise<{ folder: string; file
     if (isPickerCancel(e)) return null;
     throw e;
   }
-  const backup = await exportBackup(db);
-  const file = dir.createFile(backupName(), 'application/json');
-  await file.write(JSON.stringify(backup));
+  const payload = await buildPayload(db, includePhotos);
+  const file = dir.createFile(payload.name, payload.mime);
+  await file.write(payload.data);
   return { folder: decodeURIComponent(dir.name), file: decodeURIComponent(file.name) };
 }
 
-/** Lets the user pick a backup file and imports it. Returns null if they cancel. */
+export interface FileImportResult extends ImportResult {
+  /** Photo files written from a zip backup. */
+  photosRestored: number;
+  /** Photo files that could not be written (their photos show a placeholder). */
+  photosFailed: number;
+}
+
+/**
+ * Writes the zip's photo files after the rows are in. Replace overwrites, Merge keeps a file that
+ * is already there. One failed file never undoes the import: that photo shows the placeholder.
+ */
+async function writePhotoFiles(files: readonly BackupFile[], mode: ImportMode): Promise<{ restored: number; failed: number }> {
+  let restored = 0;
+  let failed = 0;
+  for (const f of files) {
+    try {
+      new Directory(Paths.document, f.name.slice(0, f.name.indexOf('/'))).create({ idempotent: true, intermediates: true });
+      const target = new File(Paths.document, f.name);
+      if (target.exists) {
+        if (mode === 'merge') continue;
+        target.delete();
+      }
+      target.create();
+      await target.write(f.bytes);
+      restored += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  return { restored, failed };
+}
+
+/** Lets the user pick a backup file (JSON or zip) and imports it. Returns null if they cancel. */
 export async function pickAndImportBackup(
   db: Db,
   mode: ImportMode,
   opts: { restoreDeleted?: boolean } = {},
-): Promise<ImportResult | null> {
+): Promise<FileImportResult | null> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/json', 'text/plain', '*/*'],
+    type: ['application/json', 'application/zip', 'text/plain', '*/*'],
     copyToCacheDirectory: true,
   });
   if (result.canceled) return null;
-  const text = await new File(result.assets[0].uri).text();
-  return importBackup(db, parseBackup(text), mode, opts);
+  const bytes = await new File(result.assets[0].uri).bytes();
+  let files: BackupFile[] = [];
+  let backup;
+  if (isZip(bytes)) {
+    await yieldFrame();
+    ({ backup, files } = readBackupZip(bytes));
+  } else {
+    backup = parseBackup(strFromU8(bytes));
+  }
+  // Rows first, in one transaction: a bad file changes nothing, and no photo is written for it.
+  const imported = await importBackup(db, backup, mode, opts);
+  const wanted = new Set(referencedPhotoNames(backup));
+  const written = await writePhotoFiles(
+    files.filter((f) => isBackupPhotoName(f.name) && wanted.has(f.name)),
+    mode,
+  );
+  return { ...imported, photosRestored: written.restored, photosFailed: written.failed };
 }

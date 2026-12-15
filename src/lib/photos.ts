@@ -14,7 +14,7 @@ export class PhotoPermissionError extends Error {}
  * Only names pickPhoto makes are trusted: photo_uri can come from an imported backup, and a name
  * like "../SQLite/app.db" must never be opened or deleted.
  */
-const NAME_RE = /^exercise-photos\/[A-Za-z0-9_-]+\.jpg$/;
+export const EXERCISE_PHOTO_RE = /^exercise-photos\/[A-Za-z0-9_-]+\.jpg$/;
 
 /** The file URI for a stored name that matches `re` and exists, or null. Shared with progress photos. */
 export function storedFileUri(name: string | null | undefined, re: RegExp): string | null {
@@ -40,7 +40,7 @@ export function deleteStoredFile(name: string | null | undefined, re: RegExp): v
 
 /** The file URI for a stored name, or null. */
 export function photoUri(name: string | null | undefined): string | null {
-  return storedFileUri(name, NAME_RE);
+  return storedFileUri(name, EXERCISE_PHOTO_RE);
 }
 
 /** Opens the camera or the gallery; returns the stored name, or null if cancelled. */
@@ -69,5 +69,5 @@ export async function pickPhoto(source: 'camera' | 'library', exerciseId: string
 
 /** Removes a stored photo file. Missing files are fine. */
 export function deletePhoto(name: string | null | undefined): void {
-  deleteStoredFile(name, NAME_RE);
+  deleteStoredFile(name, EXERCISE_PHOTO_RE);
 }

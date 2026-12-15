@@ -10,7 +10,8 @@ import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerShee
 import { ActionSheet } from '@/components/Sheet';
 import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
-import { pickAndImportBackup, saveBackupToFolder, shareBackup } from '@/db/backupFile';
+import { photoBackupSummary, pickAndImportBackup, saveBackupToFolder, shareBackup } from '@/db/backupFile';
+import { WARN_PHOTO_BYTES } from '@/db/backupZip';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
@@ -21,6 +22,7 @@ import { TIP_RULES, TIP_RULE_LABEL } from '@/lib/tips';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { photoEvents } from '@/state/photoEvents';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
@@ -34,15 +36,24 @@ export default function Profile() {
   const [exportMenu, setExportMenu] = useState(false);
   /** One import only: never saved, and switched back off after every import. */
   const [restoreDeleted, setRestoreDeleted] = useState(false);
+  /** Off every time the screen opens: body photos only go into a backup when asked for. */
+  const [includePhotos, setIncludePhotos] = useState(false);
+  const [photoInfo, setPhotoInfo] = useState<{ count: number; bytes: number }>({ count: 0, bytes: 0 });
   const health = useHealth();
 
-  const exportData = async (where: 'phone' | 'share') => {
+  useFocusEffect(
+    useCallback(() => {
+      void photoBackupSummary(db).then(setPhotoInfo, () => setPhotoInfo({ count: 0, bytes: 0 }));
+    }, [db]),
+  );
+
+  const exportData = async (where: 'phone' | 'share', withPhotos: boolean) => {
     setBusy('export');
     try {
       if (where === 'share') {
-        await shareBackup(db);
+        await shareBackup(db, withPhotos);
       } else {
-        const saved = await saveBackupToFolder(db);
+        const saved = await saveBackupToFolder(db, withPhotos);
         if (saved) Dialog.alert('Backup saved', `${saved.file} is in ${saved.folder}.`);
       }
     } catch (e) {
@@ -60,7 +71,14 @@ export default function Profile() {
         await reload();
         // The backup may hold a workout in progress: show it (and its resume banner) now.
         await aw.reload();
-        Dialog.alert('Import complete', `${res.rows} records imported.`);
+        photoEvents.emit();
+        const photos =
+          res.photosRestored > 0 ? ` ${res.photosRestored} ${res.photosRestored === 1 ? 'photo' : 'photos'} restored.` : '';
+        const failed =
+          res.photosFailed > 0
+            ? ` ${res.photosFailed} ${res.photosFailed === 1 ? 'photo' : 'photos'} couldn't be saved and will show a placeholder.`
+            : '';
+        Dialog.alert('Import complete', `${res.rows} records imported.${photos}${failed}`);
       }
     } catch (e) {
       const msg = e instanceof BackupError ? e.message : `Nothing was changed. (${e instanceof Error ? e.message : e})`;
@@ -69,6 +87,23 @@ export default function Profile() {
       setBusy(null);
       setRestoreDeleted(false);
     }
+  };
+
+  /** Export from the menu. A big photo set asks first: it takes a while and makes a big file. */
+  const chooseExport = (where: 'phone' | 'share') => {
+    if (includePhotos && photoInfo.bytes > WARN_PHOTO_BYTES) {
+      Dialog.alert(
+        'Big backup',
+        `Your photos are about ${formatMb(photoInfo.bytes)}. The backup will take a while to make and the file will be large.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Without photos', onPress: () => void exportData(where, false) },
+          { text: 'With photos', onPress: () => void exportData(where, true) },
+        ],
+      );
+      return;
+    }
+    void exportData(where, includePhotos);
   };
 
   const confirmImport = () =>
@@ -216,12 +251,42 @@ export default function Profile() {
       <Card>
         <T variant="small" muted>
           Everything is stored only on this phone. Export a backup regularly (save it to a folder on
-          this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a new phone. Your exercise photos
-          aren’t in the backup: on a new phone you’d need to add them again.
+          this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a new phone. Your
+          progress and exercise photos are in the backup only if you switch on Include photos below; without it, on a new
+          phone you’d need to add them again.
         </T>
+        <Row style={{ justifyContent: 'space-between', gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <T weight="600">Include photos</T>
+            <T variant="caption" muted testID="include-photos-detail">
+              {photoInfo.count === 0
+                ? 'You have no photos to include.'
+                : `${photoInfo.count} ${photoInfo.count === 1 ? 'photo' : 'photos'}, about ${formatMb(photoInfo.bytes)}.`}
+            </T>
+          </View>
+          <Switch
+            testID="include-photos"
+            accessibilityLabel="Include photos in the backup"
+            value={includePhotos}
+            disabled={photoInfo.count === 0}
+            onValueChange={setIncludePhotos}
+            trackColor={{ false: c.surfaceAlt, true: c.accent }}
+            thumbColor={c.surface}
+          />
+        </Row>
+        {includePhotos && photoInfo.count > 0 ? (
+          <T variant="caption" muted testID="include-photos-warning">
+            The backup will hold your body photos, so choose where you save it.
+          </T>
+        ) : null}
         <View style={{ gap: space.sm }}>
           <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={() => setExportMenu(true)} testID="export-backup" />
           <Button title="Import backup" variant="secondary" loading={busy === 'import'} disabled={busy != null} onPress={confirmImport} />
+          {busy ? (
+            <T variant="caption" muted testID="backup-busy">
+              {busy === 'export' ? 'Preparing backup…' : 'Reading backup…'}
+            </T>
+          ) : null}
         </View>
         <Row style={{ justifyContent: 'space-between', gap: space.md }}>
           <T weight="600" style={{ flex: 1 }}>
@@ -250,9 +315,9 @@ export default function Profile() {
           {
             label: 'Save to phone',
             detail: 'Pick a folder, such as Documents. Android doesn’t allow the Download folder itself; make a folder inside it.',
-            onPress: () => void exportData('phone'),
+            onPress: () => chooseExport('phone'),
           },
-          { label: 'Share', detail: 'Google Drive, email or another app', onPress: () => void exportData('share') },
+          { label: 'Share', detail: 'Google Drive, email or another app', onPress: () => chooseExport('share') },
         ]}
         onClose={() => setExportMenu(false)}
       />
@@ -274,6 +339,12 @@ function Goal({ label, value }: { label: string; value: string }) {
       </T>
     </View>
   );
+}
+
+/** "12.4 MB", or "under 1 MB". */
+function formatMb(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return mb < 1 ? 'under 1 MB' : `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
 }
 
 const ON_OFF = [
