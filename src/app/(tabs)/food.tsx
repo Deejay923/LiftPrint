@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { DateSwitcher } from '@/components/DateSwitcher';
+import { DaySwipe } from '@/components/DaySwipe';
 import { Dialog } from '@/components/Dialog';
 import { FoodTotalsCard } from '@/components/FoodTotalsCard';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
@@ -138,65 +139,67 @@ export default function Food() {
       </Row>
       <DateSwitcher date={date} onChange={setDate} />
 
-      <FoodTotalsCard
-        totals={totals}
-        goals={{ kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal }}
-        mode={mode}
-        footer={
-          <Button
-            title="Exercise calories aren't added. Why?"
-            variant="ghost"
-            onPress={() => Dialog.alert("Why exercise calories aren't added", ACTIVE_KCAL_WHY.join('\n\n'))}
-          />
-        }
-      />
+      <DaySwipe date={date} onChange={setDate} style={{ gap: space.md }}>
+        <FoodTotalsCard
+          totals={totals}
+          goals={{ kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal }}
+          mode={mode}
+          footer={
+            <Button
+              title="Exercise calories aren't added. Why?"
+              variant="ghost"
+              onPress={() => Dialog.alert("Why exercise calories aren't added", ACTIVE_KCAL_WHY.join('\n\n'))}
+            />
+          }
+        />
 
-      {MEALS.map((meal) => {
-        const entries = day?.[meal] ?? [];
-        const t = sumNutrients(entries);
-        return (
-          <Card key={meal} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-            <Row style={{ justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs }}>
-              <View style={{ flex: 1 }}>
-                <T variant="title">{MEAL_LABEL[meal]}</T>
-              </View>
-              {entries.length > 0 ? (
-                <T muted testID={`meal-kcal-${meal}`}>
-                  {formatKcal(t.kcal)} kcal
-                </T>
-              ) : null}
+        {MEALS.map((meal) => {
+          const entries = day?.[meal] ?? [];
+          const t = sumNutrients(entries);
+          return (
+            <Card key={meal} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+              <Row style={{ justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs }}>
+                <View style={{ flex: 1 }}>
+                  <T variant="title">{MEAL_LABEL[meal]}</T>
+                </View>
+                {entries.length > 0 ? (
+                  <T muted testID={`meal-kcal-${meal}`}>
+                    {formatKcal(t.kcal)} kcal
+                  </T>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${MEAL_LABEL[meal]} menu`}
+                  testID={`meal-menu-${meal}`}
+                  onPress={() => setMealMenu(meal)}
+                  style={{ minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <T variant="title">⋯</T>
+                </Pressable>
+              </Row>
+              {entries.map((e) => (
+                <EntryRow key={e.id} entry={e} mode={mode} onPress={() => openEntry(e)} />
+              ))}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${MEAL_LABEL[meal]} menu`}
-                testID={`meal-menu-${meal}`}
-                onPress={() => setMealMenu(meal)}
-                style={{ minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' }}
+                accessibilityLabel={`Add food to ${MEAL_LABEL[meal]}`}
+                testID={`add-food-${meal}`}
+                onPress={() => router.push({ pathname: '/food/add', params: { date, meal } })}
+                style={({ pressed }) => ({
+                  minHeight: touch.min,
+                  paddingHorizontal: space.lg,
+                  justifyContent: 'center',
+                  backgroundColor: pressed ? c.surfaceAlt : 'transparent',
+                })}
               >
-                <T variant="title">⋯</T>
+                <T weight="600" color={c.accentInk}>
+                  + Add food
+                </T>
               </Pressable>
-            </Row>
-            {entries.map((e) => (
-              <EntryRow key={e.id} entry={e} mode={mode} onPress={() => openEntry(e)} />
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Add food to ${MEAL_LABEL[meal]}`}
-              testID={`add-food-${meal}`}
-              onPress={() => router.push({ pathname: '/food/add', params: { date, meal } })}
-              style={({ pressed }) => ({
-                minHeight: touch.min,
-                paddingHorizontal: space.lg,
-                justifyContent: 'center',
-                backgroundColor: pressed ? c.surfaceAlt : 'transparent',
-              })}
-            >
-              <T weight="600" color={c.accentInk}>
-                + Add food
-              </T>
-            </Pressable>
-          </Card>
-        );
-      })}
+            </Card>
+          );
+        })}
+      </DaySwipe>
 
       <ActionSheet visible={tabMenu} options={tabOptions} onClose={() => setTabMenu(false)} />
       <ActionSheet

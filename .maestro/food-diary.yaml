@@ -179,6 +179,28 @@ appId: com.dj923.fitnessapp
     id: "meal-kcal-breakfast"
     text: "423 kcal"
 
+# 6b. Swipe across the diary: right goes back a day, left comes forward again.
+- swipe:
+    start: "30%, 55%"
+    end: "85%, 55%"
+    duration: 300
+- assertVisible:
+    id: "date-label"
+    text: "Yesterday"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "123 kcal"
+- swipe:
+    start: "70%, 55%"
+    end: "15%, 55%"
+    duration: 300
+- assertVisible:
+    id: "date-label"
+    text: "Today"
+- assertVisible:
+    id: "meal-kcal-breakfast"
+    text: "423 kcal"
+
 # 7. Save breakfast as a meal, then add it to Dinner.
 - tapOn:
     id: "meal-menu-breakfast"

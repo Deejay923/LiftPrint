@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { DialogHost, resetDialogs } from '@/components/Dialog';
 import { addFoodEntry, addQuickEntry } from '@/db/diary';
@@ -41,13 +43,27 @@ async function seed() {
 
 async function show() {
   await render(
-    <SettingsProvider>
-      <UndoProvider>
-        <Food />
-        <DialogHost />
-      </UndoProvider>
-    </SettingsProvider>,
+    <GestureHandlerRootView>
+      <SettingsProvider>
+        <UndoProvider>
+          <Food />
+          <DialogHost />
+        </UndoProvider>
+      </SettingsProvider>
+    </GestureHandlerRootView>,
   );
+}
+
+/** A sideways drag across the diary: dx px of travel ending at vx px/s (right is positive). */
+async function swipe(dx: number, vx = 0) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('day-swipe'), [
+      { state: State.BEGAN, translationX: 0, velocityX: 0 },
+      { state: State.ACTIVE, translationX: 0, velocityX: 0 },
+      { translationX: dx, velocityX: vx },
+      { state: State.END, translationX: dx, velocityX: vx },
+    ]);
+  });
 }
 
 beforeEach(async () => {
@@ -110,5 +126,20 @@ describe('Food tab', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/food/add', params: { date: toLocalDate(), meal: 'lunch' } });
     await fireEvent.press(screen.getByTestId('entry-Cookie'));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/food/quick-add', params: { entryId: expect.any(String) } });
+  });
+
+  it('swipes between days: right for the previous day, left for the next, a short drag does nothing', async () => {
+    await seed();
+    await show();
+    await screen.findByText('550 / 2,200 kcal', {}, { timeout: 4000 });
+    await swipe(200, 100);
+    expect(await screen.findByText('Yesterday')).toBeTruthy();
+    expect(await screen.findByText('0 / 2,200 kcal')).toBeTruthy();
+    await swipe(-200, -100);
+    expect(await screen.findByText('550 / 2,200 kcal')).toBeTruthy();
+    await swipe(-50, -900); // a quick flick
+    expect(await screen.findByText('Tomorrow')).toBeTruthy();
+    await swipe(30, 50);
+    expect(screen.getByText('Tomorrow')).toBeTruthy();
   });
 });

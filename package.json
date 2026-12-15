@@ -30,6 +30,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
     "react-native-health-connect": "5.2.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -66,6 +67,7 @@
       "^@/(.*)$": "<rootDir>/src/$1"
     },
     "setupFiles": [
+      "react-native-gesture-handler/jestSetup.js",
       "<rootDir>/jest.setup.ts"
     ],
     "testTimeout": 15000
