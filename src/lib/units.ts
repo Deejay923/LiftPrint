@@ -83,7 +83,8 @@ export function kgForDisplay(kg: number, unit: WeightUnit): number {
 export function formatNumber(n: number | null | undefined, maxDecimals = 2): string {
   if (n == null || Number.isNaN(n)) return '';
   const fixed = n.toFixed(maxDecimals);
-  return fixed.replace(/\.?0+$/, '');
+  // Only trailing zeros after a decimal point: with 0 decimals, 180 must stay 180, not 18.
+  return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
 }
 
 export function formatWeight(kg: number | null | undefined, unit: WeightUnit): string {

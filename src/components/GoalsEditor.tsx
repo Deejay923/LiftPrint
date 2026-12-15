@@ -15,6 +15,7 @@ import {
   goalDate,
   goalFromFlags,
   GOAL_NOTE,
+  GOAL_PROTEIN_PER_KG,
   paceRows,
   recompNote,
   proteinWeightKg,
@@ -240,13 +241,11 @@ export function GoalsEditor({
     const gw = parseDecimal(goalWeight);
     const goalKg = gw && gw > 0 ? toKg(gw, unit) : null;
     const g = suggestGoals(p, kgPerWeek, goalKg);
-    const basis = proteinWeightKg(p, goalKg);
-    const why =
-      basis < p.weightKg
-        ? ` Protein is based on ${formatNumber(fromKg(basis, unit), 0)} ${unit}${goalKg != null && goalKg < p.weightKg ? ' (your goal weight)' : ''}, not your current weight: extra body fat doesn't need extra protein.`
-        : '';
     setGoals({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) });
-    setSuggestion({ ok: true, text: `Updated the goals below from your details.${why} Adjust any number if you like.` });
+    setSuggestion({
+      ok: true,
+      text: `Updated the goals below from your details. ${proteinMath(p, goalKg, unit)} Adjust any number if you like.`,
+    });
   };
 
   const pickPace = (row: PaceRow) => {
@@ -442,4 +441,18 @@ export function GoalsEditor({
       <Button title={submitLabel} large loading={saving} onPress={submit} />
     </View>
   );
+}
+
+/**
+ * "Protein: 0.7 g per lb of 176 lb (your weight)." The ratio depends on the goal (GOAL_PROTEIN_PER_KG),
+ * and the weight can be your goal weight or a BMI-capped one (proteinWeightKg), so say which.
+ */
+export function proteinMath(p: BodyProfile, goalKg: number | null, unit: WeightUnit): string {
+  const basis = proteinWeightKg(p, goalKg);
+  const perUnit = GOAL_PROTEIN_PER_KG[p.goal] / fromKg(1, unit);
+  const ratio = `${formatNumber(perUnit, 1)} g per ${unit}`;
+  const of = `${formatNumber(fromKg(basis, unit), 0)} ${unit}`;
+  if (basis >= p.weightKg) return `Protein: ${ratio} of ${of} (your weight).`;
+  const which = goalKg != null && goalKg < p.weightKg ? 'your goal weight' : 'a healthy weight for your height';
+  return `Protein: ${ratio} of ${of} (${which}), not your current weight: extra body fat doesn't need extra protein.`;
 }

@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, type Settings } from '@/db/settings';
 import { GOAL_NOTE, suggestGoals } from '@/lib/tdee';
 import { toKg } from '@/lib/units';
 
-import { GoalsEditor } from '../GoalsEditor';
+import { GoalsEditor, proteinMath } from '../GoalsEditor';
 
 async function setup(overrides: Partial<Settings> = {}, healthWeight?: { kg: number; time: string }) {
   const onSubmit = jest.fn();
@@ -58,7 +58,9 @@ describe('GoalsEditor', () => {
     await fireEvent.changeText(field('Weight (kg)'), '80');
     await fireEvent.changeText(field('Height (cm)'), '180');
     await fireEvent.press(button('Calculate from my details'));
-    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent('Updated the goals below from your details. Adjust any number if you like.');
+    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent(
+      'Updated the goals below from your details. Protein: 1.6 g per kg of 80 kg (your weight). Adjust any number if you like.',
+    );
   });
 
   it('clears the "updated" message once the details change again', async () => {
@@ -281,5 +283,21 @@ describe('GoalsEditor', () => {
   it('offers no Health Connect weight when there is none', async () => {
     await setup();
     expect(screen.queryByTestId('goals-use-health-weight')).toBeNull();
+  });
+});
+
+describe('proteinMath', () => {
+  const p = { sex: 'male' as const, age: 30, heightCm: 180, weightKg: toKg(180, 'lb'), activity: 'moderate' as const };
+  it('states the ratio the goal uses, per lb or per kg', () => {
+    expect(proteinMath({ ...p, goal: 'maintain' }, null, 'lb')).toBe('Protein: 0.7 g per lb of 180 lb (your weight).');
+    expect(proteinMath({ ...p, goal: 'gain' }, null, 'lb')).toMatch(/^Protein: 0\.7 g per lb/);
+    expect(proteinMath({ ...p, goal: 'lose' }, null, 'lb')).toMatch(/^Protein: 0\.9 g per lb/);
+    expect(proteinMath({ ...p, goal: 'recomp' }, null, 'lb')).toMatch(/^Protein: 1 g per lb/);
+    expect(proteinMath({ ...p, goal: 'maintain', weightKg: 80 }, null, 'kg')).toBe('Protein: 1.6 g per kg of 80 kg (your weight).');
+  });
+
+  it('names the weight it used when it is not your current one', () => {
+    expect(proteinMath({ ...p, goal: 'lose' }, toKg(165, 'lb'), 'lb')).toMatch(/of 165 lb \(your goal weight\), not your current weight/);
+    expect(proteinMath({ ...p, goal: 'maintain', weightKg: 130 }, null, 'kg')).toMatch(/\(a healthy weight for your height\)/);
   });
 });

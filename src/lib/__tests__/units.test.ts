@@ -41,6 +41,11 @@ describe('units', () => {
   it('formats numbers without trailing zeros', () => {
     expect(formatNumber(102.5)).toBe('102.5');
     expect(formatNumber(100)).toBe('100');
+    expect(formatNumber(180, 0)).toBe('180');
+    expect(formatNumber(10, 0)).toBe('10');
+    expect(formatNumber(179.6, 0)).toBe('180');
+    expect(formatNumber(0, 0)).toBe('0');
+    expect(formatNumber(100.0, 1)).toBe('100');
     expect(formatNumber(61.25)).toBe('61.25');
     expect(formatNumber(null)).toBe('');
   });
