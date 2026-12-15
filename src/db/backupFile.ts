@@ -13,7 +13,9 @@ export async function shareBackup(db: Db): Promise<void> {
   const file = new File(Paths.cache, `fitness-backup-${toLocalDate()}.json`);
   if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(backup));
+  // write() is async in expo-file-system 58: without the await the share sheet could open before
+  // the file was complete and hand over an empty or cut-off backup.
+  await file.write(JSON.stringify(backup));
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error('Sharing is not available on this device.');
   }
