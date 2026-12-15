@@ -66,14 +66,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow $(PRODUCT_NAME) to use your photos for exercise setup pictures.",
-          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera for exercise setup photos and food barcodes.",
+          "photosPermission": "Allow $(PRODUCT_NAME) to use your photos for exercise setup pictures and progress photos.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera for exercise setup photos, progress photos and food barcodes.",
           "microphonePermission": false
         }
       ],
       "expo-font",
       "expo-asset",
-      "react-native-health-connect"
+      "react-native-health-connect",
+      "./plugins/withBackupRules"
     ],
     "experiments": {
       "typedRoutes": true

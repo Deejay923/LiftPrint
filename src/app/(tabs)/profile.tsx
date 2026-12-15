@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
@@ -12,6 +12,7 @@ import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T 
 import { BackupError } from '@/db/backup';
 import { photoBackupSummary, pickAndImportBackup, saveBackupToFolder, shareBackup } from '@/db/backupFile';
 import { WARN_PHOTO_BYTES } from '@/db/backupZip';
+import { deleteImportedHealthData, importedHealthCount } from '@/db/health';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
@@ -24,6 +25,7 @@ import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { photoEvents } from '@/state/photoEvents';
 import { useSettings } from '@/state/SettingsContext';
+import { weightEvents } from '@/state/weightEvents';
 import { space, useTheme } from '@/theme';
 
 export default function Profile() {
@@ -44,6 +46,8 @@ export default function Profile() {
   useFocusEffect(
     useCallback(() => {
       void photoBackupSummary(db).then(setPhotoInfo, () => setPhotoInfo({ count: 0, bytes: 0 }));
+      // A tab stays mounted, so leaving it is what switches Include photos back off.
+      return () => setIncludePhotos(false);
     }, [db]),
   );
 
@@ -251,8 +255,10 @@ export default function Profile() {
       <SectionTitle>Your data</SectionTitle>
       <Card>
         <T variant="small" muted>
-          Everything is stored only on this phone. Export a backup regularly (save it to a folder on
-          this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a new phone. Your
+          Your data is kept on this phone, not on a LiftPrint server. If Android backup to your Google account is on, it
+          includes the app&apos;s data but never your photos; treat it as a safety net only. Export a backup regularly (save
+          it to a folder on this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a
+          new phone. Your
           progress and exercise photos are in the backup only if you switch on Include photos below; without it, on a new
           phone you’d need to add them again.
         </T>
@@ -587,7 +593,74 @@ export function HealthConnectSection({ health }: { health: ReturnType<typeof use
           <Button title="Connect Health Connect" variant="secondary" onPress={health.connect} />
         </>
       )}
+      <ImportedHealthData connected={health.connected} />
     </Card>
+  );
+}
+
+/**
+ * Deletes what the app copied from Health Connect. Only with access off: with access on, the next
+ * sync would read it all again, so the button points to Health Connect first.
+ */
+function ImportedHealthData({ connected }: { connected: boolean }) {
+  const db = useSQLiteContext();
+  const [count, setCount] = useState<{ days: number; weighIns: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    void importedHealthCount(db).then(setCount, () => setCount(null));
+  }, [db]);
+  useFocusEffect(load);
+  // Access changing (turned off in Health Connect, or a sync after connecting) changes the count.
+  useEffect(load, [load, connected]);
+
+  if (!count || count.days + count.weighIns === 0) return null;
+
+  const remove = () => {
+    if (connected) {
+      Dialog.alert(
+        'Turn off access first',
+        'While LiftPrint can read Health Connect, it copies this data again on the next sync. Turn off its access in Health Connect, then come back to delete it.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Health Connect', onPress: openHealthSettings },
+        ],
+      );
+      return;
+    }
+    Dialog.alert(
+      'Delete imported health data?',
+      'This deletes the steps, sleep, heart rate, active calories, body fat, VO2 max and weigh-ins LiftPrint copied from Health Connect. Weigh-ins and waist entries you added in the app stay. Nothing in Health Connect changes. This can’t be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await deleteImportedHealthData(db);
+              weightEvents.emit();
+              load();
+            } catch (e) {
+              Dialog.alert("Couldn't delete the data", e instanceof Error ? e.message : String(e));
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <>
+      <T variant="small" muted testID="health-imported-detail">
+        Copied from Health Connect: {count.days} {count.days === 1 ? 'day' : 'days'} of health data
+        {count.weighIns > 0 ? `, ${count.weighIns} ${count.weighIns === 1 ? 'weigh-in' : 'weigh-ins'}` : ''}.
+      </T>
+      <Button title="Delete imported data" variant="danger" loading={busy} onPress={remove} testID="health-delete-imported" />
+    </>
   );
 }
 

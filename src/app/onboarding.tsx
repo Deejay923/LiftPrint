@@ -14,7 +14,7 @@ export default function Onboarding() {
     return (
       <Screen>
         <T variant="display">Welcome</T>
-        <T muted>Log workouts and meals in one place. Everything stays on this phone.</T>
+        <T muted>Log workouts and meals in one place. Your data is kept on this phone, not on a LiftPrint server.</T>
         <Card>
           <T variant="title">Weight unit</T>
           <Segmented

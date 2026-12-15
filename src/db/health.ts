@@ -69,3 +69,22 @@ export async function healthBounds(db: Db): Promise<Record<HealthField, string |
   );
   return row ?? { steps: null, active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null };
 }
+
+/** How much Health Connect data the app has kept: days in health_days and imported weigh-ins. */
+export async function importedHealthCount(db: Db): Promise<{ days: number; weighIns: number }> {
+  const days = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM health_days`);
+  const weighIns = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM body_weights WHERE source = 'health_connect'`);
+  return { days: days?.n ?? 0, weighIns: weighIns?.n ?? 0 };
+}
+
+/**
+ * Deletes everything the app copied from Health Connect: the daily values and the weigh-ins it
+ * imported. Weigh-ins and waist entries made in the app stay. Nothing in Health Connect changes.
+ * Only meant for when access is off: a sync with access on reads it all again.
+ */
+export async function deleteImportedHealthData(db: Db): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(`DELETE FROM health_days`);
+    await db.runAsync(`DELETE FROM body_weights WHERE source = 'health_connect'`);
+  });
+}

@@ -5,7 +5,8 @@ import { createTestDb } from '@/test/nodeDb';
 
 import { exportBackup, importBackup, parseBackup } from '../backup';
 import { deleteWaist, displayWaist, getWaist, listWaist, saveWaist, waistUnitFor } from '../bodymeasurements';
-import { healthBounds, healthDays, upsertHealthDays } from '../health';
+import { importHealthWeights, saveWeighIn } from '../bodyweight';
+import { deleteImportedHealthData, healthBounds, healthDays, importedHealthCount, upsertHealthDays } from '../health';
 import { migrateDb, SCHEMA_VERSION } from '../schema';
 import type { Db } from '../types';
 
@@ -167,5 +168,22 @@ describe('backup', () => {
     delete backup.tables.body_measurements;
     backup.schemaVersion = 8;
     await expect(importBackup(a, backup, 'replace')).resolves.toBeDefined();
+  });
+});
+
+describe('deleteImportedHealthData', () => {
+  it('deletes the daily values and imported weigh-ins, and keeps what was entered in the app', async () => {
+    const db = await freshDb();
+    await upsertHealthDays(db, 'steps', { '2026-12-01': 5000, '2026-12-02': 6000 });
+    await importHealthWeights(db, [{ kg: 80, time: '2026-12-01T08:00:00.000Z' }]);
+    await saveWeighIn(db, '2026-12-05', 79, 79, 'kg');
+    await saveWaist(db, '2026-12-05', 85, 'cm');
+    expect(await importedHealthCount(db)).toEqual({ days: 2, weighIns: 1 });
+
+    await deleteImportedHealthData(db);
+
+    expect(await importedHealthCount(db)).toEqual({ days: 0, weighIns: 0 });
+    expect(await db.getAllAsync(`SELECT date, source FROM body_weights`)).toEqual([{ date: '2026-12-05', source: 'app' }]);
+    expect(await listWaist(db)).toHaveLength(1);
   });
 });

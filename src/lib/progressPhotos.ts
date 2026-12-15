@@ -1,19 +1,20 @@
 /**
  * Progress photos (stage 7c). The image is a JPEG in the app's document directory named after its
  * row (`progress-photos/<id>.jpg`), so a backup that brings the row back also brings the photo
- * back, and a photo file whose row is gone is only ever deleted by the launch sweep (db/progressPhotos).
- * Photos stay on the phone unless a backup is made with "Include photos".
+ * back. A photo file whose row is gone is deleted by the sweep (db/photoSweep), at launch and after
+ * an import, once the delete can no longer be undone.
+ * Photos stay on the phone unless a backup is made with "Include photos": Android's Auto Backup
+ * leaves the photo folders out (plugins/withBackupRules.js).
  */
 import { Directory, File, Paths } from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { daysBetween } from '@/lib/dates';
-import { deleteStoredFile, PhotoPermissionError, storedFileUri } from '@/lib/photos';
+import { deleteCacheFile, deleteStoredFile, listStoredFiles, pickImage, storedFileUri } from '@/lib/photos';
 
 export const PROGRESS_DIR = 'progress-photos';
 /** Only names made here are trusted: a file name can come from an imported backup. */
-export const PROGRESS_NAME_RE = /^progress-photos\/[A-Za-z0-9_-]+\.jpg$/;
+export const PROGRESS_NAME_RE = /^progress-photos\/([A-Za-z0-9_-]+)\.jpg$/;
 /** The photo's longest side after saving, and the JPEG quality (about 150-300 KB a photo). */
 export const MAX_EDGE = 1440;
 export const JPEG_QUALITY = 0.7;
@@ -28,15 +29,14 @@ export const poseLabel = (pose: string | null | undefined): string | null =>
   POSES.find((p) => p.value === pose)?.label ?? null;
 
 export const PHOTO_PRIVACY_NOTE =
-  "Photos stay on this phone. They're only in a backup if you switch on Include photos.";
+  "Photos stay on this phone, and Android's Google backup leaves them out. They're only in a backup file if you switch on Include photos.";
 export const MISSING_PHOTO_NOTE = "This photo isn't on this phone. Import a backup that includes photos.";
 
 export const progressPhotoName = (id: string): string => `${PROGRESS_DIR}/${id}.jpg`;
 export const isProgressPhotoName = (name: string): boolean => PROGRESS_NAME_RE.test(name);
 /** The row id a photo file name stands for, or null for a name this app didn't make. */
 export function progressPhotoId(name: string): string | null {
-  const m = /^progress-photos\/([A-Za-z0-9_-]+)\.jpg$/.exec(name);
-  return m ? m[1] : null;
+  return PROGRESS_NAME_RE.exec(name)?.[1] ?? null;
 }
 
 /** The file URI of a stored photo, or null when the file isn't on this phone. */
@@ -50,35 +50,13 @@ export function deleteProgressPhotoFile(name: string | null | undefined): void {
 
 /** Names of the photo files in the app's document directory (safe names only). */
 export function listProgressPhotoFiles(): string[] {
-  try {
-    const dir = new Directory(Paths.document, PROGRESS_DIR);
-    if (!dir.exists) return [];
-    return dir
-      .list()
-      .filter((e): e is File => e instanceof File)
-      .map((f) => `${PROGRESS_DIR}/${f.name}`)
-      .filter(isProgressPhotoName);
-  } catch {
-    return [];
-  }
+  return listStoredFiles(PROGRESS_DIR, PROGRESS_NAME_RE);
 }
 
 /** Opens the camera or the gallery. Returns the picked image's uri, or null if cancelled. */
-export async function pickProgressImage(source: 'camera' | 'library'): Promise<string | null> {
-  const perm =
-    source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) {
-    throw new PhotoPermissionError(
-      source === 'camera'
-        ? 'Camera access is off for LiftPrint. Turn it on in Android Settings → Apps → LiftPrint → Permissions.'
-        : 'Photo access is off for LiftPrint. Turn it on in Android Settings → Apps → LiftPrint → Permissions.',
-    );
-  }
-  // quality 1: the picker doesn't compress, the one JPEG pass happens below.
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
-  const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-  if (result.canceled || !result.assets?.length) return null;
-  return result.assets[0].uri;
+export function pickProgressImage(source: 'camera' | 'library'): Promise<string | null> {
+  // quality 1: the picker doesn't compress, the one JPEG pass happens in saveProgressImage.
+  return pickImage(source, 1);
 }
 
 /**
@@ -100,14 +78,7 @@ export async function saveProgressImage(sourceUri: string, id: string): Promise<
     new File(saved.uri).copy(target);
     return name;
   } finally {
-    for (const uri of temps) {
-      try {
-        const f = new File(uri);
-        if (f.exists) f.delete();
-      } catch {
-        // A leftover cache file is cleared with the app's cache.
-      }
-    }
+    temps.forEach(deleteCacheFile);
   }
 }
 

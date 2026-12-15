@@ -1,4 +1,4 @@
-import { formatWeight, MIN_WEIGH_INS, trendHeadline, trendLine, weightTrend } from '../weight';
+import { formatWeight, MIN_WEIGH_INS, trendHeadline, trendLine, weekAverageKg, weightTrend } from '../weight';
 
 const row = (date: string, weight_kg: number) => ({ date, weight_kg });
 const TODAY = '2026-12-14';
@@ -31,6 +31,19 @@ describe('weightTrend', () => {
     const rows = [row('2026-11-23', 90), row('2026-11-24', 80), row('2026-12-01', 80), row('2026-12-02', 80), row('2026-12-07', 80), row('2026-12-08', 79), row('2026-12-09', 79), row('2026-12-14', 79), row('2026-12-15', 50)];
     const t = weightTrend(rows, TODAY);
     expect(t.kind === 'ok' && t.deltaKg).toBeCloseTo(-1, 5);
+  });
+});
+
+describe('weekAverageKg', () => {
+  it('averages the 7 days ending on the date, with no earlier baseline needed', () => {
+    const rows = [row('2026-12-07', 90), row('2026-12-08', 80), row('2026-12-14', 81), row('2026-12-15', 70)];
+    expect(weekAverageKg(rows, TODAY)).toBeCloseTo(80.5, 5);
+    expect(weightTrend(rows, TODAY).kind).toBe('not-enough');
+  });
+
+  it('is null with fewer than MIN_WEIGH_INS weigh-ins in the week', () => {
+    expect(weekAverageKg([row(TODAY, 80)], TODAY)).toBeNull();
+    expect(weekAverageKg([], TODAY)).toBeNull();
   });
 });
 

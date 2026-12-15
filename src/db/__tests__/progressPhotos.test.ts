@@ -118,9 +118,9 @@ describe('sweepableFiles', () => {
     expect(await sweepableFiles(db, ['progress-photos/a.jpg'], NOW)).toEqual([]);
   });
 
-  it('keeps a file with no row and no tombstone (a Replace import from a backup without photos)', async () => {
+  it('deletes a file with no row and no tombstone (photos a Replace import did not bring back)', async () => {
     const db = await freshDb();
-    expect(await sweepableFiles(db, ['progress-photos/orphan.jpg'], NOW)).toEqual([]);
+    expect(await sweepableFiles(db, ['progress-photos/orphan.jpg'], NOW)).toEqual(['progress-photos/orphan.jpg']);
   });
 
   it('never returns names this app did not make', async () => {

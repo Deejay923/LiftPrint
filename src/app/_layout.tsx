@@ -10,7 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DialogHost } from '@/components/Dialog';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { clearCachedBackups } from '@/db/backupFile';
-import { sweepProgressPhotos } from '@/db/progressPhotosSweep';
+import { sweepPhotoFiles } from '@/db/photoSweep';
 import { migrateDb } from '@/db/schema';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
@@ -88,12 +88,12 @@ function NotificationTaps() {
   return null;
 }
 
-/** Once per launch: removes the files of progress photos deleted a while ago (stage 7c, G6). */
+/** Once per launch: removes cached backups and photo files no row points at (stage 7c, G6). */
 function PhotoSweep() {
   const db = useSQLiteContext();
   useEffect(() => {
     clearCachedBackups();
-    void sweepProgressPhotos(db).catch(() => {
+    void sweepPhotoFiles(db).catch(() => {
       // Best effort: a leftover file costs a little space and is tried again next launch.
     });
   }, [db]);

@@ -229,6 +229,8 @@ describe('import', () => {
     mockFs.set(mockPicked, zip);
     expect(await pickAndImportBackup(target, 'replace')).toMatchObject({ photosRestored: 1, photosFailed: 1 });
     expect(await listPhotos(target)).toHaveLength(2);
+    // No empty or cut-off file is left behind: the photo shows the placeholder instead.
+    expect(mockFs.has('doc/progress-photos/a.jpg')).toBe(false);
   });
 
   it('writes only the photos the imported rows point at', async () => {
@@ -241,6 +243,59 @@ describe('import', () => {
     await pickAndImportBackup(await freshDb(), 'replace');
     expect(mockFs.has('doc/progress-photos/stray.jpg')).toBe(false);
     expect(mockFs.has('doc/progress-photos/a.jpg')).toBe(true);
+  });
+
+  it('Merge writes no file for a row it skipped because it was deleted on this phone', async () => {
+    const source = await freshDb();
+    await withPhoto(source, 'a');
+    const zip = await zipOf(source, { 'progress-photos/a.jpg': jpeg(40) });
+    const target = await freshDb();
+    await withPhoto(target, 'a');
+    await target.runAsync(`DELETE FROM progress_photos WHERE id = 'a'`);
+    mockFs.clear();
+    mockPicked = 'cache/in.zip';
+    mockFs.set(mockPicked, zip);
+    expect(await pickAndImportBackup(target, 'merge')).toMatchObject({ photosRestored: 0 });
+    expect(await listPhotos(target)).toHaveLength(0);
+    expect(mockFs.has('doc/progress-photos/a.jpg')).toBe(false);
+  });
+
+  it('removes the picked cache copy even when it cannot be read', async () => {
+    mockPicked = 'cache/in.zip';
+    mockFs.set(mockPicked, jpeg(10));
+    const File = jest.requireMock<{ File: { prototype: { bytes: () => Promise<Uint8Array> } } }>('expo-file-system').File;
+    const spy = jest.spyOn(File.prototype, 'bytes').mockRejectedValueOnce(new Error('io'));
+    await expect(pickAndImportBackup(await freshDb(), 'merge')).rejects.toThrow('io');
+    expect(mockFs.has('cache/in.zip')).toBe(false);
+    spy.mockRestore();
+  });
+
+  it('Replace removes the photo files of rows the backup does not bring back', async () => {
+    const source = await freshDb();
+    await withPhoto(source, 'a');
+    const json = strToU8(JSON.stringify(await exportBackup(source)));
+    const target = await freshDb();
+    await withPhoto(target, 'a');
+    await withPhoto(target, 'local');
+    const listed = jest.requireMock<{ Directory: { prototype: object } }>('expo-file-system').Directory.prototype;
+    Object.defineProperty(listed, 'exists', { configurable: true, get: () => true });
+    Object.defineProperty(listed, 'list', {
+      configurable: true,
+      value(this: { path: string }) {
+        const File = jest.requireMock<{ File: new (p: string) => unknown }>('expo-file-system').File;
+        return [...mockFs.keys()].filter((k) => k.startsWith(`${this.path}/`)).map((k) => new File(k));
+      },
+    });
+    try {
+      mockPicked = 'cache/in.json';
+      mockFs.set(mockPicked, json);
+      await pickAndImportBackup(target, 'replace');
+      expect(mockFs.has('doc/progress-photos/a.jpg')).toBe(true);
+      expect(mockFs.has('doc/progress-photos/local.jpg')).toBe(false);
+    } finally {
+      delete (listed as { exists?: unknown }).exists;
+      delete (listed as { list?: unknown }).list;
+    }
   });
 
   it('returns null when the user cancels the picker', async () => {

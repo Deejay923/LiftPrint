@@ -26,6 +26,15 @@ function windowAverage(rows: readonly DatedWeight[], from: string, to: string): 
 }
 
 /**
+ * The average weight of the 7 days ending on `date`, or null with fewer than MIN_WEIGH_INS
+ * weigh-ins in them. Unlike weightTrend it needs no earlier baseline (photo compare uses it).
+ */
+export function weekAverageKg(rows: readonly DatedWeight[], date: string): number | null {
+  const w = windowAverage(rows, addDays(date, -6), date);
+  return w.n >= MIN_WEIGH_INS ? w.avg : null;
+}
+
+/**
  * The last 7 days' average weight (today and the 6 days before) against the 14 days before those.
  * The baseline is two weeks wide because most people don't weigh in daily, and one thin week
  * shouldn't hide the trend. Each window needs MIN_WEIGH_INS weigh-ins, else there's no trend yet.

@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -7,7 +6,7 @@ import { ActionSheet } from '@/components/Sheet';
 import { addPhoto } from '@/db/progressPhotos';
 import { toLocalDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { PhotoPermissionError } from '@/lib/photos';
+import { deleteCacheFile, PhotoPermissionError } from '@/lib/photos';
 import {
   deleteProgressPhotoFile,
   pickProgressImage,
@@ -27,10 +26,8 @@ export function useAddProgressPhoto(onAdded?: (id: string) => void): { add: () =
   const [sourceMenu, setSourceMenu] = useState(false);
   const [poseMenu, setPoseMenu] = useState(false);
   const [busy, setBusy] = useState(false);
-  /** The picked image waiting for a pose. */
+  /** The picked image waiting for a pose. save() takes it before the menu's close lands. */
   const picked = useRef<string | null>(null);
-  /** Set when a pose (or "No pose") was chosen, so closing the menu isn't read as cancelling. */
-  const chose = useRef(false);
 
   const fail = (e: unknown) =>
     Dialog.alert(e instanceof PhotoPermissionError ? 'Permission needed' : "Couldn't add the photo", e instanceof Error ? e.message : String(e));
@@ -40,7 +37,6 @@ export function useAddProgressPhoto(onAdded?: (id: string) => void): { add: () =
       const uri = await pickProgressImage(source);
       if (!uri) return;
       picked.current = uri;
-      chose.current = false;
       setPoseMenu(true);
     } catch (e) {
       fail(e);
@@ -68,23 +64,15 @@ export function useAddProgressPhoto(onAdded?: (id: string) => void): { add: () =
     }
   };
 
-  // Backing out of the pose menu drops the picked image (and its cache file with it).
+  // Backing out of the pose menu drops the picked image (and its cache file with it). A chosen pose
+  // also closes the menu, but save() has already taken the image by then.
   useEffect(() => {
-    if (poseMenu || chose.current || !picked.current) return;
-    const uri = picked.current;
+    if (poseMenu || !picked.current) return;
+    deleteCacheFile(picked.current);
     picked.current = null;
-    try {
-      const f = new File(uri);
-      if (f.exists) f.delete();
-    } catch {
-      // Cleared with the cache anyway.
-    }
   }, [poseMenu]);
 
-  const choose = (pose: Pose | null) => {
-    chose.current = true;
-    void save(pose);
-  };
+  const choose = (pose: Pose | null) => void save(pose);
 
   const sheets = (
     <>

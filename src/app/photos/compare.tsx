@@ -13,15 +13,9 @@ import { listPhotos, type ProgressPhoto } from '@/db/progressPhotos';
 import { formatDateLabel } from '@/lib/dates';
 import { daysApart, defaultPair, poseLabel } from '@/lib/progressPhotos';
 import { fromKg } from '@/lib/units';
-import { formatWeight, weightTrend } from '@/lib/weight';
+import { formatWeight, weekAverageKg } from '@/lib/weight';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
-
-/** The 7-day average weight ending on `date`, when there are enough weigh-ins around it. */
-function averageOn(weighIns: readonly WeighIn[], date: string): number | null {
-  const t = weightTrend(weighIns, date);
-  return t.kind === 'ok' ? t.currentAvgKg : null;
-}
 
 export default function Compare() {
   const db = useSQLiteContext();
@@ -58,8 +52,8 @@ export default function Compare() {
 
   const weights = useMemo(() => {
     if (!left || !right) return null;
-    const a = averageOn(weighIns, left.date);
-    const b = averageOn(weighIns, right.date);
+    const a = weekAverageKg(weighIns, left.date);
+    const b = weekAverageKg(weighIns, right.date);
     if (a == null || b == null) return null;
     const d = Math.round((fromKg(b, unit) - fromKg(a, unit)) * 10) / 10;
     return { a, b, delta: d === 0 ? 'No change' : `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} ${unit}` };
@@ -101,7 +95,7 @@ export default function Compare() {
                 </T>
               ) : (
                 <T variant="small" muted>
-                  No weight average to show for these dates (it needs a few weigh-ins around each).
+                  No weight average to show for these dates (it needs 2 weigh-ins in the week up to each).
                 </T>
               )}
             </Card>

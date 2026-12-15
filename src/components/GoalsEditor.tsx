@@ -299,7 +299,7 @@ export function GoalsEditor({
       <Card>
         <T variant="title">About you</T>
         <T variant="small" muted>
-          Optional. Used only to suggest goals; it never leaves your phone.
+          Optional. Used only to suggest goals; LiftPrint never sends it anywhere.
         </T>
         <Segmented
           options={[

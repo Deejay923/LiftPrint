@@ -77,14 +77,15 @@ export async function deletePhotoRow(db: Db, id: string): Promise<RowGroup[]> {
 
 export const restorePhotoRows = restoreRows;
 
-/** A photo file whose row was deleted is removed only after its tombstone is this old. */
+/** A photo deleted in the app keeps its file this long, so Undo never needs the file back. */
 export const SWEEP_AFTER_MS = 10 * 60 * 1000;
 
 /**
- * Which of `files` (names as listed in the photos folder) the launch sweep may delete: the row is
- * gone AND a tombstone for its id is older than 10 minutes. A file with no row and no tombstone
- * (say, after a Replace import from a backup without photos) is kept, so a later backup that
- * brings the row back also shows the photo again. Names this app didn't make are never returned.
+ * Which of `files` (names as listed in the photos folder) the sweep may delete: every file whose
+ * row is gone, unless a tombstone younger than SWEEP_AFTER_MS says it was just deleted (Undo may
+ * still bring the row back). A file with no row and no tombstone (photos a Replace import didn't
+ * bring back, or an add that crashed before its row was saved) is a body photo nobody can see or
+ * delete in the app, so it goes too. Names this app didn't make are never returned.
  */
 export async function sweepableFiles(db: Db, files: readonly string[], now: Date = new Date()): Promise<string[]> {
   const out: string[] = [];
@@ -97,9 +98,10 @@ export async function sweepableFiles(db: Db, files: readonly string[], now: Date
       `SELECT deleted_at FROM deleted_rows WHERE tbl = 'progress_photos' AND key = ?`,
       id,
     );
-    if (!tomb) continue;
-    const at = Date.parse(tomb.deleted_at);
-    if (Number.isFinite(at) && now.getTime() - at >= SWEEP_AFTER_MS) out.push(file);
+    const at = tomb ? Date.parse(tomb.deleted_at) : NaN;
+    // An unreadable time protects nothing: the row is gone either way.
+    if (Number.isFinite(at) && now.getTime() - at < SWEEP_AFTER_MS) continue;
+    out.push(file);
   }
   return out;
 }

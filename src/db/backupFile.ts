@@ -5,15 +5,15 @@ import { strFromU8 } from 'fflate';
 
 import { toLocalDate } from '@/lib/dates';
 
-import { exportBackup, importBackup, parseBackup, type ImportMode, type ImportResult } from './backup';
+import { exportBackup, importBackup, parseBackup, type Backup, type ImportMode, type ImportResult } from './backup';
 import {
   buildBackupZip,
-  isBackupPhotoName,
   isZip,
   readBackupZip,
   referencedPhotoNames,
   type BackupFile,
 } from './backupZip';
+import { sweepPhotoFiles } from './photoSweep';
 import type { Db } from './types';
 
 /** What a backup export writes: JSON, or a zip when the photos come along. */
@@ -26,14 +26,36 @@ interface Payload {
 /** Lets the screen paint its busy state before a blocking zip/unzip (it freezes JS for ~60 ms per MB). */
 const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 50));
 
-/** The photo files a backup would carry: referenced by a row and present on this phone. */
-async function photoFilesOnPhone(names: readonly string[], read: boolean): Promise<{ name: string; size: number; bytes?: Uint8Array }[]> {
-  const out: { name: string; size: number; bytes?: Uint8Array }[] = [];
+/** The photo names this phone's rows point at (safe names only, each once). */
+async function photoNamesInDb(db: Db): Promise<string[]> {
+  return referencedPhotoNames({
+    tables: {
+      progress_photos: await db.getAllAsync<Record<string, unknown>>(`SELECT file FROM progress_photos`),
+      exercises: await db.getAllAsync<Record<string, unknown>>(`SELECT photo_uri FROM exercises WHERE photo_uri IS NOT NULL`),
+    },
+  });
+}
+
+/** The files among `names` that are on this phone. A file we can't open just isn't counted. */
+function existingFiles(names: readonly string[]): { name: string; file: File }[] {
+  const out: { name: string; file: File }[] = [];
   for (const name of names) {
     try {
-      const f = new File(Paths.document, name);
-      if (!f.exists) continue;
-      out.push({ name, size: f.size ?? 0, bytes: read ? await f.bytes() : undefined });
+      const file = new File(Paths.document, name);
+      if (file.exists) out.push({ name, file });
+    } catch {
+      // Skipped.
+    }
+  }
+  return out;
+}
+
+/** Reads the photo files a backup would carry: referenced by a row and present on this phone. */
+async function readPhotoFiles(names: readonly string[]): Promise<BackupFile[]> {
+  const out: BackupFile[] = [];
+  for (const { name, file } of existingFiles(names)) {
+    try {
+      out.push({ name, bytes: await file.bytes() });
     } catch {
       // A file we can't read just isn't in the backup.
     }
@@ -43,14 +65,8 @@ async function photoFilesOnPhone(names: readonly string[], read: boolean): Promi
 
 /** How many photos "Include photos" would add, and how big they are (for the switch's label). */
 export async function photoBackupSummary(db: Db): Promise<{ count: number; bytes: number }> {
-  const names = referencedPhotoNames({
-    tables: {
-      progress_photos: await db.getAllAsync<Record<string, unknown>>(`SELECT file FROM progress_photos`),
-      exercises: await db.getAllAsync<Record<string, unknown>>(`SELECT photo_uri FROM exercises WHERE photo_uri IS NOT NULL`),
-    },
-  });
-  const files = await photoFilesOnPhone(names, false);
-  return { count: files.length, bytes: files.reduce((sum, f) => sum + f.size, 0) };
+  const files = existingFiles(await photoNamesInDb(db));
+  return { count: files.length, bytes: files.reduce((sum, f) => sum + (f.file.size ?? 0), 0) };
 }
 
 /**
@@ -71,7 +87,7 @@ async function buildPayload(db: Db, includePhotos: boolean): Promise<Payload> {
   const backup = await exportBackup(db);
   const stamp = toLocalDate();
   if (includePhotos) {
-    const files = (await photoFilesOnPhone(referencedPhotoNames(backup), true)).map((f) => ({ name: f.name, bytes: f.bytes! }));
+    const files = await readPhotoFiles(referencedPhotoNames(backup));
     if (files.length > 0) {
       await yieldFrame();
       return { name: `fitness-backup-${stamp}.zip`, mime: 'application/zip', data: buildBackupZip(backup, files) };
@@ -148,7 +164,13 @@ async function writePhotoFiles(files: readonly BackupFile[], mode: ImportMode): 
         target.delete();
       }
       target.create();
-      await target.write(f.bytes);
+      try {
+        await target.write(f.bytes);
+      } catch (e) {
+        // A cut-off JPEG would show as a broken image; with no file the placeholder shows instead.
+        if (target.exists) target.delete();
+        throw e;
+      }
       restored += 1;
     } catch {
       failed += 1;
@@ -169,15 +191,19 @@ export async function pickAndImportBackup(
   });
   if (result.canceled) return null;
   const picked = new File(result.assets[0].uri);
-  const bytes = await picked.bytes();
-  // The picker copied the backup into the cache: it may hold body photos, so remove the copy.
+  let bytes: Uint8Array;
   try {
-    picked.delete();
-  } catch {
-    // Cleared with the cache anyway.
+    bytes = await picked.bytes();
+  } finally {
+    // The picker copied the backup into the cache: it may hold body photos, so remove the copy.
+    try {
+      picked.delete();
+    } catch {
+      // Cleared with the cache anyway.
+    }
   }
   let files: BackupFile[] = [];
-  let backup;
+  let backup: Backup;
   if (isZip(bytes)) {
     await yieldFrame();
     ({ backup, files } = readBackupZip(bytes));
@@ -186,10 +212,15 @@ export async function pickAndImportBackup(
   }
   // Rows first, in one transaction: a bad file changes nothing, and no photo is written for it.
   const imported = await importBackup(db, backup, mode, opts);
-  const wanted = new Set(referencedPhotoNames(backup));
+  // Only photos a row now points at: a row Merge skipped (deleted here, or an exercise that kept
+  // its own photo) would leave its file an orphan. Names from the db are safe names only.
+  const wanted = new Set(await photoNamesInDb(db));
   const written = await writePhotoFiles(
-    files.filter((f) => isBackupPhotoName(f.name) && wanted.has(f.name)),
+    files.filter((f) => wanted.has(f.name)),
     mode,
   );
+  // Photos whose rows the import removed (Replace, or tombstones from the backup) go now, not at
+  // the next launch. Best effort: the launch sweep tries again.
+  await sweepPhotoFiles(db).catch(() => 0);
   return { ...imported, photosRestored: written.restored, photosFailed: written.failed };
 }
