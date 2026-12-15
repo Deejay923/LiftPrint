@@ -8,6 +8,7 @@ import {
   HealthSection,
   MusclesSection,
   NutritionSection,
+  PhotosSection,
   TrainingSection,
   WeightSection,
   type HealthCardData,
@@ -18,7 +19,9 @@ import { displayWaist, listWaist, waistUnitFor } from '@/db/bodymeasurements';
 import { listWeighIns } from '@/db/bodyweight';
 import { HEALTH_FIELDS, healthBounds, healthDays, TODAY_WAITS, type HealthField } from '@/db/health';
 import { goalsForRange, type Goals } from '@/db/goals';
+import { photoSummary, type ProgressPhoto } from '@/db/progressPhotos';
 import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
+import { useAddProgressPhoto } from '@/hooks/useAddProgressPhoto';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
 import { addDays, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
 import { healthSeries, healthSummary } from '@/lib/health';
@@ -36,6 +39,7 @@ import {
 import { trendHeadline, weightTrend } from '@/lib/weight';
 import { diaryEvents } from '@/state/diaryEvents';
 import { historyEvents } from '@/state/historyEvents';
+import { photoEvents } from '@/state/photoEvents';
 import { useSettings } from '@/state/SettingsContext';
 import { weightEvents } from '@/state/weightEvents';
 
@@ -72,7 +76,9 @@ export default function Progress() {
   const { settings } = useSettings();
   const [range, setRange] = useState<TimeRange>('3m');
   const [data, setData] = useState<Loaded | null>(null);
+  const [photos, setPhotos] = useState<{ count: number; newest: ProgressPhoto | null }>({ count: 0, newest: null });
   const latest = useRef(0);
+  const addPhoto = useAddProgressPhoto();
   const { unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal } = settings;
 
   const load = useCallback(async () => {
@@ -140,11 +146,15 @@ export default function Progress() {
     });
   }, [db, range, unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal]);
 
+  // Photos don't depend on the range, so they load apart from the charts.
+  const loadPhotos = useCallback(async () => setPhotos(await photoSummary(db)), [db]);
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+      void loadPhotos();
+    }, [load, loadPhotos]),
   );
+  useEffect(() => photoEvents.subscribe(() => void loadPhotos()), [loadPhotos]);
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
@@ -158,6 +168,7 @@ export default function Progress() {
       {data ? (
         <>
           <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+          <PhotosSection count={photos.count} newest={photos.newest} onAdd={addPhoto.add} busy={addPhoto.busy} />
           {data.health.length > 0 ? (
             // Keyed by range so a tapped bar doesn't carry over to a different week.
             data.health.map((card) => <HealthSection key={`${card.field}-${data.range}`} card={card} />)
@@ -177,6 +188,7 @@ export default function Progress() {
           <MusclesSection rows={data.training.muscles} />
         </>
       ) : null}
+      {addPhoto.sheets}
     </Screen>
   );
 }

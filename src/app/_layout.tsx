@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '@/components/Dialog';
 import { Button, Card, Screen, T } from '@/components/ui';
+import { sweepProgressPhotos } from '@/db/progressPhotosSweep';
 import { migrateDb } from '@/db/schema';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
@@ -65,9 +66,13 @@ export default function RootLayout() {
                 <Stack.Screen name="food/meal/[id]" options={{ headerShown: false }} />
                 <Stack.Screen name="food/restaurant/[slug]" options={{ headerShown: false }} />
                 <Stack.Screen name="weight/index" options={{ headerShown: false }} />
+                <Stack.Screen name="photos/index" options={{ headerShown: false }} />
+                <Stack.Screen name="photos/[id]" options={{ headerShown: false }} />
+                <Stack.Screen name="photos/compare" options={{ headerShown: false }} />
               </Stack>
               <DialogHost />
               <NotificationTaps />
+              <PhotoSweep />
             </UndoProvider>
           </ActiveWorkoutProvider>
         </SettingsProvider>
@@ -79,6 +84,17 @@ export default function RootLayout() {
 /** Lives inside ActiveWorkoutProvider so it can tell whether there's a workout to open. */
 function NotificationTaps() {
   useWorkoutNotificationTaps();
+  return null;
+}
+
+/** Once per launch: removes the files of progress photos deleted a while ago (stage 7c, G6). */
+function PhotoSweep() {
+  const db = useSQLiteContext();
+  useEffect(() => {
+    void sweepProgressPhotos(db).catch(() => {
+      // Best effort: a leftover file costs a little space and is tried again next launch.
+    });
+  }, [db]);
   return null;
 }
 

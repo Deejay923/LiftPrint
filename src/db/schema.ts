@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -419,6 +419,9 @@ CREATE TABLE IF NOT EXISTS progress_photos (
 CREATE INDEX IF NOT EXISTS idx_progress_photos_date ON progress_photos(date);
 `;
 
+/** V10 (stage 7c): an optional pose ('front' | 'side' | 'back') so compare pairs like with like. */
+const V10 = `ALTER TABLE progress_photos ADD COLUMN pose TEXT;`;
+
 /**
  * V9 (stage 7e): health_days keeps one row per local day of what Health Connect reported (daily
  * values only, never raw records; null = no data), body_measurements keeps waist entries (Health
@@ -569,7 +572,17 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 9;
   }
-  // Future: if (version < 10) { ... version = 10; }
+  if (version < 10) {
+    await db.withTransactionAsync(async () => {
+      // Not idempotent, like V3: skip it if a launch that crashed before user_version was written
+      // already added the column.
+      const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(progress_photos)`);
+      if (!cols.some((c) => c.name === 'pose')) await db.execAsync(V10);
+      await db.execAsync(`PRAGMA user_version = 10`);
+    });
+    version = 10;
+  }
+  // Future: if (version < 11) { ... version = 11; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

@@ -1,19 +1,22 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarChart, type Bar } from '@/components/BarChart';
 import { LineChart } from '@/components/LineChart';
+import { PhotoImage } from '@/components/PhotoImage';
 import { Button, Card, EmptyState, Row, Segmented, T } from '@/components/ui';
 import type { Goals } from '@/db/goals';
 import { MUSCLE_LABEL } from '@/data/exercises';
 import { TODAY_WAITS, type HealthField } from '@/db/health';
+import type { ProgressPhoto } from '@/db/progressPhotos';
 import { ACTIVE_KCAL_SHORT } from '@/health/copy';
 import { fitsAxis, type Point } from '@/lib/chart';
 import { addDays, daysBetween, formatDateLabel, parseLocalDate } from '@/lib/dates';
 import { formatSleep } from '@/lib/health';
 import { formatKcal } from '@/lib/nutrition';
+import { PHOTO_PRIVACY_NOTE, poseLabel } from '@/lib/progressPhotos';
 import { bucketEnd, bucketLabel, dayStatus, MIN_LOGGED_SHARE, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
 import { fromKg, type WeightUnit } from '@/lib/units';
 import { SCALE_NOTE } from '@/lib/weight';
@@ -522,6 +525,53 @@ export function MusclesSection({ rows }: { rows: MuscleRow[] }) {
           </T>
         </View>
       ) : null}
+    </Card>
+  );
+}
+
+/* ───────── Photos ───────── */
+
+/** The newest progress photo, "Add photo" and "All photos". Photos stay on the phone (see the note). */
+export function PhotosSection({
+  count,
+  newest,
+  onAdd,
+  busy,
+}: {
+  count: number;
+  newest: ProgressPhoto | null;
+  onAdd: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <Card testID="progress-photos">
+      <SectionLabel>PHOTOS</SectionLabel>
+      {newest ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Newest photo from ${formatDateLabel(newest.date)}. Open it`}
+          testID="progress-photo-newest"
+          onPress={() => router.push({ pathname: '/photos/[id]', params: { id: newest.id } } as Href)}
+          style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}
+        >
+          <PhotoImage file={newest.file} compact style={{ width: 72, height: 96 }} />
+          <View style={{ flex: 1 }}>
+            <T weight="600">{formatDateLabel(newest.date)}</T>
+            <T variant="small" muted>
+              {[poseLabel(newest.pose), `${count} ${count === 1 ? 'photo' : 'photos'}`].filter(Boolean).join(' · ')}
+            </T>
+          </View>
+        </Pressable>
+      ) : (
+        <T muted>No photos yet. Add one now and a later one will show how far you&apos;ve come.</T>
+      )}
+      <Row>
+        <Button title="Add photo" variant="secondary" loading={busy} onPress={onAdd} testID="progress-photo-add" />
+        {count > 0 ? <Button title="All photos" variant="ghost" onPress={() => router.push('/photos' as Href)} testID="progress-photos-all" /> : null}
+      </Row>
+      <T variant="caption" muted>
+        {PHOTO_PRIVACY_NOTE}
+      </T>
     </Card>
   );
 }

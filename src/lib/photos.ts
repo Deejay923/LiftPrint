@@ -15,17 +15,32 @@ export class PhotoPermissionError extends Error {}
  * like "../SQLite/app.db" must never be opened or deleted.
  */
 const NAME_RE = /^exercise-photos\/[A-Za-z0-9_-]+\.jpg$/;
-const isPhotoName = (name: string): boolean => NAME_RE.test(name);
 
-/** The file URI for a stored name, or null. */
-export function photoUri(name: string | null | undefined): string | null {
-  if (!name || !isPhotoName(name)) return null;
+/** The file URI for a stored name that matches `re` and exists, or null. Shared with progress photos. */
+export function storedFileUri(name: string | null | undefined, re: RegExp): string | null {
+  if (!name || !re.test(name)) return null;
   try {
     const f = new File(Paths.document, name);
     return f.exists ? f.uri : null;
   } catch {
     return null;
   }
+}
+
+/** Deletes a stored file whose name matches `re`. Missing files and unsafe names are ignored. */
+export function deleteStoredFile(name: string | null | undefined, re: RegExp): void {
+  if (!name || !re.test(name)) return;
+  try {
+    const f = new File(Paths.document, name);
+    if (f.exists) f.delete();
+  } catch {
+    // Best effort: an orphaned file costs a little space, nothing else.
+  }
+}
+
+/** The file URI for a stored name, or null. */
+export function photoUri(name: string | null | undefined): string | null {
+  return storedFileUri(name, NAME_RE);
 }
 
 /** Opens the camera or the gallery; returns the stored name, or null if cancelled. */
@@ -54,11 +69,5 @@ export async function pickPhoto(source: 'camera' | 'library', exerciseId: string
 
 /** Removes a stored photo file. Missing files are fine. */
 export function deletePhoto(name: string | null | undefined): void {
-  if (!name || !isPhotoName(name)) return;
-  try {
-    const f = new File(Paths.document, name);
-    if (f.exists) f.delete();
-  } catch {
-    // Best effort: an orphaned file costs a little space, nothing else.
-  }
+  deleteStoredFile(name, NAME_RE);
 }
