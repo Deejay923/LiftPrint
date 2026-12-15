@@ -726,8 +726,8 @@ const sacrEnd: Pose = { ...scrEnd, hand2: SACR_THIGH, handW: 6 };
 /* Single-arm lat pulldown: one handle overhead, pulled down beside the shoulder; free hand on the thigh. */
 const SAPD_THIGH: V = [60, 60];
 const sapdBase = { hip: pdHip, foot: [72, 92] as V, footW: 6, hand2: SAPD_THIGH, handW2: 7 };
-const sapdStart: Pose = { ...sapdBase, torso: -8, hand: [52, 2], handW: 9, elbowPole: [0.6, 0.8, -0.6] };
-const sapdEnd: Pose = { ...sapdBase, torso: -12, hand: off(sh(pdHip, -12), 5, 5), handW: 11, elbowPole: [0.6, 0.8, -0.8] };
+const sapdStart: Pose = { ...sapdBase, torso: -8, hand: [52, 2], handW: 10, elbowPole: [0.3, 1, -0.4] };
+const sapdEnd: Pose = { ...sapdBase, torso: -12, hand: off(sh(pdHip, -12), 4, 8), handW: 13, elbowPole: [0.3, 1, -0.6] };
 
 /* Single-arm pushdown: one handle; the free arm hangs at the side. */
 const sapuFree = off(pushElbow, 1, 17);
@@ -740,14 +740,30 @@ const saccBase = { ...bcBase, hand2: off(curlElbow, 1.5, 17), handW2: 9 };
 const saccStart: Pose = { ...saccBase, hand: off(curlElbow, 1.5, 17) };
 const saccEnd: Pose = { ...saccBase, hand: off(curlElbow, 9, -14) };
 
-/* Concentration curl: seated, leaning forward, the near elbow braced on the inside of the thigh; free hand on the far knee. */
-const ccuHip: V = [46, 68];
+/*
+ * Concentration curl: seated, knees apart, leaning forward; the near elbow rests on the inside of
+ * the near thigh just above the knee and the dumbbell hangs between the legs. Free hand on the far knee.
+ */
+const ccuHip: V = [46, 76];
 const CCU_T = 35;
-const ccuSh = sh(ccuHip, CCU_T);
-const ccuElbow = off(ccuSh, 2, 17.8);
-const ccuBase = { hip: ccuHip, torso: CCU_T, neck: -10, foot: [72, 92] as V, footW: 11, elbowAt: ccuElbow, elbowW: 5, handW: 5, hand2: [66, 66] as V };
+/** On the inside of the near thigh, about 85% of the way to the knee (rig knee: lateral 15.4, y 70.6, fwd 65.5). */
+const ccuElbow: V = [62.6, 68.4];
+const ccuBase = {
+  hip: ccuHip,
+  torso: CCU_T,
+  neck: -10,
+  foot: [70, 92] as V,
+  footW: 13,
+  kneePole: [0.5, 0, 1] as V3,
+  elbowAt: ccuElbow,
+  elbowW: 11.3,
+  handW: 10,
+  // Braced on the far thigh, forearm hanging: a pinned elbow draws the forearm at full length.
+  hand2: off(ccuElbow, 2, 16.8),
+  handW2: 12,
+};
 const ccuStart: Pose = { ...ccuBase, hand: off(ccuElbow, 1, 17) };
-const ccuEnd: Pose = { ...ccuBase, hand: off(ccuElbow, 7, -15) };
+const ccuEnd: Pose = { ...ccuBase, hand: off(ccuElbow, 8, -14), handW: 9 };
 
 /* Single-arm lateral raise: the near arm sweeps out to shoulder height; the free arm hangs. */
 const salrBase = { ...latBase, hand2: latStart.hand, handW2: 10 };
@@ -1338,6 +1354,8 @@ export const FIGURES: Record<string, Figure> = {
     end: sapdEnd,
     prop: 'handle',
     oneHand: true,
+    // The hand swings out and down, so the elbow drops to the side instead of flaring level.
+    arc: true,
     views: [
       {
         view: 'side',
@@ -1385,7 +1403,12 @@ export const FIGURES: Record<string, Figure> = {
     end: ccuEnd,
     prop: 'dumbbell',
     tempo: 1.2,
-    views: [{ view: 'side', scenery: [{ kind: 'bench', a: [24, 74], b: [52, 74] }] }],
+    oneHand: true,
+    views: [
+      // From the front: the elbow sits inside the thigh, which the side view can't show.
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 11, y: 82, w: 22, h: 13 }] },
+      { view: 'side', scenery: [{ kind: 'bench', a: [26, 82], b: [52, 82] }] },
+    ],
   },
   'single-arm-lateral-raise': { start: salrStart, end: salrEnd, prop: 'dumbbell', oneHand: true, arc: true, tempo: 1.2, views: [FRONT] },
   'cable-lateral-raise': {
