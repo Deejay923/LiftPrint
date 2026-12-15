@@ -277,7 +277,7 @@ describe('streak', () => {
     const dates = [...wk(1, 4), ...wk(2, 4)];
     const tips = pickTips(inputs({ workoutDates: dates, streakTarget: 4 }), NONE);
     expect(tips.map((t) => t.id)).toEqual(['streak']);
-    expect(tips[0].text).toContain('your 4 training days');
+    expect(tips[0].text).toContain('with 4+ training days');
     expect(ids(inputs({ workoutDates: dates, streakTarget: 5 }))).toEqual([]);
     expect(ids(inputs({ workoutDates: dates, streakTarget: 0 }))).toEqual([]); // workouts row off
   });

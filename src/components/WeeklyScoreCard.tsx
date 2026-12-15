@@ -5,7 +5,6 @@ import { Pressable } from 'react-native';
 import { HowCountedSheet, ScoreRows, scoreText } from '@/components/ScoreRows';
 import { Button, Card, Row, T } from '@/components/ui';
 import type { WeeklyScoreData } from '@/db/weeklyScore';
-import { SCALE_NOTE } from '@/lib/weight';
 import { space } from '@/theme';
 
 /** Today's "This week · 3 of 5" card (plan H9). */
@@ -29,15 +28,11 @@ export function WeeklyScoreCard({ data }: { data: WeeklyScoreData }) {
         </Row>
       </Pressable>
       <ScoreRows rows={week.rows} />
+      {/* The weigh-in card above already carries the scale note. */}
       {data.direction ? (
-        <>
-          <T variant="small" testID="week-direction">
-            Weight: {data.direction}
-          </T>
-          <T variant="small" muted>
-            {SCALE_NOTE}
-          </T>
-        </>
+        <T variant="small" testID="week-direction">
+          Weight: {data.direction}
+        </T>
       ) : null}
       <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
         <T variant="small" muted style={{ flex: 1 }}>

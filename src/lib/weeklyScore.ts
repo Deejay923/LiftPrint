@@ -47,7 +47,10 @@ export const DEFAULT_WEEKLY_TARGETS: WeeklyTargets = { kcal: 4, protein: 4, logg
 /** Workouts target when there's no program to count. */
 export const AUTO_WORKOUTS_FALLBACK = 3;
 
-/** Fills missing or invalid keys (an old backup, a hand-edited value) from the defaults, key by key. */
+/**
+ * Fills missing or invalid keys (an old backup, a hand-edited value) from the defaults, key by key.
+ * Every row off can't be set in the app (canTurnOff), so it's treated as invalid too.
+ */
 export function mergeWeeklyTargets(raw: unknown): WeeklyTargets {
   const out: WeeklyTargets = { ...DEFAULT_WEEKLY_TARGETS };
   if (!raw || typeof raw !== 'object') return out;
@@ -57,7 +60,7 @@ export function mergeWeeklyTargets(raw: unknown): WeeklyTargets {
     if (valid(r[k])) out[k] = r[k];
   }
   if (r.workouts === null || valid(r.workouts)) out.workouts = r.workouts ?? null;
-  return out;
+  return SCORE_ROWS.some((k) => out[k] !== 0) ? out : { ...DEFAULT_WEEKLY_TARGETS };
 }
 
 /** The workouts target: a number overrides; Auto is the program's size (1-7), else 3. */
@@ -165,7 +168,7 @@ export const SCORE_WEEKS = 9;
 export interface WeekScores {
   /** Newest first. The first entry is the current week. */
   weeks: WeekScore[];
-  /** The best finished week (most rows hit, the latest on a tie), null if none hit anything. */
+  /** The best finished week (most rows hit, the latest on a tie); null if none hit anything or there's only one to compare. */
   bestWeek: string | null;
 }
 
@@ -184,10 +187,13 @@ export function scoreWeeks(
     if (key < firstWeek) break;
     weeks.push(scoreWeek(input, key, today, targets));
   }
+  const finished = weeks.filter((w) => w.weekKey !== thisWeek);
   let best: WeekScore | null = null;
-  for (const w of weeks) {
-    if (w.weekKey === thisWeek || w.hitCount === 0) continue;
-    if (best == null || w.hitCount > best.hitCount) best = w; // newest first, so a tie keeps the latest
+  if (finished.length > 1) {
+    for (const w of finished) {
+      if (w.hitCount === 0) continue;
+      if (best == null || w.hitCount > best.hitCount) best = w; // newest first, so a tie keeps the latest
+    }
   }
   return { weeks, bestWeek: best?.weekKey ?? null };
 }

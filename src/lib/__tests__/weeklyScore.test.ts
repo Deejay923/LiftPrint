@@ -136,6 +136,8 @@ describe('targets', () => {
     });
     expect(mergeWeeklyTargets(undefined)).toEqual(DEFAULT_WEEKLY_TARGETS);
     expect(mergeWeeklyTargets({ workouts: null, weighIns: 0 })).toMatchObject({ workouts: null, weighIns: 0 });
+    // Every row off can't be set in the app: back to the defaults.
+    expect(mergeWeeklyTargets({ kcal: 0, protein: 0, logging: 0, workouts: 0, weighIns: 0 })).toEqual(DEFAULT_WEEKLY_TARGETS);
   });
 
   it('Auto workouts: program size, else 3, clamped to 7; a number overrides', () => {
@@ -178,6 +180,12 @@ describe('scoreWeeks', () => {
 
   it('no best week when nothing was hit', () => {
     expect(scoreWeeks(input({ firstDataDay: '2026-11-30' }), TODAY, 1, T).bestWeek).toBeNull();
+  });
+
+  it('no best week with only one finished week to compare', () => {
+    const r = scoreWeeks(input({ weighInDates: ['2026-12-07', '2026-12-08'], firstDataDay: '2026-12-07' }), TODAY, 1, T);
+    expect(r.weeks).toHaveLength(2);
+    expect(r.bestWeek).toBeNull();
   });
 });
 

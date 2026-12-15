@@ -35,7 +35,7 @@ export function ScoreRows({ rows }: { rows: readonly RowScore[] }) {
             </T>
             <Row gap={space.sm}>
               <T variant="small" muted testID={`week-count-${ROW_ID[r.row]}`}>
-                {Math.min(r.count, 99)}/{r.target}
+                {r.count}/{r.target}
               </T>
               <T variant="small" weight="700" color={c.accent} style={{ width: 14, textAlign: 'center' }}>
                 {r.hit ? '✓' : ''}
@@ -119,8 +119,8 @@ export function HowCountedSheet({ visible, onClose }: { visible: boolean; onClos
       ))}
       <T variant="small" muted>
         Today&apos;s food is counted once the day is over. Each day is judged against the goals you had on that
-        day. Weeks are scored with your targets as they are now, so changing a target changes past weeks too.
-        Days before 14 December 2026 use the goals you had on that date, because older goals weren&apos;t recorded.
+        day (days from before your goals were first recorded use the earliest ones on record). Weeks are scored
+        with your targets as they are now, so changing a target changes past weeks too.
       </T>
       <T variant="small" muted>
         Active calories from a watch are never used. Set the targets, or turn a row off, in Profile → Goals →

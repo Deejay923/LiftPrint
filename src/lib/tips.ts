@@ -56,7 +56,10 @@ export interface TipInputs {
   weekStart: number;
   /** Completed strength sets of finished workouts in the last 8 weeks (secondary muscles included). */
   sets: readonly TrainingSet[];
-  /** One entry per finished workout, local dates, any order; at least the last 12 weeks. */
+  /**
+   * Training days (src/db/progress.ts trainingDays: a finished workout with a completed set),
+   * local dates, any order; at least the last 12 weeks. The weekly score counts the same days.
+   */
   workoutDates: readonly string[];
   /** Training days per week that count for the streak: the weekly workouts target (0 = off). */
   streakTarget: number;
@@ -129,7 +132,7 @@ function untrainedTips(i: TipInputs): Tip[] {
 
 /* ───────── recovery ───────── */
 
-/** Days in a row with a finished workout, counted back from today (or from yesterday if today has none). */
+/** Days in a row with training, counted back from today (or from yesterday if today has none). */
 export function workoutRun(dates: readonly string[], today: string): number {
   const set = new Set(dates);
   let day = set.has(today) ? today : addDays(today, -1);
@@ -248,13 +251,13 @@ const MAX_STREAK_WEEKS = 12;
  */
 export function weekStreak(dates: readonly string[], today: string, weekStart: number, target: number): number {
   if (target < 1) return 0;
-  const days = new Set(dates);
+  const days = [...new Set(dates)];
   const thisWeek = startOfWeek(today, weekStart);
   let n = 0;
   for (let w = 1; w <= MAX_STREAK_WEEKS; w += 1) {
     const from = addDays(thisWeek, -7 * w);
     const to = addDays(from, 6);
-    const count = [...days].filter((d) => d >= from && d <= to).length;
+    const count = days.filter((d) => d >= from && d <= to).length;
     if (count < target) break;
     n += 1;
   }
@@ -268,7 +271,7 @@ function streakTips(i: TipInputs): Tip[] {
     {
       id: 'streak',
       rule: 'streak',
-      text: `${n} weeks in a row with your ${i.streakTarget} training days. That consistency is what builds results.`,
+      text: `${n} weeks in a row with ${i.streakTarget}+ training days. That consistency is what builds results.`,
     },
   ];
 }

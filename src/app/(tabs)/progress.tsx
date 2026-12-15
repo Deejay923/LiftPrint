@@ -24,6 +24,7 @@ import { photoSummary, type ProgressPhoto } from '@/db/progressPhotos';
 import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@/db/progress';
 import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { useAddProgressPhoto } from '@/hooks/useAddProgressPhoto';
+import { useScoreSettings } from '@/hooks/useScoreSettings';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
 import { addDays, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
 import { healthSeries, healthSummary } from '@/lib/health';
@@ -42,8 +43,8 @@ import { trendHeadline, weightTrend } from '@/lib/weight';
 import { diaryEvents } from '@/state/diaryEvents';
 import { historyEvents } from '@/state/historyEvents';
 import { photoEvents } from '@/state/photoEvents';
-import { useSettings } from '@/state/SettingsContext';
 import { weightEvents } from '@/state/weightEvents';
+import { useSettings } from '@/state/SettingsContext';
 
 const RANGES: { label: string; value: TimeRange }[] = [
   { label: '4W', value: '4w' },
@@ -152,7 +153,11 @@ export default function Progress() {
   // Photos don't depend on the range, so they load apart from the charts.
   const loadPhotos = useCallback(async () => setPhotos(await photoSummary(db)), [db]);
   // The weekly scores ignore the range too.
-  const loadScore = useCallback(async () => setScore(await loadWeeklyScore(db, toLocalDate(), settings)), [db, settings]);
+  const scoreSettings = useScoreSettings();
+  const loadScore = useCallback(
+    async () => setScore(await loadWeeklyScore(db, toLocalDate(), scoreSettings)),
+    [db, scoreSettings],
+  );
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -161,12 +166,15 @@ export default function Progress() {
     }, [load, loadPhotos, loadScore]),
   );
   useEffect(() => photoEvents.subscribe(() => void loadPhotos()), [loadPhotos]);
-  useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
-  useEffect(() => diaryEvents.subscribe(() => void loadScore()), [loadScore]);
-  useEffect(() => historyEvents.subscribe(() => void load()), [load]);
-  useEffect(() => historyEvents.subscribe(() => void loadScore()), [loadScore]);
-  useEffect(() => weightEvents.subscribe(() => void load()), [load]);
-  useEffect(() => weightEvents.subscribe(() => void loadScore()), [loadScore]);
+  // An undo or a health sync can change the data behind the charts and the scores.
+  useEffect(() => {
+    const reload = () => {
+      void load();
+      void loadScore();
+    };
+    const offs = [diaryEvents, historyEvents, weightEvents].map((e) => e.subscribe(reload));
+    return () => offs.forEach((off) => off());
+  }, [load, loadScore]);
 
   // Any food at all, even if it's only today so far: the section explains why there's no bar yet.
   const loggedFood = data?.food.buckets.some((b) => b.days.length > 0) ?? false;

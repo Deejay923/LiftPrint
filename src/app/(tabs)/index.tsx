@@ -17,20 +17,22 @@ import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodywe
 import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
 import { loadTipInputs } from '@/db/tips';
-import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
+import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { useHealth } from '@/health/useHealth';
 import { useHealthSync } from '@/health/useHealthSync';
+import { useScoreSettings } from '@/hooks/useScoreSettings';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { addDays, toLocalDate } from '@/lib/dates';
 import { formatGrams, formatKcal, type Nutrients } from '@/lib/nutrition';
 import { pickTips, type TipInputs, type TipRule } from '@/lib/tips';
 import { weightTrend, type WeightTrend } from '@/lib/weight';
+import { resolveWorkoutTarget } from '@/lib/weeklyScore';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { diaryEvents } from '@/state/diaryEvents';
 import { historyEvents } from '@/state/historyEvents';
-import { useSettings } from '@/state/SettingsContext';
 import { weightEvents } from '@/state/weightEvents';
+import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
 export default function Today() {
@@ -56,19 +58,25 @@ export default function Today() {
   const [tipInputs, setTipInputs] = useState<TipInputs | null>(null);
   const [score, setScore] = useState<WeeklyScoreData | null>(null);
 
+  const scoreSettings = useScoreSettings();
   const load = useCallback(async () => {
     const today = toLocalDate();
-    const current = { kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal };
+    const { kcalGoal, proteinGoal, carbsGoal, fatGoal, weekStart, weeklyTargets } = scoreSettings;
+    const current = { kcal: kcalGoal, protein: proteinGoal, carbs: carbsGoal, fat: fatGoal };
+    // The tips and the score need the current program, which the suggestion already loads.
+    const sugP = loadSuggestion(db);
     const [totals, g, w, wa, recent, sug, done, tipData, scoreData] = await Promise.all([
       dayTotals(db, today),
       goalsOn(db, today, current),
       getWeighIn(db, today),
       getWaist(db, today),
       listWeighIns(db, addDays(today, -20), today),
-      loadSuggestion(db),
+      sugP,
       workoutsDoneOn(db, today),
-      loadTipInputs(db, new Date(), today, settings.weekStart, current, settings.weeklyTargets.workouts),
-      loadWeeklyScore(db, today, settings),
+      sugP.then(({ program }) =>
+        loadTipInputs(db, new Date(), today, weekStart, current, resolveWorkoutTarget(weeklyTargets.workouts, program.size)),
+      ),
+      sugP.then(({ program }) => loadWeeklyScore(db, today, scoreSettings, program)),
     ]);
     setEaten(totals);
     setGoals(g);
@@ -79,7 +87,7 @@ export default function Today() {
     setDoneToday(done);
     setTipInputs(tipData);
     setScore(scoreData);
-  }, [db, settings]);
+  }, [db, scoreSettings]);
 
   // Reloads on focus, which includes coming back from a workout screen.
   useFocusEffect(

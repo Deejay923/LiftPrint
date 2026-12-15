@@ -5,7 +5,7 @@ import { createTestDb } from '@/test/nodeDb';
 
 import { migrateDb } from '../schema';
 import { DEFAULT_SETTINGS } from '../settings';
-import { loadWeeklyScore } from '../weeklyScore';
+import { firstScoreDay, loadWeeklyScore } from '../weeklyScore';
 
 const TS = `'2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z'`;
 // Monday 2026-12-14 is today; the week started that day.
@@ -59,6 +59,30 @@ describe('loadWeeklyScore', () => {
     expect(r.programFolder).toBeNull();
     expect(r.direction).toBeNull(); // no profile
     expect(r.weeks).toHaveLength(1); // nothing before the first data week
+  });
+
+  it('ignores Health Connect weigh-ins from before the app for the first data day', async () => {
+    const db = await freshDb();
+    await db.runAsync(
+      `INSERT INTO body_weights (id, date, weight_kg, weight_input, input_unit, source, created_at, updated_at)
+       VALUES ('old', '2025-06-01', 82, 82, 'kg', 'health_connect', ${TS})`,
+    );
+    await db.runAsync(
+      `INSERT INTO diary_entries (id, date, meal, name, kcal, protein, created_at, updated_at)
+       VALUES ('f', '2026-12-15', 'lunch', 'x', 2200, 150, ${TS})`,
+    );
+    expect(await firstScoreDay(db)).toBe('2026-12-15');
+    const r = await loadWeeklyScore(db, TODAY, DEFAULT_SETTINGS);
+    expect(r.weeks).toHaveLength(1);
+    // Started on Tuesday: 6 days left, so weigh-ins asks ceil(2 * 6 / 7) = 2 and logging ceil(5 * 6 / 7) = 5.
+    expect(r.weeks[0].rows.find((x) => x.row === 'logging')!.target).toBe(5);
+  });
+
+  it('uses a program passed in instead of loading it', async () => {
+    const db = await freshDb();
+    const r = await loadWeeklyScore(db, TODAY, DEFAULT_SETTINGS, { folder: 'PPL', size: 4 });
+    expect(r.targets.workouts).toBe(4);
+    expect(r.programFolder).toBe('PPL');
   });
 
   it('gives an empty database one current week with every row at zero', async () => {

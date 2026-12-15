@@ -67,7 +67,8 @@ async function food(db: Db, id: string, date: string, meal: string, kcal: number
   );
 }
 
-const load = (db: Db, hour = 12) => loadTipInputs(db, new Date(2026, 11, 14, hour), TODAY, 1, GOALS);
+const load = (db: Db, hour = 12, streakTarget = 3) =>
+  loadTipInputs(db, new Date(2026, 11, 14, hour), TODAY, 1, GOALS, streakTarget);
 
 describe('loadTipInputs', () => {
   it('reads strength sets and finished workout dates, not unfinished workouts or cardio', async () => {
@@ -84,23 +85,19 @@ describe('loadTipInputs', () => {
     expect(i.stall[0].sessions).toHaveLength(1);
   });
 
-  it('resolves the streak target from the setting, else the program size, else 3', async () => {
+  it('counts training days: one per day, and only workouts with a completed set', async () => {
     const db = await freshDb();
     await exercise(db, 'bench', 'chest');
-    expect((await load(db)).streakTarget).toBe(3);
-    expect((await loadTipInputs(db, new Date(2026, 11, 14, 12), TODAY, 1, GOALS, 5)).streakTarget).toBe(5);
-    expect((await loadTipInputs(db, new Date(2026, 11, 14, 12), TODAY, 1, GOALS, 0)).streakTarget).toBe(0);
-    for (const [id, pos] of [['r1', 0], ['r2', 1], ['r3', 2], ['r4', 3]] as const) {
-      await db.runAsync(
-        `INSERT INTO routines (id, name, folder, position, created_at, updated_at) VALUES (?, ?, 'PPL', ?, ${TS})`,
-        id,
-        id,
-        pos,
-      );
-    }
-    await db.runAsync(`INSERT INTO workouts (id, name, routine_id, started_at, local_date, status, created_at, updated_at)
-      VALUES ('w1', 'w1', 'r1', '2026-12-10T10:00:00Z', '2026-12-10', 'done', ${TS})`);
-    expect((await load(db)).streakTarget).toBe(4);
+    await workout(db, 'a', ago(2), 'bench', 80);
+    await workout(db, 'a2', ago(2), 'bench', 80); // a second session the same day
+    await db.runAsync(
+      `INSERT INTO workouts (id, name, started_at, local_date, status, created_at, updated_at)
+       VALUES ('empty', 'empty', '${ago(1)}T10:00:00.000Z', ?, 'done', ${TS})`,
+      ago(1),
+    );
+    const i = await load(db, 12, 5);
+    expect(i.workoutDates).toEqual([ago(2)]);
+    expect(i.streakTarget).toBe(5);
   });
 
   it('flags a stalled lift end to end', async () => {
