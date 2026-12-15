@@ -72,6 +72,7 @@ export default function Profile() {
         // The backup may hold a workout in progress: show it (and its resume banner) now.
         await aw.reload();
         photoEvents.emit();
+        void photoBackupSummary(db).then(setPhotoInfo, () => undefined);
         const photos =
           res.photosRestored > 0 ? ` ${res.photosRestored} ${res.photosRestored === 1 ? 'photo' : 'photos'} restored.` : '';
         const failed =
@@ -94,7 +95,7 @@ export default function Profile() {
     if (includePhotos && photoInfo.bytes > WARN_PHOTO_BYTES) {
       Dialog.alert(
         'Big backup',
-        `Your photos are about ${formatMb(photoInfo.bytes)}. The backup will take a while to make and the file will be large.`,
+        `Your photos are ${formatMb(photoInfo.bytes)}. The backup will take a while to make and the file will be large.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Without photos', onPress: () => void exportData(where, false) },
@@ -261,7 +262,7 @@ export default function Profile() {
             <T variant="caption" muted testID="include-photos-detail">
               {photoInfo.count === 0
                 ? 'You have no photos to include.'
-                : `${photoInfo.count} ${photoInfo.count === 1 ? 'photo' : 'photos'}, about ${formatMb(photoInfo.bytes)}.`}
+                : `${photoInfo.count} ${photoInfo.count === 1 ? 'photo' : 'photos'}, ${formatMb(photoInfo.bytes)}.`}
             </T>
           </View>
           <Switch
@@ -341,10 +342,10 @@ function Goal({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** "12.4 MB", or "under 1 MB". */
+/** "about 12 MB", or "under 1 MB". */
 function formatMb(bytes: number): string {
   const mb = bytes / (1024 * 1024);
-  return mb < 1 ? 'under 1 MB' : `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
+  return mb < 1 ? 'under 1 MB' : `about ${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
 }
 
 const ON_OFF = [

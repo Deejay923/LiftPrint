@@ -1,5 +1,5 @@
 /**
- * Copies the Maestro backup fixtures (.maestro/fixtures/*.json: DEMO history and the SEED starting
+ * Copies the Maestro backup fixtures (.maestro/fixtures/: DEMO history, the SEED starting
  * state) into the emulator's Download folder, where subflows/import-backup.yaml picks them in the
  * system file picker.
  *
@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const FILES = ['liftprint-DEMO-backup.json', 'liftprint-SEED-backup.json'];
+const FILES = ['liftprint-DEMO-backup.json', 'liftprint-SEED-backup.json', 'liftprint-PHOTOS-backup.zip'];
 const dir = join(import.meta.dirname, '..', '.maestro', 'fixtures');
 const serial = process.argv[2] ?? process.env.ANDROID_SERIAL ?? 'emulator-5554';
 

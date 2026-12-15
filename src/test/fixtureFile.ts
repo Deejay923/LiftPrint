@@ -12,7 +12,8 @@ const fs = require('node:fs') as {
   existsSync(p: string): boolean;
   mkdirSync(p: string, o: { recursive: boolean }): void;
   readFileSync(p: string, enc: 'utf8'): string;
-  writeFileSync(p: string, data: string): void;
+  readFileSync(p: string): Uint8Array;
+  writeFileSync(p: string, data: string | Uint8Array): void;
 };
 const path = require('node:path') as { join(...p: string[]): string; dirname(p: string): string };
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -29,4 +30,18 @@ export function expectMatchesFixture(fileName: string, backup: Backup): void {
     fs.writeFileSync(file, text);
   }
   expect(fs.readFileSync(file, 'utf8')).toBe(text);
+}
+
+/**
+ * The same for a binary fixture (a backup zip). A zip carries file times that depend on the machine,
+ * so the committed file is compared by what it holds (`describe` turns the bytes into something
+ * comparable), not byte for byte.
+ */
+export function expectMatchesBinaryFixture(fileName: string, bytes: Uint8Array, describe: (bytes: Uint8Array) => unknown): void {
+  const file = path.join(process.cwd(), '.maestro', 'fixtures', fileName);
+  if (UPDATE || !fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, bytes);
+  }
+  expect(describe(fs.readFileSync(file))).toEqual(describe(bytes));
 }

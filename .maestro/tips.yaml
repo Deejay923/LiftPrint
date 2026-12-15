@@ -1,0 +1,81 @@
+# Today's tips (stage 7c): a tip shows, "Don't show tips like this" turns its rule off, the Profile
+# switch brings it back, and Dismiss hides it for the day. The rules look at dates relative to today
+# (a fixed backup can't), so the flow makes its own state: yesterday with two meals far over the goal.
+# Every rule's boundaries are covered in Jest (src/lib/__tests__/tips.test.ts).
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/seed.yaml
+- tapOn: "Food"
+- tapOn:
+    id: "date-prev"
+- assertVisible: "Yesterday"
+- tapOn:
+    id: "add-food-breakfast"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "1500"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- tapOn:
+    id: "add-food-lunch"
+- tapOn:
+    id: "quick-add"
+- tapOn:
+    id: "quick-kcal"
+- inputText: "1500"
+- hideKeyboard
+- tapOn:
+    id: "quick-save"
+- assertVisible:
+    id: "meal-kcal-lunch"
+    text: "1,500 kcal"
+
+# The tip shows on Today, neutral about it.
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "tip-calories"
+- assertVisible:
+    id: "tip-calories"
+    text: ".*Yesterday was 3,000 kcal.*One day doesn't matter.*"
+
+# "Don't show tips like this" turns the rule off.
+- tapOn:
+    id: "tip-off-calories"
+- assertNotVisible:
+    id: "tip-calories"
+
+# Profile → Tips shows it off; switching it on brings the tip back.
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      id: "tip-switch-calories"
+    speed: 80
+    timeout: 45000
+- assertVisible:
+    id: "tip-switch-calories"
+    checked: false
+- tapOn:
+    id: "tip-switch-calories"
+- assertVisible:
+    id: "tip-switch-calories"
+    checked: true
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "tip-calories"
+- assertVisible:
+    id: "tip-calories"
+
+# Dismiss hides it for today, and it stays hidden after leaving the tab.
+- tapOn:
+    id: "tip-dismiss-calories"
+- assertNotVisible:
+    id: "tip-calories"
+- tapOn: "Profile"
+- tapOn: "Today"
+- assertNotVisible:
+    id: "tip-calories"

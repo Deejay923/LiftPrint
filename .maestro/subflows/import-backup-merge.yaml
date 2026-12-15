@@ -1,0 +1,33 @@
+# Profile → Import backup → Merge a fixture (a .json or a .zip) into what is on the emulator, from its Downloads.
+# Unlike import-backup.yaml, nothing is wiped: use it for a fixture that adds to the SEED state.
+# Usage:  - runFlow:
+#             file: subflows/import-backup-merge.yaml
+#             env:
+#               BACKUP: liftprint-PHOTOS-backup.zip
+# Needs an onboarded app (Profile is a tab) and the fixtures pushed:  node scripts/push-test-backups.mjs
+# (npm run e2e does it). EMULATOR ONLY.
+appId: com.dj923.fitnessapp
+---
+- tapOn: "Profile"
+# Import backup is near the bottom of a long page: at the default speed the scroll took 15–19 s
+# against a 20 s limit, and failed now and then. Faster swipes, and room to spare.
+- scrollUntilVisible:
+    element:
+      text: "Import backup"
+    speed: 80
+    timeout: 45000
+- tapOn: "Import backup"
+- tapOn:
+    id: "dialog-default" # Merge
+# The system file picker: the file is usually listed straight away; otherwise go to Downloads.
+- runFlow:
+    when:
+      notVisible: ${BACKUP}
+    commands:
+      - tapOn:
+          label: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: ${BACKUP}
+- assertVisible: "Import complete"
+- tapOn:
+    id: "dialog-default"

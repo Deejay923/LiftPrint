@@ -1,2 +1,3 @@
 # Byte-compared by src/test/__tests__/demoData.test.ts: keep LF on every checkout.
 .maestro/fixtures/*.json text eol=lf
+.maestro/fixtures/*.zip binary

@@ -1,0 +1,69 @@
+# Progress photos (stage 7c): the PHOTOS backup (a zip with two posed photos, built by
+# src/test/photosData.ts) is merged in on top of the SEED backup; Progress shows the section, the
+# grid lists both photos, compare opens on them, and a deleted photo comes back with Undo.
+# Taking a photo with the camera is checked on the Pixel only (the emulator camera is flaky).
+#
+# Needs the fixtures on the emulator first:  node scripts/push-test-backups.mjs
+# (npm run e2e does it). EMULATOR ONLY.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/seed.yaml
+- runFlow:
+    file: subflows/import-backup-merge.yaml
+    env:
+      BACKUP: liftprint-PHOTOS-backup.zip
+# The zip's photos were written, and the Include photos switch knows about them.
+- assertVisible: ".*2 photos restored.*"
+- scrollUntilVisible:
+    element:
+      id: "include-photos-detail"
+    speed: 80
+    timeout: 45000
+- assertVisible:
+    id: "include-photos-detail"
+    text: "2 photos, under 1 MB."
+
+# Progress: the Photos section shows the newest photo and the count.
+- tapOn: "Progress"
+- scrollUntilVisible:
+    element:
+      id: "progress-photos"
+- assertVisible:
+    id: "progress-photo-newest"
+    text: ".*Front.*2 photos.*"
+- assertVisible: "Photos stay on this phone.*"
+
+# All photos: both are listed, newest first, with their pose.
+- tapOn:
+    id: "progress-photos-all"
+- assertVisible:
+    id: "photo-seedphoto2"
+- assertVisible:
+    id: "photo-seedphoto1"
+
+# Compare opens on the oldest and the newest photo of the same pose: a month apart.
+- tapOn:
+    id: "photos-compare"
+- assertVisible:
+    id: "compare-pair"
+- assertVisible:
+    id: "compare-summary"
+    text: ".*30 days apart.*"
+- back
+
+# Delete a photo, then Undo brings it back.
+- tapOn:
+    id: "photo-seedphoto2"
+- scrollUntilVisible:
+    element:
+      id: "photo-delete"
+- tapOn:
+    id: "photo-delete"
+- tapOn:
+    id: "dialog-destructive"
+- assertNotVisible:
+    id: "photo-seedphoto2"
+- tapOn:
+    id: "undo"
+- assertVisible:
+    id: "photo-seedphoto2"
