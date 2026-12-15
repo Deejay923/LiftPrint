@@ -19,6 +19,8 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "progress-health-empty"
+    direction: UP
+    centerElement: true
 - assertVisible: "Steps, sleep and more can show here"
 
 - runFlow:

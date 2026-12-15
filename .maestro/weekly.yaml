@@ -12,6 +12,9 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "week-score-total"
     text: "0 of 5"
+- scrollUntilVisible:
+    element:
+      id: "week-count-weighins"
 - assertVisible:
     id: "week-count-weighins"
     text: "0/.*"
@@ -27,7 +30,7 @@ appId: com.dj923.fitnessapp
 - tapOn: "Save"
 - scrollUntilVisible:
     element:
-      id: "week-score"
+      id: "week-count-weighins"
 - assertVisible:
     id: "week-count-weighins"
     text: "1/.*"
