@@ -2,10 +2,12 @@
 import { addDays } from '@/lib/dates';
 import { groupSessions } from '@/lib/exerciseStats';
 import type { PrSet } from '@/lib/prs';
+import { resolveWorkoutTarget } from '@/lib/weeklyScore';
 import { UNTRAINED_WINDOW_DAYS, type StallCandidate, type TipInputs } from '@/lib/tips';
 
 import { goalsOn, type Goals } from './goals';
 import { finishedWorkoutDates, trainingSets } from './progress';
+import { loadProgram } from './today';
 import type { Db, LoadType, LogType } from './types';
 
 /** How far back streaks and the recovery run look. */
@@ -54,10 +56,12 @@ export async function loadTipInputs(
   today: string,
   weekStart: number,
   currentGoals: Goals,
+  /** settings.weeklyTargets.workouts: a number, 0 (off) or null (Auto). */
+  workoutsSetting: number | null = null,
 ): Promise<TipInputs> {
   const from = addDays(today, -UNTRAINED_WINDOW_DAYS);
   const yesterday = addDays(today, -1);
-  const [sets, workoutDates, stall, todayFood, yFood, goalsToday, goalsYesterday] = await Promise.all([
+  const [sets, workoutDates, stall, todayFood, yFood, goalsToday, goalsYesterday, program] = await Promise.all([
     trainingSets(db, from, today),
     finishedWorkoutDates(db, addDays(today, -WORKOUT_DATES_DAYS), today),
     stallCandidates(db, from, today),
@@ -71,6 +75,7 @@ export async function loadTipInputs(
     ),
     goalsOn(db, today, currentGoals),
     goalsOn(db, yesterday, currentGoals),
+    loadProgram(db),
   ]);
   return {
     now,
@@ -78,6 +83,7 @@ export async function loadTipInputs(
     weekStart,
     sets,
     workoutDates,
+    streakTarget: resolveWorkoutTarget(workoutsSetting, program.size),
     eatenToday: todayFood && todayFood.n > 0 ? { protein: todayFood.protein ?? 0 } : null,
     goalProtein: goalsToday.protein,
     yesterday: yFood && yFood.meals > 0 ? { kcal: yFood.kcal ?? 0, meals: yFood.meals, goalKcal: goalsYesterday.kcal } : null,

@@ -46,6 +46,23 @@ export async function finishedWorkoutDates(db: Db, from: string, to: string): Pr
   return rows.map((r) => r.local_date);
 }
 
+/**
+ * Distinct local dates with a finished workout that has at least one completed set (cardio counts).
+ * The weekly score and the streak tip count these, so two sessions in a day are one training day.
+ */
+export async function trainingDays(db: Db, from: string, to: string): Promise<string[]> {
+  const rows = await db.getAllAsync<{ local_date: string }>(
+    `SELECT DISTINCT w.local_date FROM workouts w
+      WHERE w.status = 'done' AND w.local_date >= ? AND w.local_date <= ?
+        AND EXISTS (SELECT 1 FROM workout_exercises we JOIN sets s ON s.workout_exercise_id = we.id
+                     WHERE we.workout_id = w.id AND s.completed = 1)
+      ORDER BY w.local_date ASC`,
+    from,
+    to,
+  );
+  return rows.map((r) => r.local_date);
+}
+
 export interface DataBounds {
   firstFood: string | null;
   firstWorkout: string | null;

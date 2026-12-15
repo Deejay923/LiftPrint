@@ -23,7 +23,6 @@ export const TIP_RULE_LABEL: Record<TipRule, { title: string; detail: string }> 
 };
 
 export const MAX_TIPS = 2;
-export const STREAK_TARGET = 3;
 /** Hours: protein tips start at 18:00. */
 export const PROTEIN_TIP_HOUR = 18;
 
@@ -59,6 +58,8 @@ export interface TipInputs {
   sets: readonly TrainingSet[];
   /** One entry per finished workout, local dates, any order; at least the last 12 weeks. */
   workoutDates: readonly string[];
+  /** Training days per week that count for the streak: the weekly workouts target (0 = off). */
+  streakTarget: number;
   /** Today's food: null when nothing is logged. */
   eatenToday: { protein: number } | null;
   goalProtein: number;
@@ -241,14 +242,19 @@ function stallTips(i: TipInputs): Tip[] {
 
 const MAX_STREAK_WEEKS = 12;
 
-/** Finished weeks in a row (by week start, the current week excluded) with at least `target` workouts. */
-export function weekStreak(dates: readonly string[], today: string, weekStart: number, target = STREAK_TARGET): number {
+/**
+ * Finished weeks in a row (by week start, the current week excluded) with at least `target`
+ * training days. Two workouts on one day are one day.
+ */
+export function weekStreak(dates: readonly string[], today: string, weekStart: number, target: number): number {
+  if (target < 1) return 0;
+  const days = new Set(dates);
   const thisWeek = startOfWeek(today, weekStart);
   let n = 0;
   for (let w = 1; w <= MAX_STREAK_WEEKS; w += 1) {
     const from = addDays(thisWeek, -7 * w);
     const to = addDays(from, 6);
-    const count = dates.filter((d) => d >= from && d <= to).length;
+    const count = [...days].filter((d) => d >= from && d <= to).length;
     if (count < target) break;
     n += 1;
   }
@@ -256,13 +262,13 @@ export function weekStreak(dates: readonly string[], today: string, weekStart: n
 }
 
 function streakTips(i: TipInputs): Tip[] {
-  const n = weekStreak(i.workoutDates, i.today, i.weekStart);
+  const n = weekStreak(i.workoutDates, i.today, i.weekStart, i.streakTarget);
   if (n < 2) return [];
   return [
     {
       id: 'streak',
       rule: 'streak',
-      text: `${n} weeks in a row with ${STREAK_TARGET}+ workouts. That consistency is what builds results.`,
+      text: `${n} weeks in a row with your ${i.streakTarget} training days. That consistency is what builds results.`,
     },
   ];
 }

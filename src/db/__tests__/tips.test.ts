@@ -84,6 +84,25 @@ describe('loadTipInputs', () => {
     expect(i.stall[0].sessions).toHaveLength(1);
   });
 
+  it('resolves the streak target from the setting, else the program size, else 3', async () => {
+    const db = await freshDb();
+    await exercise(db, 'bench', 'chest');
+    expect((await load(db)).streakTarget).toBe(3);
+    expect((await loadTipInputs(db, new Date(2026, 11, 14, 12), TODAY, 1, GOALS, 5)).streakTarget).toBe(5);
+    expect((await loadTipInputs(db, new Date(2026, 11, 14, 12), TODAY, 1, GOALS, 0)).streakTarget).toBe(0);
+    for (const [id, pos] of [['r1', 0], ['r2', 1], ['r3', 2], ['r4', 3]] as const) {
+      await db.runAsync(
+        `INSERT INTO routines (id, name, folder, position, created_at, updated_at) VALUES (?, ?, 'PPL', ?, ${TS})`,
+        id,
+        id,
+        pos,
+      );
+    }
+    await db.runAsync(`INSERT INTO workouts (id, name, routine_id, started_at, local_date, status, created_at, updated_at)
+      VALUES ('w1', 'w1', 'r1', '2026-12-10T10:00:00Z', '2026-12-10', 'done', ${TS})`);
+    expect((await load(db)).streakTarget).toBe(4);
+  });
+
   it('flags a stalled lift end to end', async () => {
     const db = await freshDb();
     await exercise(db, 'bench', 'chest');

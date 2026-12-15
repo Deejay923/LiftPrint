@@ -47,6 +47,7 @@ function inputs(over: Partial<TipInputs> = {}): TipInputs {
     weekStart: 1,
     sets: allGroups(ago(1)),
     workoutDates: [],
+    streakTarget: 3,
     eatenToday: null,
     goalProtein: 150,
     yesterday: null,
@@ -262,18 +263,33 @@ describe('streak', () => {
   });
 
   it('excludes the current week', () => {
-    expect(weekStreak([TODAY, TODAY, TODAY, ...wk(1, 3)], TODAY, 1)).toBe(1);
+    expect(weekStreak([TODAY, TODAY, TODAY, ...wk(1, 3)], TODAY, 1, 3)).toBe(1);
   });
 
   it('follows weekStart', () => {
     // Dec 6 is a Sunday: the end of one week with a Monday start, the start of the next with a Sunday start.
     const dates = ['2026-12-06', '2026-12-08', '2026-12-09', '2026-12-01', '2026-12-02', '2026-12-03'];
-    expect(weekStreak(dates, TODAY, 1)).toBe(0); // Dec 7-13 holds only 2
-    expect(weekStreak(dates, TODAY, 0)).toBe(2); // Dec 6-12 holds 3, Nov 29-Dec 5 holds 3
+    expect(weekStreak(dates, TODAY, 1, 3)).toBe(0); // Dec 7-13 holds only 2
+    expect(weekStreak(dates, TODAY, 0, 3)).toBe(2); // Dec 6-12 holds 3, Nov 29-Dec 5 holds 3
+  });
+
+  it('uses the weekly workouts target and says so', () => {
+    const dates = [...wk(1, 4), ...wk(2, 4)];
+    const tips = pickTips(inputs({ workoutDates: dates, streakTarget: 4 }), NONE);
+    expect(tips.map((t) => t.id)).toEqual(['streak']);
+    expect(tips[0].text).toContain('your 4 training days');
+    expect(ids(inputs({ workoutDates: dates, streakTarget: 5 }))).toEqual([]);
+    expect(ids(inputs({ workoutDates: dates, streakTarget: 0 }))).toEqual([]); // workouts row off
+  });
+
+  it('counts two workouts on one day once', () => {
+    const doubled = [...wk(1, 3), ...wk(1, 3), ...wk(2, 2), ago(8), ago(8)];
+    expect(weekStreak(doubled, TODAY, 1, 3)).toBe(1);
+    expect(weekStreak(doubled, TODAY, 1, 4)).toBe(0);
   });
 
   it('counts how many weeks in a row', () => {
-    expect(weekStreak([...wk(1, 3), ...wk(2, 4), ...wk(3, 3)], TODAY, 1)).toBe(3);
+    expect(weekStreak([...wk(1, 3), ...wk(2, 4), ...wk(3, 3)], TODAY, 1, 3)).toBe(3);
   });
 });
 

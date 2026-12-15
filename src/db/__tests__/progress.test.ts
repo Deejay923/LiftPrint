@@ -3,7 +3,7 @@
  */
 import { createTestDb } from '@/test/nodeDb';
 
-import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '../progress';
+import { dataBounds, finishedWorkoutDates, nutritionDays, trainingDays, trainingSets } from '../progress';
 import { migrateDb } from '../schema';
 import type { Db } from '../types';
 
@@ -123,5 +123,19 @@ describe('progress queries', () => {
       firstWeighIn: '2026-11-20',
       lastWeighIn: '2026-12-01',
     });
+  });
+});
+
+describe('trainingDays', () => {
+  it('lists distinct dates of finished workouts that have a completed set', async () => {
+    const db = await freshDb();
+    await exercise(db, 'bench', 'chest');
+    await workout(db, 'a', '2026-12-07', 'done', 'bench', [['working', 1]]);
+    await workout(db, 'a2', '2026-12-07', 'done', 'bench', [['working', 1]]); // same day
+    await workout(db, 'b', '2026-12-08', 'done', 'bench', [['working', 0]]); // nothing completed
+    await workout(db, 'c', '2026-12-09', 'active', 'bench', [['working', 1]]); // not finished
+    await workout(db, 'd', '2026-12-10', 'done', 'bench', [['warmup', 0], ['working', 1]]);
+    await workout(db, 'e', '2026-12-20', 'done', 'bench', [['working', 1]]); // out of range
+    expect(await trainingDays(db, '2026-12-07', '2026-12-13')).toEqual(['2026-12-07', '2026-12-10']);
   });
 });
