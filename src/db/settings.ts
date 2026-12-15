@@ -3,6 +3,7 @@ import type { BodyProfile, Experience } from '@/lib/tdee';
 import { DEFAULT_BAR, DEFAULT_PLATES } from '@/lib/plates';
 import { DEFAULT_COMPOUND_SCHEME, DEFAULT_ISOLATION_SCHEME } from '@/lib/schemes';
 import type { TipRule } from '@/lib/tips';
+import { DEFAULT_WEEKLY_TARGETS, mergeWeeklyTargets, type WeeklyTargets } from '@/lib/weeklyScore';
 import type { WeightUnit } from '@/lib/units';
 
 import { recordGoals } from './goals';
@@ -54,6 +55,8 @@ export interface Settings {
   tipsDismissed: { date: string; ids: string[] };
   /** Tip rules the user switched off in Profile → Tips. */
   tipsOff: TipRule[];
+  /** Weekly score targets (stage 7d). 0 = that row is off; workouts null = Auto. */
+  weeklyTargets: WeeklyTargets;
   profile: BodyProfile | null;
 }
 
@@ -91,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nutritionMode: 'full',
   tipsDismissed: { date: '', ids: [] },
   tipsOff: [],
+  weeklyTargets: DEFAULT_WEEKLY_TARGETS,
   profile: null,
 };
 
@@ -114,6 +118,8 @@ export async function loadSettings(db: Db): Promise<Settings> {
       // Corrupt value: keep the default rather than crash the app.
     }
   }
+  // An old backup may hold a partial object: fill it key by key.
+  result.weeklyTargets = mergeWeeklyTargets(result.weeklyTargets);
   return result;
 }
 
