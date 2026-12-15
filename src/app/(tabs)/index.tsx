@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Bar } from '@/components/FoodTotalsCard';
 import { CalorieRing } from '@/components/CalorieRing';
 import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
+import { TipsCard } from '@/components/TipsCard';
 import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
 import { WeighInCard } from '@/components/WeighInCard';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
@@ -14,12 +15,14 @@ import { getWaist, saveOrClearWaist, waistUnitFor, type Waist } from '@/db/bodym
 import { getWeighIn, listWeighIns, saveWeighIn, type WeighIn } from '@/db/bodyweight';
 import { dayTotals } from '@/db/diary';
 import { goalsOn } from '@/db/goals';
+import { loadTipInputs } from '@/db/tips';
 import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
 import { useHealth } from '@/health/useHealth';
 import { useHealthSync } from '@/health/useHealthSync';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { addDays, toLocalDate } from '@/lib/dates';
 import { formatGrams, formatKcal, type Nutrients } from '@/lib/nutrition';
+import { pickTips, type TipInputs, type TipRule } from '@/lib/tips';
 import { weightTrend, type WeightTrend } from '@/lib/weight';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { diaryEvents } from '@/state/diaryEvents';
@@ -48,11 +51,12 @@ export default function Today() {
   const [trend, setTrend] = useState<WeightTrend>({ kind: 'not-enough' });
   const [suggestion, setSuggestion] = useState<TodaySuggestion | null>(null);
   const [doneToday, setDoneToday] = useState<FinishedToday[]>([]);
+  const [tipInputs, setTipInputs] = useState<TipInputs | null>(null);
 
   const load = useCallback(async () => {
     const today = toLocalDate();
     const current = { kcal: settings.kcalGoal, protein: settings.proteinGoal, carbs: settings.carbsGoal, fat: settings.fatGoal };
-    const [totals, g, w, wa, recent, sug, done] = await Promise.all([
+    const [totals, g, w, wa, recent, sug, done, tipData] = await Promise.all([
       dayTotals(db, today),
       goalsOn(db, today, current),
       getWeighIn(db, today),
@@ -60,6 +64,7 @@ export default function Today() {
       listWeighIns(db, addDays(today, -20), today),
       loadSuggestion(db),
       workoutsDoneOn(db, today),
+      loadTipInputs(db, new Date(), today, settings.weekStart, current),
     ]);
     setEaten(totals);
     setGoals(g);
@@ -68,7 +73,8 @@ export default function Today() {
     setTrend(weightTrend(recent, today));
     setSuggestion(sug);
     setDoneToday(done);
-  }, [db, settings.kcalGoal, settings.proteinGoal, settings.carbsGoal, settings.fatGoal]);
+    setTipInputs(tipData);
+  }, [db, settings.kcalGoal, settings.proteinGoal, settings.carbsGoal, settings.fatGoal, settings.weekStart]);
 
   // Reloads on focus, which includes coming back from a workout screen.
   useFocusEffect(
@@ -98,6 +104,17 @@ export default function Today() {
     await saveOrClearWaist(db, toLocalDate(), waistInput, waistUnitFor(settings.unit));
     await load();
   };
+
+  const tips = useMemo(
+    () => (tipInputs ? pickTips(tipInputs, { dismissed: settings.tipsDismissed, off: settings.tipsOff }) : []),
+    [tipInputs, settings.tipsDismissed, settings.tipsOff],
+  );
+  const dismissTip = (id: string) => {
+    const today = toLocalDate();
+    const ids = settings.tipsDismissed.date === today ? settings.tipsDismissed.ids : [];
+    void update({ tipsDismissed: { date: today, ids: [...ids, id] } });
+  };
+  const turnTipsOff = (rule: TipRule) => void update({ tipsOff: [...settings.tipsOff.filter((r) => r !== rule), rule] });
 
   const carbsFat = settings.nutritionMode === 'full';
   return (
@@ -159,6 +176,7 @@ export default function Today() {
           onStartEmpty={() => void startEmpty()}
         />
       ) : null}
+      <TipsCard tips={tips} onDismiss={dismissTip} onTurnOff={turnTipsOff} />
       <WeighInCard
         today={weighIn}
         waist={waist}

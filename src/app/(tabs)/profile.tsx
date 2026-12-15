@@ -17,6 +17,7 @@ import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/
 import { useHealth } from '@/health/useHealth';
 import { parsePlateList } from '@/lib/plates';
 import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
+import { TIP_RULES, TIP_RULE_LABEL } from '@/lib/tips';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
@@ -185,6 +186,11 @@ export default function Profile() {
         <NotificationSettings />
       </Card>
 
+      <SectionTitle>Tips</SectionTitle>
+      <Card>
+        <TipSettings />
+      </Card>
+
       <SectionTitle>Appearance</SectionTitle>
       <Card>
         <View testID="appearance">
@@ -274,6 +280,36 @@ const ON_OFF = [
   { label: 'On', value: 'on' },
   { label: 'Off', value: 'off' },
 ] as const;
+
+function TipSettings() {
+  const { settings, update } = useSettings();
+  return (
+    <View style={{ gap: space.md }}>
+      <T variant="caption" muted>
+        Short suggestions on Today, based on your training and food. Turn off the kinds you don&apos;t want.
+      </T>
+      {TIP_RULES.map((rule) => {
+        const on = !settings.tipsOff.includes(rule);
+        return (
+          <Row key={rule} style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <T weight="600">{TIP_RULE_LABEL[rule].title}</T>
+              <T variant="caption" muted>
+                {TIP_RULE_LABEL[rule].detail}
+              </T>
+            </View>
+            <Switch
+              testID={`tip-switch-${rule}`}
+              accessibilityLabel={TIP_RULE_LABEL[rule].title}
+              value={on}
+              onValueChange={(v) => update({ tipsOff: v ? settings.tipsOff.filter((r) => r !== rule) : [...settings.tipsOff, rule] })}
+            />
+          </Row>
+        );
+      })}
+    </View>
+  );
+}
 
 function NotificationSettings() {
   const { settings, update } = useSettings();

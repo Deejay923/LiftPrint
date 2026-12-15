@@ -177,4 +177,45 @@ describe('Today tab', () => {
     await fireEvent.press(screen.getByTestId('today-workout-view-w'));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: 'w' } });
   });
+
+  describe('tips', () => {
+    const overeatYesterday = async () => {
+      const date = addDays(toLocalDate(), -1);
+      for (const meal of ['lunch', 'dinner'] as const) {
+        await addQuickEntry(mockDb, { date, meal, name: 'x', kcal: 1500, protein: 40, carbs: 10, fat: 5 });
+      }
+    };
+
+    it('shows a tip, and Dismiss hides it for today', async () => {
+      await overeatYesterday();
+      await show();
+      expect(await screen.findByTestId('tip-calories')).toHaveTextContent(/Yesterday was 3,000 kcal against 2,200/);
+      await fireEvent.press(screen.getByTestId('tip-dismiss-calories'));
+      expect(screen.queryByTestId('tip-calories')).toBeNull();
+      const row = await mockDb.getFirstAsync<{ value: string }>(`SELECT value FROM settings WHERE key = 'tipsDismissed'`);
+      expect(JSON.parse(row!.value)).toEqual({ date: toLocalDate(), ids: ['calories'] });
+    });
+
+    it("a tip dismissed yesterday comes back", async () => {
+      await overeatYesterday();
+      await saveSettings(mockDb, { tipsDismissed: { date: addDays(toLocalDate(), -1), ids: ['calories'] } });
+      await show();
+      expect(await screen.findByTestId('tip-calories')).toBeTruthy();
+    });
+
+    it("\"Don't show tips like this\" turns the rule off", async () => {
+      await overeatYesterday();
+      await show();
+      await fireEvent.press(await screen.findByTestId('tip-off-calories'));
+      expect(screen.queryByTestId('tip-calories')).toBeNull();
+      const row = await mockDb.getFirstAsync<{ value: string }>(`SELECT value FROM settings WHERE key = 'tipsOff'`);
+      expect(JSON.parse(row!.value)).toEqual(['calories']);
+    });
+
+    it('shows no tips card when there is nothing to say', async () => {
+      await show();
+      await screen.findByTestId('today-protein');
+      expect(screen.queryByTestId('tips-card')).toBeNull();
+    });
+  });
 });

@@ -2,6 +2,7 @@ import { nowIso } from '@/lib/dates';
 import type { BodyProfile, Experience } from '@/lib/tdee';
 import { DEFAULT_BAR, DEFAULT_PLATES } from '@/lib/plates';
 import { DEFAULT_COMPOUND_SCHEME, DEFAULT_ISOLATION_SCHEME } from '@/lib/schemes';
+import type { TipRule } from '@/lib/tips';
 import type { WeightUnit } from '@/lib/units';
 
 import { recordGoals } from './goals';
@@ -49,6 +50,10 @@ export interface Settings {
   gainPaceNotice: boolean;
   /** 'kcalProtein' hides carbs and fat in the food diary (the goals are still stored). */
   nutritionMode: NutritionMode;
+  /** Tips hidden for the day they were dismissed on (ids carry the subject, e.g. `stall:<exerciseId>`). */
+  tipsDismissed: { date: string; ids: string[] };
+  /** Tip rules the user switched off in Profile → Tips. */
+  tipsOff: TipRule[];
   profile: BodyProfile | null;
 }
 
@@ -84,6 +89,8 @@ export const DEFAULT_SETTINGS: Settings = {
   goalWeightKg: null,
   gainPaceNotice: false,
   nutritionMode: 'full',
+  tipsDismissed: { date: '', ids: [] },
+  tipsOff: [],
   profile: null,
 };
 
