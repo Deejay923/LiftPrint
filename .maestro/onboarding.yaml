@@ -40,4 +40,4 @@ tags:
 - tapOn: "Start"
 
 - assertVisible: "Eaten 0 of 2,765 kcal"
-- assertVisible: "Protein 0 / 150 g"
+- assertVisible: "Protein 0 / 135 g"

@@ -36,8 +36,11 @@ export const EXPERIENCE_LABEL: Record<Experience, string> = {
   '3plus': '3+ years',
 };
 
-/** Protein in g per kg body weight. Higher in a deficit to hold on to muscle. */
-export const GOAL_PROTEIN_PER_KG: Record<GoalType, number> = { lose: 2.0, recomp: 2.2, maintain: 1.8, gain: 1.8 };
+/**
+ * Protein in g per kg body weight. 1.6 g/kg (about 0.7 g/lb) is where the muscle-building benefit levels
+ * off (Morton et al. 2018); higher in a deficit to hold on to muscle.
+ */
+export const GOAL_PROTEIN_PER_KG: Record<GoalType, number> = { lose: 2.0, recomp: 2.2, maintain: 1.6, gain: 1.6 };
 
 /** The goal is picked with two independent toggles; both on = recomp, neither = maintain. */
 export function goalFromFlags(loseFat: boolean, buildMuscle: boolean): GoalType {

@@ -45,7 +45,7 @@ describe('tdee', () => {
   it('suggests maintenance goals', () => {
     const g = suggestGoals(base);
     expect(g.kcal).toBe(2760);
-    expect(g.protein).toBe(145); // 1.8 g/kg
+    expect(g.protein).toBe(130); // 1.6 g/kg: 128 → 130
   });
 
   it('recomp is a small deficit with the highest protein', () => {
@@ -166,6 +166,6 @@ describe('proteinWeightKg', () => {
     const heavy: BodyProfile = { ...base, weightKg: 150, goal: 'lose' };
     expect(suggestGoals(heavy).protein).toBe(160); // 2.0 × 81 = 162 → 160, not 300
     expect(suggestGoals(heavy, null, 110).protein).toBe(220);
-    expect(suggestGoals(base).protein).toBe(145); // unchanged for a lean user: 1.8 × 80 = 144
+    expect(suggestGoals(base).protein).toBe(130); // unchanged for a lean user: 1.6 × 80 = 128
   });
 });
