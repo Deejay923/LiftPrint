@@ -36,6 +36,11 @@ export interface Pose {
   hand2?: V;
   /** How far each hand is from the midline. Default SHOULDER_W: the arms move straight forward and back. */
   handW?: number;
+  /**
+   * The far hand's distance from the midline; defaults to `handW`. Negative crosses the midline.
+   * For one-arm moves seen from the front or back, where the free hand stays put.
+   */
+  handW2?: number;
   /** Near ankle target, side view. */
   foot: V;
   /** Far ankle target; defaults to the near one. */
@@ -130,6 +135,11 @@ export interface Figure {
   legArc?: boolean;
   /** Palms facing in (hammer grip): dumbbells are drawn upright in the front and back views. */
   grip?: 'neutral';
+  /**
+   * One-arm moves: from the front and back, the weight, handle and cable are on the near hand only
+   * (the free hand holds nothing). The side view already does this when `hand2` is set.
+   */
+  oneHand?: boolean;
 }
 
 export interface FigurePaths {
@@ -264,6 +274,9 @@ export function blendPose(a: Pose, b: Pose, t: number, arc = false, legArc = fal
     kneeAt: a.kneeAt && b.kneeAt ? lerpV(a.kneeAt, b.kneeAt, t) : undefined,
     shrug: lerp(a.shrug ?? 0, b.shrug ?? 0, t),
   };
+  if (a.handW2 != null || b.handW2 != null) {
+    p.handW2 = lerp(a.handW2 ?? a.handW ?? SHOULDER_W, b.handW2 ?? b.handW ?? SHOULDER_W, t);
+  }
   if (legArc) {
     p.foot = arcFoot(a, b, p.hip, t);
     // No separate far foot: both legs swing together (hanging leg raise).
@@ -278,7 +291,13 @@ export function blendPose(a: Pose, b: Pose, t: number, arc = false, legArc = fal
     const h = arcHand(a.hand, aW, aSh, b.hand, bW, bSh, sh, t);
     p.hand = h.hand;
     p.handW = h.w;
-    p.hand2 = arcHand(a.hand2 ?? a.hand, aW, aSh, b.hand2 ?? b.hand, bW, bSh, sh, t).hand;
+    if (p.handW2 != null) {
+      const h2 = arcHand(a.hand2 ?? a.hand, a.handW2 ?? aW, aSh, b.hand2 ?? b.hand, b.handW2 ?? bW, bSh, sh, t);
+      p.hand2 = h2.hand;
+      p.handW2 = h2.w;
+    } else {
+      p.hand2 = arcHand(a.hand2 ?? a.hand, aW, aSh, b.hand2 ?? b.hand, bW, bSh, sh, t).hand;
+    }
   }
   return p;
 }
@@ -364,7 +383,8 @@ function solveSide(p: Pose, neck: V3, side: number, shift: V = [0, 0]): Limbs3 {
   const shoulder: V3 = add3([SHOULDER_W * side, neck[1], neck[2]], dir3(p.torso, p.shrug ?? 0));
   const hip: V3 = [HIP_W * side, p.hip[1], p.hip[0]];
   const h = near ? p.hand : (p.hand2 ?? p.hand);
-  const handT: V3 = [(p.handW ?? SHOULDER_W) * side, h[1] + shift[1], h[0] + shift[0]];
+  const hw = near ? p.handW : (p.handW2 ?? p.handW);
+  const handT: V3 = [(hw ?? SHOULDER_W) * side, h[1] + shift[1], h[0] + shift[0]];
   let elbow: V3;
   if (p.elbowAt) {
     elbow = reach3(shoulder, [(p.elbowW ?? SHOULDER_W) * side, p.elbowAt[1], p.elbowAt[0]], L.upperArm);
@@ -493,7 +513,8 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
     // Facing the camera: the load spans both hands (or both shoulders).
     const hn = P(N.hand);
     const hf = P(F.hand);
-    const c: V = at === 'hand' ? [(hn[0] + hf[0]) / 2, (hn[1] + hf[1]) / 2] : P(load3);
+    const one = fig.oneHand === true;
+    const c: V = one ? hn : at === 'hand' ? [(hn[0] + hf[0]) / 2, (hn[1] + hf[1]) / 2] : P(load3);
     if (view.cable && view.cable2) cable += seg(view.cable, hn) + seg(view.cable2, hf);
     else if (view.cable) cable += seg(view.cable, c);
     if (view.lever) propStroke += seg(view.lever, c);
@@ -503,7 +524,7 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
         propFill += rect(c[0] - BAR_HALF + 1, c[1] - 9, 3.5, 18) + rect(c[0] + BAR_HALF - 4.5, c[1] - 9, 3.5, 18);
         break;
       case 'dumbbell':
-        for (const h of [hn, hf]) {
+        for (const h of one ? [hn] : [hn, hf]) {
           if (fig.grip === 'neutral') {
             propStroke += seg([h[0], h[1] - 3.5], [h[0], h[1] + 3.5]);
             propFill += circlePath([h[0], h[1] - 4], 2.8) + circlePath([h[0], h[1] + 4], 2.8);
@@ -520,7 +541,7 @@ export function drawFigure(fig: Figure, view: FigureView, t: number): FigurePath
         break;
       }
       case 'handle':
-        propFill += circlePath(hn, 1.8) + circlePath(hf, 1.8);
+        propFill += circlePath(hn, 1.8) + (one ? '' : circlePath(hf, 1.8));
         break;
       case 'kettlebell':
         propFill += circlePath([c[0], c[1] + 4], 4.5);

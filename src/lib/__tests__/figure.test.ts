@@ -156,9 +156,26 @@ describe('exercise figures', () => {
     expect(segs).toHaveLength(2);
   });
 
+  it('keeps the free hand still and loads only the working hand (single-arm lateral raise)', () => {
+    const fig = FIGURES['single-arm-lateral-raise'];
+    const free = [0, 0.5, 1].map((t) => poseAt(fig, t).j.far.hand);
+    expect(dist3(free[0], free[1])).toBeLessThan(0.5);
+    expect(dist3(free[0], free[2])).toBeLessThan(0.5);
+    const work = [0, 1].map((t) => poseAt(fig, t).j.near.hand);
+    expect(work[0][1] - work[1][1]).toBeGreaterThan(25);
+    // One dumbbell: two plates.
+    const plates = drawFigure(fig, fig.views[0], 1).propFill.match(/M/g) ?? [];
+    expect(plates).toHaveLength(2);
+  });
+
+  it('leaves every other figure unchanged by handW2 (far hand width defaults to handW)', () => {
+    const p = { hip: [58, 47.5] as V, torso: 0, foot: [60, 92] as V, hand: [60, 50] as V, handW: 12 };
+    expect(solve3D(p)).toEqual(solve3D({ ...p, handW2: 12 }));
+  });
+
   it('looks figures up by exercise id', () => {
     expect(figureFor(seedExerciseId('back-squat'))).toBe(FIGURES['back-squat']);
-    expect(figureFor(seedExerciseId('plank'))).toBeNull();
+    expect(figureFor(seedExerciseId('treadmill-run'))).toBeNull();
     expect(figureFor('custom-123')).toBeNull();
   });
 });

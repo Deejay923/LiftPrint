@@ -10,6 +10,7 @@ import type { Figure, FigureView, Pose, Scenery, V, V3 } from '@/lib/figure';
  * `shrug`, `kneeAt`, a second cable and the `pad` prop for them.
  * Chunk 3 (before stage 7.5): 20 more machines, cables, bodyweight and single-leg moves; the rig
  * gained the `wheel` prop, pads on both knees from the front, and `legArc` for both legs.
+ * Chunk 4: one-arm moves, plank and dead bug; the rig gained `handW2` (far hand width) and `oneHand`.
  * No runtime imports on purpose: scripts/render-figures.mts runs this file directly with Node.
  */
 
@@ -705,6 +706,79 @@ const slcrPose = (toe: number): Pose => {
 const slcrBottom = slcrPose(20);
 const slcrTop = slcrPose(-40);
 
+/* ═════════ Chunk 4: one-arm moves and core ═════════ */
+// One-arm moves set `hand2` for the free hand; front and back views also set `handW2` and `oneHand`.
+
+/* One-arm dumbbell row: far knee and far hand on a flat bench, near foot on the floor, near hand rows. */
+const DBR_BENCH_Y = 75;
+const dbrHip: V = [40, 49];
+const DBR_T = 80;
+const dbrSh = sh(dbrHip, DBR_T);
+const dbrBase = { hip: dbrHip, torso: DBR_T, neck: -15, foot: [50, 92] as V, foot2: [16, DBR_BENCH_Y - 3] as V, toe2: -170, footW: 6, hand2: [80, DBR_BENCH_Y - 2] as V, handW: 9 };
+const dbrStart: Pose = { ...dbrBase, hand: hang(dbrHip, DBR_T, -1) };
+const dbrEnd: Pose = { ...dbrBase, hand: off(dbrSh, -10, 10) };
+
+/* Single-arm seated cable row: the free hand rests on the far thigh. */
+const SACR_THIGH: V = [52, 76];
+const sacrStart: Pose = { ...scrStart, hand2: SACR_THIGH, handW: 6 };
+const sacrEnd: Pose = { ...scrEnd, hand2: SACR_THIGH, handW: 6 };
+
+/* Single-arm lat pulldown: one handle overhead, pulled down beside the shoulder; free hand on the thigh. */
+const SAPD_THIGH: V = [60, 60];
+const sapdBase = { hip: pdHip, foot: [72, 92] as V, footW: 6, hand2: SAPD_THIGH, handW2: 7 };
+const sapdStart: Pose = { ...sapdBase, torso: -8, hand: [52, 2], handW: 9, elbowPole: [0.6, 0.8, -0.6] };
+const sapdEnd: Pose = { ...sapdBase, torso: -12, hand: off(sh(pdHip, -12), 5, 5), handW: 11, elbowPole: [0.6, 0.8, -0.8] };
+
+/* Single-arm pushdown: one handle; the free arm hangs at the side. */
+const sapuFree = off(pushElbow, 1, 17);
+const sapuBase = { ...pushBase, hand2: sapuFree, handW: 7, handW2: 7.5 };
+const sapuStart: Pose = { ...sapuBase, hand: off(pushElbow, 16, -5) };
+const sapuEnd: Pose = { ...sapuBase, hand: off(pushElbow, 4, 17) };
+
+/* Single-arm cable curl: low pulley, one handle; the free arm hangs. */
+const saccBase = { ...bcBase, hand2: off(curlElbow, 1.5, 17), handW2: 9 };
+const saccStart: Pose = { ...saccBase, hand: off(curlElbow, 1.5, 17) };
+const saccEnd: Pose = { ...saccBase, hand: off(curlElbow, 9, -14) };
+
+/* Concentration curl: seated, leaning forward, the near elbow braced on the inside of the thigh; free hand on the far knee. */
+const ccuHip: V = [46, 68];
+const CCU_T = 35;
+const ccuSh = sh(ccuHip, CCU_T);
+const ccuElbow = off(ccuSh, 2, 17.8);
+const ccuBase = { hip: ccuHip, torso: CCU_T, neck: -10, foot: [72, 92] as V, footW: 11, elbowAt: ccuElbow, elbowW: 5, handW: 5, hand2: [66, 66] as V };
+const ccuStart: Pose = { ...ccuBase, hand: off(ccuElbow, 1, 17) };
+const ccuEnd: Pose = { ...ccuBase, hand: off(ccuElbow, 7, -15) };
+
+/* Single-arm lateral raise: the near arm sweeps out to shoulder height; the free arm hangs. */
+const salrBase = { ...latBase, hand2: latStart.hand, handW2: 10 };
+const salrStart: Pose = { ...salrBase, hand: latStart.hand, handW: 10 };
+const salrEnd: Pose = { ...salrBase, hand: latEnd.hand, handW: latEnd.handW };
+
+/* Cable lateral raise: low pulley on the far side, the cable runs across the front of the body. */
+const CLR_PULLEY: V = [CX - 26, 91];
+const clrStart: Pose = { ...salrBase, hand: off(latSh, 6, 32), handW: 0 };
+const clrEnd: Pose = { ...salrBase, hand: latEnd.hand, handW: latEnd.handW };
+
+/* Forearm plank: a straight line from heels to head, elbows under the shoulders. Held still. */
+const PL_ANKLE: V = [10, 89];
+const PL_SH_Y = 74;
+const plShX = PL_ANKLE[0] + Math.sqrt(74.6 ** 2 - (PL_ANKLE[1] - PL_SH_Y) ** 2);
+const PL_T = Math.atan2(plShX - PL_ANKLE[0], PL_ANKLE[1] - PL_SH_Y) / RAD;
+const plHip = hipUnder([plShX, PL_SH_Y], PL_T);
+const plElbow: V = [plShX, 92];
+const plank: Pose = { hip: plHip, torso: PL_T, neck: 10, foot: PL_ANKLE, footW: 4, toe: -60, elbowAt: plElbow, elbowW: 7, hand: [plShX + 17, 92], handW: 5 };
+
+/* Dead bug: on the back, knees over the hips; the opposite arm and leg reach out and come back, then the other pair. */
+const dbHip: V = [72, 89];
+const dbSh = sh(dbHip, -90);
+const DB_UP: V = [dbSh[0] + 1, dbSh[1] - 34];
+const DB_OVER: V = [dbSh[0] - 33, dbSh[1] - 8];
+const DB_TABLE: V = [dbHip[0] + 22, dbHip[1] - 23];
+const DB_OUT: V = [dbHip[0] + 43.5, dbHip[1] - 8];
+const dbBase = { hip: dbHip, torso: -90, neck: 0, footW: 5, handW: 8 };
+const dbStart: Pose = { ...dbBase, hand: DB_OVER, hand2: DB_UP, foot: DB_TABLE, foot2: DB_OUT };
+const dbEnd: Pose = { ...dbBase, hand: DB_UP, hand2: DB_OVER, foot: DB_OUT, foot2: DB_TABLE };
+
 export const FIGURES: Record<string, Figure> = {
   'back-squat': { start: squatTop, end: squatBottom, prop: 'barbell', loadAt: 'shoulder', tempo: 1.4, views: [SIDE, FRONT] },
   'barbell-bench-press': {
@@ -1233,6 +1307,98 @@ export const FIGURES: Record<string, Figure> = {
       },
     ],
   },
+  // ───── Chunk 4 ─────
+  'dumbbell-row': {
+    start: dbrStart,
+    end: dbrEnd,
+    prop: 'dumbbell',
+    tempo: 1.1,
+    views: [{ view: 'side', scenery: [{ kind: 'bench', a: [8, DBR_BENCH_Y], b: [90, DBR_BENCH_Y] }] }],
+  },
+  'single-arm-cable-row': {
+    start: sacrStart,
+    end: sacrEnd,
+    prop: 'handle',
+    tempo: 1.2,
+    views: [
+      {
+        view: 'side',
+        cable: [86, 62],
+        scenery: [
+          { kind: 'bench', a: [20, 82], b: [56, 82] },
+          { kind: 'line', a: [80, 70], b: [80, 90] },
+          { kind: 'line', a: [86, 58], b: [86, 95] },
+          { kind: 'dot', c: [86, 62], r: 2.5 },
+        ],
+      },
+    ],
+  },
+  'single-arm-lat-pulldown': {
+    start: sapdStart,
+    end: sapdEnd,
+    prop: 'handle',
+    oneHand: true,
+    views: [
+      {
+        view: 'side',
+        cable: [52, -18],
+        scenery: [
+          { kind: 'box', x: 32, y: 66, w: 24, h: 29 },
+          { kind: 'dot', c: [52, -18], r: 2.5 },
+          { kind: 'dot', c: [66, 57], r: 3 },
+        ],
+      },
+      {
+        view: 'back',
+        cable: [CX - 9, -18],
+        scenery: [
+          { kind: 'box', x: CX - 12, y: 66, w: 24, h: 29 },
+          { kind: 'dot', c: [CX - 9, -18], r: 2.5 },
+        ],
+      },
+    ],
+  },
+  'single-arm-pushdown': {
+    start: sapuStart,
+    end: sapuEnd,
+    prop: 'handle',
+    oneHand: true,
+    tempo: 1.1,
+    views: [
+      { view: 'side', cable: [84, -12], scenery: [{ kind: 'dot', c: [84, -12], r: 2.5 }, { kind: 'line', a: [90, -18], b: [90, 95] }] },
+      { view: 'front', cable: [CX + 7, -12], scenery: [{ kind: 'dot', c: [CX + 7, -12], r: 2.5 }] },
+    ],
+  },
+  'single-arm-cable-curl': {
+    start: saccStart,
+    end: saccEnd,
+    prop: 'handle',
+    oneHand: true,
+    tempo: 1.1,
+    views: [
+      { view: 'side', cable: [90, 91], scenery: [{ kind: 'dot', c: [90, 91], r: 2.5 }, { kind: 'line', a: [95, 40], b: [95, 95] }] },
+      { view: 'front', cable: [CX + 9, 91], scenery: [{ kind: 'dot', c: [CX + 9, 91], r: 2.5 }] },
+    ],
+  },
+  'concentration-curl': {
+    start: ccuStart,
+    end: ccuEnd,
+    prop: 'dumbbell',
+    tempo: 1.2,
+    views: [{ view: 'side', scenery: [{ kind: 'bench', a: [24, 74], b: [52, 74] }] }],
+  },
+  'single-arm-lateral-raise': { start: salrStart, end: salrEnd, prop: 'dumbbell', oneHand: true, arc: true, tempo: 1.2, views: [FRONT] },
+  'cable-lateral-raise': {
+    start: clrStart,
+    end: clrEnd,
+    prop: 'handle',
+    oneHand: true,
+    arc: true,
+    tempo: 1.2,
+    views: [{ view: 'front', cable: CLR_PULLEY, scenery: [{ kind: 'dot', c: CLR_PULLEY, r: 2.5 }, { kind: 'line', a: [CLR_PULLEY[0] - 6, 20], b: [CLR_PULLEY[0] - 6, 95] }] }],
+  },
+  plank: { start: plank, end: plank, prop: 'none', views: [SIDE] },
+  'dead-bug': { start: dbStart, end: dbEnd, prop: 'none', arc: true, tempo: 1.6, views: [SIDE] },
 };
 
 /** Every exercise that has a figure. */
