@@ -146,6 +146,7 @@ function DraftField({
   const shown = value == null ? '' : format(value);
   const [text, setText] = useState(shown);
   const [prev, setPrev] = useState(shown);
+  const [focused, setFocused] = useState(false);
   // Follow outside changes (rep range sheet, copied set) without fighting the user's typing.
   if (shown !== prev) {
     setPrev(shown);
@@ -162,14 +163,18 @@ function DraftField({
           if (v != null) onCommit(v);
         }
       }}
-      onBlur={() => setText(shown)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => {
+        setFocused(false);
+        setText(shown);
+      }}
       keyboardType={keyboard}
       selectTextOnFocus
       accessibilityLabel={label}
       testID={testID}
       placeholder="–"
       placeholderTextColor={c.textMuted}
-      style={[styles.input, { flex: 1, color: c.text, backgroundColor: c.surfaceAlt }]}
+      style={[styles.input, { flex: 1, color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused ? c.highlight : 'transparent' }]}
     />
   );
 }
@@ -179,5 +184,5 @@ const styles = StyleSheet.create({
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderLeftWidth: 3, borderLeftColor: 'transparent' },
   failCol: { width: 56, textAlign: 'center' },
   chip: { minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: touch.min, borderRadius: radius.sm, textAlign: 'center', fontSize: 16, fontWeight: '600', paddingHorizontal: 4 },
+  input: { minHeight: touch.min, borderRadius: radius.sm, borderWidth: 1.5, textAlign: 'center', fontSize: 16, fontWeight: '600', paddingHorizontal: 4 },
 });

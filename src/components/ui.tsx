@@ -1,6 +1,7 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,9 +39,13 @@ export function Screen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
-          {children}
-        </ScrollView>
+        // Shrinks the scroll area above the keyboard, so the focused field can scroll into view;
+        // the offset leaves a small gap between the field and the keyboard.
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.md} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
@@ -218,6 +223,7 @@ export function Field({
   ...input
 }: TextInputProps & { label?: string; hint?: string; error?: string | null; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[{ gap: space.xs }, style]}>
       {label ? (
@@ -229,9 +235,17 @@ export function Field({
         placeholderTextColor={c.textMuted}
         accessibilityLabel={input.accessibilityLabel ?? label}
         {...input}
+        onFocus={(e) => {
+          setFocused(true);
+          input.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          input.onBlur?.(e);
+        }}
         style={[
           styles.input,
-          { backgroundColor: c.surface, borderColor: error ? c.danger : c.border, color: c.text },
+          { backgroundColor: c.surface, borderColor: error ? c.danger : focused ? c.highlight : c.border, color: c.text },
         ]}
       />
       {error ? (
@@ -353,7 +367,7 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: touch.min,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     fontSize: font.body,
