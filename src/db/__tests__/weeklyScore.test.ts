@@ -50,7 +50,7 @@ describe('loadWeeklyScore', () => {
     const by = (k: string) => cur.rows.find((x) => x.row === k)!;
     expect(by('workouts').count).toBe(1);
     expect(by('weighIns').count).toBe(1);
-    expect(by('logging').count).toBe(1);
+    expect(cur.rows.some((x) => x.row === 'logging')).toBe(false); // off by default
     expect(by('kcal').count).toBe(1);
     expect(by('protein').count).toBe(1);
     // First data day is Monday the 14th, so the week isn't scaled; Auto workouts with no program = 3.
@@ -74,8 +74,9 @@ describe('loadWeeklyScore', () => {
     expect(await firstScoreDay(db)).toBe('2026-12-15');
     const r = await loadWeeklyScore(db, TODAY, DEFAULT_SETTINGS);
     expect(r.weeks).toHaveLength(1);
-    // Started on Tuesday: 6 days left, so weigh-ins asks ceil(2 * 6 / 7) = 2 and logging ceil(5 * 6 / 7) = 5.
-    expect(r.weeks[0].rows.find((x) => x.row === 'logging')!.target).toBe(5);
+    // Started on Tuesday: 6 days left, so Calories asks ceil(4 * 6 / 7) = 4 and Auto workouts ceil(3 * 6 / 7) = 3.
+    expect(r.weeks[0].rows.find((x) => x.row === 'kcal')!.target).toBe(4);
+    expect(r.weeks[0].rows.find((x) => x.row === 'workouts')!.target).toBe(3);
   });
 
   it('uses a program passed in instead of loading it', async () => {
@@ -90,6 +91,6 @@ describe('loadWeeklyScore', () => {
     const r = await loadWeeklyScore(db, TODAY, DEFAULT_SETTINGS);
     expect(r.weeks).toHaveLength(1);
     expect(r.weeks[0].hitCount).toBe(0);
-    expect(r.weeks[0].total).toBe(5);
+    expect(r.weeks[0].total).toBe(4);
   });
 });

@@ -103,7 +103,7 @@ export function HowCountedSheet({ visible, onClose }: { visible: boolean; onClos
   const lines: [string, string][] = [
     ['Calories', `A day counts when you logged it and ate within ${KCAL_TOLERANCE_PCT}% of that day's calorie goal, over or under.`],
     ['Protein', `A day counts when you logged it and reached ${PROTEIN_MIN_PCT}% of that day's protein goal.`],
-    ['Logging', `A day counts as logged when it has at least ${Math.round(MIN_LOGGED_SHARE * 100)}% of its calorie goal in the diary. Logging a day you went over still counts here.`],
+    ['Logging', `A day counts as logged when it has at least ${Math.round(MIN_LOGGED_SHARE * 100)}% of its calorie goal in the diary. Logging a day you went over still counts here. Off unless you turn it on.`],
     ['Workouts', 'A day with a finished workout that has at least one completed set. Two sessions in a day count once.'],
     ['Weigh-ins', 'A day with a weigh-in, from the app or Health Connect.'],
   ];

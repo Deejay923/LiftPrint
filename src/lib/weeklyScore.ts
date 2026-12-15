@@ -42,7 +42,11 @@ export interface WeeklyTargets {
   weighIns: number;
 }
 
-export const DEFAULT_WEEKLY_TARGETS: WeeklyTargets = { kcal: 4, protein: 4, logging: 5, workouts: null, weighIns: 2 };
+/**
+ * Logging is off by default: every Calories day is a logged day, so with both on a good food day
+ * ticks two rows, and someone who only trains loses three rows to food instead of two.
+ */
+export const DEFAULT_WEEKLY_TARGETS: WeeklyTargets = { kcal: 4, protein: 4, logging: 0, workouts: null, weighIns: 2 };
 
 /** Workouts target when there's no program to count. */
 export const AUTO_WORKOUTS_FALLBACK = 3;
