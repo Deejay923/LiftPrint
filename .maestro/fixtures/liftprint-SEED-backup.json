@@ -6,7 +6,7 @@
   "settings": [
    {
     "key": "seedVersion",
-    "value": "5",
+    "value": "6",
     "updated_at": "2026-12-01T00:00:00.000Z"
    },
    {
@@ -2552,6 +2552,30 @@
     "updated_at": "2026-12-01T00:00:00.000Z",
     "is_compound": 0,
     "load_type": "total",
+    "is_unilateral": 0,
+    "compound_override": null,
+    "unilateral_override": null,
+    "setup_note": null,
+    "weaker_side": null,
+    "default_scheme_id": null,
+    "photo_uri": null
+   },
+   {
+    "id": "seed:farmers-carry",
+    "name": "Farmer's Carry (Dumbbell)",
+    "primary_muscle": "forearms",
+    "secondary_muscles": "[\"traps\",\"abs\",\"obliques\"]",
+    "equipment": "dumbbell",
+    "log_type": "weight_reps",
+    "steps": "[\"Stand between two heavy dumbbells, hinge down and pick them up with a strong grip, like a deadlift.\",\"Stand tall with the dumbbells at your sides, shoulders back and down.\",\"Walk with short, steady steps for one length of your space (about 20–30 m), then turn carefully and walk back.\",\"Set the dumbbells down the same way you picked them up. Log each length as one rep.\"]",
+    "cues": "[\"Stand tall, ribs down\",\"Crush the handles\",\"Short, quick, steady steps\"]",
+    "mistakes": "[\"Leaning to one side or forward\",\"Shrugging your shoulders up to your ears\",\"Picking the weights up with a rounded back\"]",
+    "is_custom": 0,
+    "archived": 0,
+    "created_at": "2026-12-01T00:00:00.000Z",
+    "updated_at": "2026-12-01T00:00:00.000Z",
+    "is_compound": 0,
+    "load_type": "per_hand",
     "is_unilateral": 0,
     "compound_override": null,
     "unilateral_override": null,

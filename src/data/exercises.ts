@@ -7,7 +7,7 @@ import type { LoadType, LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 
 export type Muscle =
   | 'chest'
@@ -2009,6 +2009,22 @@ export const SEED_EXERCISES: SeedExercise[] = [
     ],
     cues: ["Round your spine, don't hinge at the hips", 'Exhale as you crunch', 'Slow on the way back'],
     mistakes: ['Pulling with your arms', 'Going too heavy and using your hips', 'Letting the stack slam between reps'],
+  },
+
+  {
+    slug: 'farmers-carry',
+    name: "Farmer's Carry (Dumbbell)",
+    primary: 'forearms',
+    secondary: ['traps', 'abs', 'obliques'],
+    equipment: 'dumbbell',
+    steps: [
+      'Stand between two heavy dumbbells, hinge down and pick them up with a strong grip, like a deadlift.',
+      'Stand tall with the dumbbells at your sides, shoulders back and down.',
+      'Walk with short, steady steps for one length of your space (about 20–30 m), then turn carefully and walk back.',
+      'Set the dumbbells down the same way you picked them up. Log each length as one rep.',
+    ],
+    cues: ['Stand tall, ribs down', 'Crush the handles', 'Short, quick, steady steps'],
+    mistakes: ['Leaning to one side or forward', 'Shrugging your shoulders up to your ears', 'Picking the weights up with a rounded back'],
   },
 
   // ───────────── Core ─────────────
