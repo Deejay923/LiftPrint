@@ -53,6 +53,20 @@ export async function photoBackupSummary(db: Db): Promise<{ count: number; bytes
   return { count: files.length, bytes: files.reduce((sum, f) => sum + f.size, 0) };
 }
 
+/**
+ * Deletes backups left in the cache by earlier shares (and the copy of a picked backup). A zip can
+ * hold body photos, so it shouldn't sit in the cache; runs at launch and before each share.
+ */
+export function clearCachedBackups(): void {
+  try {
+    for (const entry of new Directory(Paths.cache).list()) {
+      if (entry instanceof File && /^fitness-backup-/.test(entry.name)) entry.delete();
+    }
+  } catch {
+    // Best effort: the OS clears the cache eventually.
+  }
+}
+
 async function buildPayload(db: Db, includePhotos: boolean): Promise<Payload> {
   const backup = await exportBackup(db);
   const stamp = toLocalDate();
@@ -68,6 +82,7 @@ async function buildPayload(db: Db, includePhotos: boolean): Promise<Payload> {
 
 /** Writes a backup to the cache dir and opens the share sheet (Drive, email…). */
 export async function shareBackup(db: Db, includePhotos = false): Promise<void> {
+  clearCachedBackups();
   const payload = await buildPayload(db, includePhotos);
   const file = new File(Paths.cache, payload.name);
   if (file.exists) file.delete();
@@ -153,7 +168,14 @@ export async function pickAndImportBackup(
     copyToCacheDirectory: true,
   });
   if (result.canceled) return null;
-  const bytes = await new File(result.assets[0].uri).bytes();
+  const picked = new File(result.assets[0].uri);
+  const bytes = await picked.bytes();
+  // The picker copied the backup into the cache: it may hold body photos, so remove the copy.
+  try {
+    picked.delete();
+  } catch {
+    // Cleared with the cache anyway.
+  }
   let files: BackupFile[] = [];
   let backup;
   if (isZip(bytes)) {

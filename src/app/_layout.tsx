@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '@/components/Dialog';
 import { Button, Card, Screen, T } from '@/components/ui';
+import { clearCachedBackups } from '@/db/backupFile';
 import { sweepProgressPhotos } from '@/db/progressPhotosSweep';
 import { migrateDb } from '@/db/schema';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
@@ -91,6 +92,7 @@ function NotificationTaps() {
 function PhotoSweep() {
   const db = useSQLiteContext();
   useEffect(() => {
+    clearCachedBackups();
     void sweepProgressPhotos(db).catch(() => {
       // Best effort: a leftover file costs a little space and is tried again next launch.
     });

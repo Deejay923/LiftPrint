@@ -197,6 +197,8 @@ describe('import', () => {
     expect(await pickAndImportBackup(target, 'merge')).toMatchObject({ photosRestored: 0 });
     expect(mockFs.get('doc/progress-photos/a.jpg')!.length).toBe(10);
 
+    expect(mockFs.has('cache/in.zip')).toBe(false); // the picker's cache copy is removed
+    mockFs.set(mockPicked, zip);
     expect(await pickAndImportBackup(target, 'replace')).toMatchObject({ photosRestored: 1 });
     expect(Array.from(mockFs.get('doc/progress-photos/a.jpg')!)).toEqual(Array.from(jpeg(40, 9)));
   });
