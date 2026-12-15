@@ -115,6 +115,14 @@ export function candidates(ex: PrExercise, set: PrSet): PrRecord[] {
     if (set.duration_s != null && set.duration_s > 0) add('duration', set.duration_s);
     return out;
   }
+  if (ex.log_type === 'weight_duration') {
+    // A carry or hold counts once it lasted any time: heaviest load, and longest time at any load.
+    if (set.duration_s != null && set.duration_s > 0) {
+      add('duration', set.duration_s);
+      if (set.weight_kg != null && set.weight_kg > 0) add('heaviest', set.weight_kg);
+    }
+    return out;
+  }
   if (ex.log_type === 'distance_duration') {
     const d = set.distance_m ?? 0;
     const t = set.duration_s ?? 0;

@@ -96,7 +96,7 @@ export function progressionFor(
   /** Where sets taken to failure should land; without it they use fallbackRange. */
   window: FailureWindow | null = null,
 ): Progression | null {
-  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') return null;
+  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration' || ex.log_type === 'weight_duration') return null;
   const work = countedSets(previous)
     .map((s) => ({ s, range: rangeOf(s, fallbackRange, window), reps: countedReps(s) }))
     .filter((x): x is { s: ProgressionSet; range: { min: number; max: number }; reps: number } => x.range != null && x.reps != null);

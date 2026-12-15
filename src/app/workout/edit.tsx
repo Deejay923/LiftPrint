@@ -410,6 +410,8 @@ function EditExerciseCard({
   const columns =
     exercise.log_type === 'duration'
       ? ['Time']
+      : exercise.log_type === 'weight_duration'
+        ? [unit, 'Time']
       : exercise.log_type === 'distance_duration'
         ? [distanceUnitFor(unit), 'Time']
         : [

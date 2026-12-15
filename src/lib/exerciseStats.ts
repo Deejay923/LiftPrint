@@ -42,6 +42,7 @@ export const METRIC_LABEL: Record<ChartMetric, string> = {
 /** What can be charted for this exercise, the default first. */
 export function chartMetrics(ex: PrExercise): ChartMetric[] {
   if (ex.log_type === 'duration') return ['duration'];
+  if (ex.log_type === 'weight_duration') return ['heaviest', 'duration'];
   if (ex.log_type === 'distance_duration') return ['distance', 'pace'];
   if (ex.load_type === 'assisted') return ['assist'];
   if (ex.log_type === 'bodyweight_reps' || ex.load_type === 'bodyweight_plus') return ['reps', 'added'];

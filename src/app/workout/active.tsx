@@ -489,11 +489,13 @@ const ExerciseCard = memo(function ExerciseCard({
   const plateList = plates.plates[unit];
   // Stable, so SetRow's memo still skips rows that didn't change.
   const plateSetup = useMemo(() => (usesPlates ? { bar, plates: plateList } : undefined), [usesPlates, bar, plateList]);
-  const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
+  const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps' || ex.log_type === 'weight_duration';
   const otherUnit: WeightUnit = unit === 'kg' ? 'lb' : 'kg';
   const columns =
     ex.log_type === 'duration'
       ? ['Time']
+      : ex.log_type === 'weight_duration'
+        ? [unit, 'Time']
       : ex.log_type === 'distance_duration'
         ? [distanceUnitFor(unit), 'Time']
         : [

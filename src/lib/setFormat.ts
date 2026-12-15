@@ -42,6 +42,10 @@ function rightWeightText(set: SetRow, unit: WeightUnit): string {
 export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'>, unit: WeightUnit): string {
   if (!set) return '–';
   if (ex.log_type === 'duration') return set.duration_s != null ? formatDuration(set.duration_s) : '–';
+  if (ex.log_type === 'weight_duration') {
+    const t = set.duration_s != null ? formatDuration(set.duration_s) : '';
+    return [weightText(set, unit), t].filter(Boolean).join(' · ') || '–';
+  }
   if (ex.log_type === 'distance_duration') {
     const du = distanceUnitFor(unit);
     const d = set.distance_m != null ? `${formatNumber(metresTo(set.distance_m, du), 2)} ${du}` : '';
@@ -69,6 +73,11 @@ export function formatLoggedSet(
   if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') {
     const machine = ex.id ? formatMachine(set, ex.id, distanceUnitFor(unit)) : '';
     return [formatPrevious(set, ex, unit), machine].filter((x) => x && x !== '–').join(' · ') || '–';
+  }
+  if (ex.log_type === 'weight_duration') {
+    const w = weightText(set, unit);
+    const t = set.duration_s != null ? formatDuration(set.duration_s) : '';
+    return [w ? `${w} ${unit}` : '', t].filter(Boolean).join(' · ') || '–';
   }
   const w = weightText(set, unit);
   const rw = set.right_weight_kg != null ? rightWeightText(set, unit) : '';

@@ -28,7 +28,7 @@ async function stallCandidates(db: Db, from: string, today: string): Promise<Sta
        JOIN workouts w ON w.id = we.workout_id
        JOIN exercises e ON e.id = we.exercise_id
       WHERE w.status = 'done' AND s.completed = 1 AND w.local_date >= ? AND w.local_date <= ?
-        AND e.log_type NOT IN ('duration', 'distance_duration') AND e.primary_muscle <> 'cardio'
+        AND e.log_type NOT IN ('duration', 'distance_duration', 'weight_duration') AND e.primary_muscle <> 'cardio'
       ORDER BY we.exercise_id, w.started_at, w.id, we.position, s.position`,
     from,
     today,

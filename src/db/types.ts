@@ -22,7 +22,8 @@ export function parseMeal(value: string | undefined, fallback: MealType = 'snack
   return (MEALS as string[]).includes(value ?? '') ? (value as MealType) : fallback;
 }
 
-export type LogType = 'weight_reps' | 'bodyweight_reps' | 'duration' | 'distance_duration';
+/** weight_duration: a load held or carried for a time (farmer's carry). */
+export type LogType = 'weight_reps' | 'bodyweight_reps' | 'duration' | 'distance_duration' | 'weight_duration';
 /**
  * How a set is meant to be done. "To failure" is a target (target_to_failure), not a type.
  * Warm-up sets are excluded from volume, PRs and progression everywhere.

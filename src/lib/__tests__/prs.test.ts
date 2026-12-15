@@ -276,3 +276,19 @@ describe('wording', () => {
     expect(formatRecordValue(none, 'kg')).toBe('none');
   });
 });
+
+describe('weight + time (carries)', () => {
+  const CARRY: PrExercise = { log_type: 'weight_duration', load_type: 'per_hand' };
+
+  it('records the heaviest load and the longest time, only for sets that lasted', () => {
+    expect(candidates(CARRY, set({ weight_kg: 32, duration_s: 60 })).map((r) => `${r.kind}:${r.value}`)).toEqual(['duration:60', 'heaviest:32']);
+    expect(candidates(CARRY, set({ duration_s: 45 })).map((r) => r.kind)).toEqual(['duration']);
+    expect(candidates(CARRY, set({ weight_kg: 32 }))).toEqual([]);
+  });
+
+  it('keeps heaviest and longest as separate bests', () => {
+    const bests = bestsFor(CARRY, [set({ weight_kg: 40, duration_s: 30 }), set({ weight_kg: 24, duration_s: 90 })]);
+    const values = [...bests.values()].map((r) => `${r.kind}:${r.value}`).sort();
+    expect(values).toEqual(['duration:90', 'heaviest:40']);
+  });
+});

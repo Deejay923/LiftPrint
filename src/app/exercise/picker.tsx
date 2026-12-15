@@ -233,6 +233,7 @@ const LOG_OPTIONS: { label: string; value: LogType }[] = [
   { label: 'Bodyweight', value: 'bodyweight_reps' },
   { label: 'Time', value: 'duration' },
   { label: 'Distance', value: 'distance_duration' },
+  { label: 'Weight + time', value: 'weight_duration' },
 ];
 
 const LOAD_HELP: Record<LoadType, string> = {
@@ -299,7 +300,7 @@ function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
     }
   };
 
-  const weighted = logType === 'weight_reps' || logType === 'bodyweight_reps';
+  const weighted = logType === 'weight_reps' || logType === 'bodyweight_reps' || logType === 'weight_duration';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>

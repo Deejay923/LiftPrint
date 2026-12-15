@@ -11,7 +11,7 @@ import {
   type Muscle,
 } from '../exercises';
 
-const LOG_TYPES = ['weight_reps', 'bodyweight_reps', 'duration', 'distance_duration'];
+const LOG_TYPES = ['weight_reps', 'bodyweight_reps', 'duration', 'distance_duration', 'weight_duration'];
 
 describe('built-in exercise library', () => {
   it('has a reasonable number of exercises', () => {

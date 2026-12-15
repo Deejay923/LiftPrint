@@ -13,7 +13,7 @@ export interface GuidanceExercise {
 
 export function firstTimeGuidance(ex: GuidanceExercise, target: { min: number; max: number } | null): string | null {
   const reps = target ? (target.min === target.max ? `${target.min}` : `${target.min}–${target.max}`) : '8–12';
-  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') return null;
+  if (ex.log_type === 'duration' || ex.log_type === 'distance_duration' || ex.log_type === 'weight_duration') return null;
   if (ex.load_type === 'assisted') {
     return `First time? Start with plenty of assistance so ${reps} reps feel controlled, then lower it a step at a time. Log what you used; next time we'll suggest from it.`;
   }

@@ -95,3 +95,13 @@ describe('rep target', () => {
     expect(repTarget({ target_rep_min: null, target_rep_max: null, target_to_failure: 0 })).toBe('');
   });
 });
+
+describe('weight + time sets', () => {
+  const carry = { log_type: 'weight_duration' as const, load_type: 'per_hand' as const };
+
+  it('reads back as weight and time', () => {
+    expect(formatPrevious(set({ weight_kg: 32, weight_input: 32, input_unit: 'kg', duration_s: 75 }), carry, 'kg')).toBe('32 · 1:15');
+    expect(formatPrevious(set({ duration_s: 60 }), carry, 'kg')).toBe('1:00');
+    expect(formatPrevious(set({}), carry, 'kg')).toBe('–');
+  });
+});

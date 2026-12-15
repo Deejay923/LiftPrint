@@ -224,7 +224,12 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
           </T>
         </Pressable>
 
-        {log === 'duration' ? (
+        {log === 'weight_duration' ? (
+          <>
+            {weightField('weight', weight, setWeight, setWeightValue, weightLabel)}
+            {input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1, 'numbers-and-punctuation')}
+          </>
+        ) : log === 'duration' ? (
           input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1.4, 'numbers-and-punctuation')
         ) : log === 'distance_duration' ? (
           <>

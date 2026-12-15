@@ -20,7 +20,7 @@ export function isUnilateral(ex: Pick<ExerciseFlags, 'is_unilateral' | 'unilater
 
 /** Exercises whose sets have a weight field (bodyweight moves get an optional "+ weight"). */
 export function hasWeight(ex: Pick<ExerciseFlags, 'log_type'>): boolean {
-  return ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
+  return ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps' || ex.log_type === 'weight_duration';
 }
 
 export function hasReps(ex: Pick<ExerciseFlags, 'log_type'>): boolean {

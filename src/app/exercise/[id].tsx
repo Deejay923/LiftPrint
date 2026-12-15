@@ -175,7 +175,7 @@ function About({
   const mistakes = parseList(ex.mistakes);
   const secondary = parseList(ex.secondary_muscles) as Muscle[];
   const photo = photoUri(ex.photo_uri);
-  const weighted = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps';
+  const weighted = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps' || ex.log_type === 'weight_duration';
 
   const addPhoto = async (source: 'camera' | 'library') => {
     try {

@@ -7,7 +7,7 @@ import type { LoadType, LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 
 export type Muscle =
   | 'chest'
@@ -85,6 +85,7 @@ export type Equipment =
   | 'ez_bar'
   | 'smith'
   | 'kettlebell'
+  | 'sandbag'
   | 'cardio_machine'
   | 'other';
 
@@ -97,6 +98,7 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   ez_bar: 'EZ bar',
   smith: 'Smith machine',
   kettlebell: 'Kettlebell',
+  sandbag: 'Sandbag',
   cardio_machine: 'Cardio machine',
   other: 'Other',
 };
@@ -217,6 +219,36 @@ export const SEED_EXERCISES: SeedExercise[] = [
     ],
     cues: ['Keep the elbow bend fixed', 'Squeeze your chest at the finish', 'Lead with your elbows, not your hands'],
     mistakes: ['Turning it into a press by bending the elbows more', 'Going too heavy and losing the stretch'],
+  },
+  {
+    slug: 'high-to-low-cable-fly',
+    name: 'High-to-Low Cable Fly',
+    primary: 'chest',
+    secondary: ['shoulders'],
+    equipment: 'cable',
+    steps: [
+      'Set both pulleys above head height and grab a handle in each hand.',
+      'Step forward into a split stance with a slight bend in your elbows, arms out wide and high.',
+      'Sweep your hands down and together in an arc until they meet in front of your hips.',
+      'Return slowly until you feel a stretch across your chest.',
+    ],
+    cues: ['Hands finish around hip height', 'Keep the elbow bend fixed', 'Works the lower chest most'],
+    mistakes: ['Pulling down with your lats like a pulldown', 'Bending your elbows more to press', 'Leaning so far forward the cables lose tension'],
+  },
+  {
+    slug: 'low-to-high-cable-fly',
+    name: 'Low-to-High Cable Fly',
+    primary: 'chest',
+    secondary: ['shoulders'],
+    equipment: 'cable',
+    steps: [
+      'Set both pulleys at the bottom and grab a handle in each hand.',
+      'Step forward into a split stance with a slight bend in your elbows, arms low and out to the sides.',
+      'Sweep your hands up and together in an arc until they meet at about chin height.',
+      'Return slowly until you feel a stretch across your chest.',
+    ],
+    cues: ['Palms face up a little', 'Hands finish around chin height', 'Works the upper chest most'],
+    mistakes: ['Turning it into a front raise with straight arms', 'Shrugging as the hands come up', 'Going too heavy and swinging'],
   },
   {
     slug: 'machine-chest-press',
@@ -2017,15 +2049,49 @@ export const SEED_EXERCISES: SeedExercise[] = [
     primary: 'forearms',
     secondary: ['traps', 'abs', 'obliques'],
     equipment: 'dumbbell',
+    logType: 'weight_duration',
     steps: [
       'Stand between two heavy dumbbells, hinge down and pick them up with a strong grip, like a deadlift.',
       'Stand tall with the dumbbells at your sides, shoulders back and down.',
-      'Walk with short, steady steps for one length of your space (about 20–30 m), then turn carefully and walk back.',
-      'Set the dumbbells down the same way you picked them up. Log each length as one rep.',
+      'Walk with short, steady steps, turning carefully at the end of your space, until your grip or posture starts to go.',
+      'Set the dumbbells down the same way you picked them up. Log the weight in one hand and how long you walked.',
     ],
     cues: ['Stand tall, ribs down', 'Crush the handles', 'Short, quick, steady steps'],
     mistakes: ['Leaning to one side or forward', 'Shrugging your shoulders up to your ears', 'Picking the weights up with a rounded back'],
   },
+  {
+    slug: 'kettlebell-farmers-carry',
+    name: "Farmer's Carry (Kettlebell)",
+    primary: 'forearms',
+    secondary: ['traps', 'abs', 'obliques'],
+    equipment: 'kettlebell',
+    logType: 'weight_duration',
+    steps: [
+      'Stand between two kettlebells, hinge down and grip each handle in the middle.',
+      'Stand up tall with the kettlebells at your sides, shoulders back and down.',
+      'Walk with short, steady steps, turning carefully at the end of your space, until your grip or posture starts to go.',
+      'Set the kettlebells down the same way you picked them up. Log the weight of one kettlebell and how long you walked.',
+    ],
+    cues: ['Grip the middle of the handle', 'Stand tall, ribs down', 'Keep the bells from swinging'],
+    mistakes: ['Letting the bells bang against your legs', 'Leaning to one side', 'Shrugging your shoulders up'],
+  },
+  {
+    slug: 'sandbag-carry',
+    name: 'Sandbag Carry (Bear Hug)',
+    primary: 'upper_back',
+    secondary: ['abs', 'forearms', 'glutes', 'quads'],
+    equipment: 'sandbag',
+    logType: 'weight_duration',
+    steps: [
+      'Squat down to the sandbag, wrap your arms around it and lift it to your chest.',
+      'Hug it tight against your chest and stand tall.',
+      'Walk with short, steady steps, turning carefully at the end of your space, until your hold or posture starts to go.',
+      'Lower the bag by squatting down with it. Log the bag\'s weight and how long you walked.',
+    ],
+    cues: ['Squeeze the bag hard against your chest', 'Stand tall, don\'t lean back', 'Breathe in short breaths, brace between them'],
+    mistakes: ['Leaning far back to balance the bag', 'Letting the bag slide down to your belly', 'Lifting it off the floor with a rounded back'],
+  },
+
 
   // ───────────── Core ─────────────
   {
@@ -2707,7 +2773,7 @@ export interface Movement {
 export const MOVEMENTS: Movement[] = [
   { name: 'Bench press', options: [{ label: 'Barbell', slug: 'barbell-bench-press' }, { label: 'Dumbbell', slug: 'dumbbell-bench-press' }, { label: 'Machine', slug: 'machine-chest-press' }, { label: 'Smith machine', slug: 'smith-bench-press' }] },
   { name: 'Incline press', options: [{ label: 'Barbell', slug: 'incline-barbell-bench-press' }, { label: 'Dumbbell', slug: 'incline-dumbbell-press' }, { label: 'Machine', slug: 'machine-incline-press' }, { label: 'Smith machine', slug: 'smith-incline-press' }] },
-  { name: 'Chest fly', options: [{ label: 'Cable', slug: 'cable-fly' }, { label: 'Machine', slug: 'pec-deck' }, { label: 'Dumbbell', slug: 'dumbbell-fly' }] },
+  { name: 'Chest fly', options: [{ label: 'Cable', slug: 'cable-fly' }, { label: 'Cable (high to low)', slug: 'high-to-low-cable-fly' }, { label: 'Cable (low to high)', slug: 'low-to-high-cable-fly' }, { label: 'Machine', slug: 'pec-deck' }, { label: 'Dumbbell', slug: 'dumbbell-fly' }] },
   { name: 'Vertical pull', options: [{ label: 'Cable', slug: 'lat-pulldown' }, { label: 'Bodyweight', slug: 'pull-up' }, { label: 'Machine', slug: 'machine-lat-pulldown' }, { label: 'Assisted machine', slug: 'assisted-pull-up' }] },
   { name: 'Row', options: [{ label: 'Barbell', slug: 'barbell-row' }, { label: 'Dumbbell', slug: 'dumbbell-row' }, { label: 'Cable', slug: 'seated-cable-row' }, { label: 'T-bar', slug: 't-bar-row' }, { label: 'Chest-supported', slug: 'chest-supported-row' }, { label: 'Machine', slug: 'machine-row' }] },
   { name: 'Overhead press', options: [{ label: 'Barbell', slug: 'overhead-press' }, { label: 'Dumbbell', slug: 'seated-dumbbell-press' }, { label: 'Machine', slug: 'machine-shoulder-press' }, { label: 'Smith machine', slug: 'smith-overhead-press' }] },
@@ -2727,6 +2793,7 @@ export const MOVEMENTS: Movement[] = [
   { name: 'Leg curl', options: [{ label: 'Seated machine', slug: 'leg-curl' }, { label: 'Lying machine', slug: 'lying-leg-curl' }, { label: 'One-leg machine', slug: 'single-leg-curl' }] },
   { name: 'Shrug', options: [{ label: 'Dumbbell', slug: 'dumbbell-shrug' }, { label: 'Barbell', slug: 'barbell-shrug' }, { label: 'Smith machine', slug: 'smith-shrug' }, { label: 'Machine', slug: 'machine-shrug' }] },
   { name: 'Crunch', options: [{ label: 'Cable', slug: 'cable-crunch' }, { label: 'Machine', slug: 'machine-crunch' }] },
+  { name: 'Carry', options: [{ label: 'Dumbbell', slug: 'farmers-carry' }, { label: 'Kettlebell', slug: 'kettlebell-farmers-carry' }, { label: 'Sandbag (bear hug)', slug: 'sandbag-carry' }] },
   { name: 'Leg extension', options: [{ label: 'Machine', slug: 'leg-extension' }, { label: 'One-leg machine', slug: 'single-leg-extension' }] },
 ];
 
