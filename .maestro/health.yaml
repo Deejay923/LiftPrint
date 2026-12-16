@@ -1,0 +1,113 @@
+# Health tab (health hub pass 1) on the DEMO backup: health_days Aug–Nov 2026 with steps, resting
+# heart rate, sleep and body fat (Mondays only), and no active calories or VO2 max, so those two
+# cards must not exist. The flow pages back to a fixed day, Thu 26 Nov 2026. The "today = Health
+# Connect's live count" path and the probe need real data: they're checked on the Pixel.
+#
+# Needs the fixtures on the emulator first:  node scripts/push-test-backups.mjs
+# (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- runFlow:
+    file: subflows/import-backup.yaml
+    env:
+      BACKUP: liftprint-DEMO-backup.json
+# The cards need read access; an emulator has no Health Connect data to add to the fixture's.
+- stopApp
+- launchApp:
+    permissions:
+      all: allow
+      android.permission.health.READ_STEPS: allow
+      android.permission.health.READ_SLEEP: allow
+      android.permission.health.READ_RESTING_HEART_RATE: allow
+      android.permission.health.READ_BODY_FAT: allow
+      android.permission.health.READ_WEIGHT: allow
+      android.permission.health.READ_VO2_MAX: allow
+      android.permission.health.READ_ACTIVE_CALORIES_BURNED: allow
+- tapOn: "Health"
+- assertVisible:
+    id: "date-label"
+
+# Page back to the fixed day.
+- repeat:
+    while:
+      notVisible: ".*Nov 26.*"
+    commands:
+      - tapOn:
+          id: "date-prev"
+- assertVisible:
+    id: "health-value-steps"
+    text: "9,500 steps"
+# Body fat is read on Mondays: Thursday shows Monday's reading.
+- scrollUntilVisible:
+    element:
+      id: "health-age-body_fat_pct"
+- assertVisible:
+    id: "health-age-body_fat_pct"
+    text: "3 days earlier"
+
+# Edit cards lists only what has data; hide Sleep.
+- scrollUntilVisible:
+    element:
+      id: "edit-cards"
+- tapOn:
+    id: "edit-cards"
+- assertVisible:
+    id: "card-switch-steps"
+- assertNotVisible:
+    id: "card-switch-vo2max"
+- assertNotVisible:
+    id: "card-switch-active_kcal"
+- tapOn:
+    id: "card-switch-sleep_min"
+- tapOn:
+    id: "edit-cards-done"
+- scrollUntilVisible:
+    element:
+      id: "health-value-resting_hr"
+    direction: UP
+    centerElement: true
+- assertNotVisible:
+    id: "health-card-sleep_min"
+
+# The metric screen keeps the day and links to its chart on Progress.
+- scrollUntilVisible:
+    element:
+      id: "health-open-steps"
+    direction: UP
+- tapOn:
+    id: "health-open-steps"
+- assertVisible:
+    id: "metric-value"
+    text: "9,500 steps"
+- scrollUntilVisible:
+    element:
+      id: "metric-trend"
+- tapOn:
+    id: "metric-trend"
+- assertVisible:
+    id: "progress-steps"
+
+# Hidden on Health means hidden on Progress: Sleep sat between Steps and Resting heart rate.
+- scrollUntilVisible:
+    element:
+      id: "progress-resting-hr"
+    centerElement: true
+- assertNotVisible:
+    id: "progress-sleep"
+
+# Switch it back on.
+- tapOn: "Health"
+- scrollUntilVisible:
+    element:
+      id: "edit-cards"
+- tapOn:
+    id: "edit-cards"
+- tapOn:
+    id: "card-switch-sleep_min"
+- tapOn:
+    id: "edit-cards-done"
+- scrollUntilVisible:
+    element:
+      id: "health-card-sleep_min"
+    direction: UP
