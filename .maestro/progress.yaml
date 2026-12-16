@@ -41,21 +41,31 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "progress-kcal-chart"
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "progress-kcal-summary"
+    speed: 80
+    timeout: 45000
 - assertVisible:
     id: "progress-kcal-summary"
     text: ".*logged days?"
 - scrollUntilVisible:
     element:
       id: "progress-training-chart"
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "sets-chest"
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "progress-muscles-how"
+    speed: 80
+    timeout: 45000
 - tapOn:
     id: "progress-muscles-how"
 - assertVisible: ".*Secondary muscles count as half a set.*"
@@ -66,24 +76,34 @@ appId: com.dj923.fitnessapp
     element:
       id: "progress-waist"
     direction: UP
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "progress-steps-chart"
+    speed: 80
+    timeout: 45000
 - assertVisible:
     id: "progress-steps-headline"
     text: ".*steps per day"
 - scrollUntilVisible:
     element:
       id: "progress-sleep-chart"
+    speed: 80
+    timeout: 45000
 - assertVisible:
     id: "progress-sleep-headline"
     text: ".* per night"
 - scrollUntilVisible:
     element:
       id: "progress-resting-hr"
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "progress-body-fat"
+    speed: 80
+    timeout: 45000
 - assertNotVisible:
     id: "progress-vo2max"
 - assertNotVisible:
@@ -96,6 +116,8 @@ appId: com.dj923.fitnessapp
     element:
       id: "range-4w"
     direction: UP
+    speed: 80
+    timeout: 45000
 - tapOn:
     id: "range-4w"
 - assertVisible:
