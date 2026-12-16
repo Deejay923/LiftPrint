@@ -13,6 +13,7 @@ import { Button, Card, Screen, T } from '@/components/ui';
 import { clearCachedBackups } from '@/db/backupFile';
 import { sweepPhotoFiles } from '@/db/photoSweep';
 import { migrateDb } from '@/db/schema';
+import { appVersionLabel, deviceLabel } from '@/lib/appInfo';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
 import { SettingsProvider } from '@/state/SettingsContext';
@@ -105,7 +106,7 @@ function PhotoSweep() {
 
 /** Shown instead of a blank screen if anything below the root throws. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  const details = `${error.name}: ${error.message}\n\n${error.stack ?? ''}`;
+  const details = `${error.name}: ${error.message}\n\nLiftPrint ${appVersionLabel()}\n${deviceLabel()}\n\n${error.stack ?? ''}`;
   return (
     <SafeAreaProvider>
       <Screen edges={['top', 'bottom']}>

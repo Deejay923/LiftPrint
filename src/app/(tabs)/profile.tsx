@@ -19,6 +19,7 @@ import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
 import { useHealth } from '@/health/useHealth';
+import { appVersionLabel, sendFeedback, shareFeedback } from '@/lib/appInfo';
 import { parsePlateList } from '@/lib/plates';
 import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { TIP_RULES, TIP_RULE_LABEL } from '@/lib/tips';
@@ -332,9 +333,22 @@ export default function Profile() {
         onClose={() => setExportMenu(false)}
       />
 
+      <SectionTitle>Feedback</SectionTitle>
+      <Card>
+        <T variant="small" muted>
+          Found a bug or want something changed? This opens an email with your app version and phone model filled in.
+          Add screenshots in the email app. Nothing is sent until you press send.
+        </T>
+        <Button title="Send feedback" onPress={() => void sendFeedback()} testID="send-feedback" />
+        <Button title="Share another way" variant="ghost" onPress={() => void shareFeedback()} />
+      </Card>
+
       <SectionTitle>About</SectionTitle>
       <T variant="caption" muted>
         Food data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).
+      </T>
+      <T variant="caption" muted testID="app-version">
+        LiftPrint {appVersionLabel()}
       </T>
     </Screen>
   );

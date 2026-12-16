@@ -28,5 +28,7 @@ describe('root ErrorBoundary', () => {
       expect.stringContaining('Error: Cannot read property "reps" of undefined'),
     );
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringContaining('SetRow.tsx:42'));
+    // The app version + phone, so a pasted report says which build crashed.
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringMatching(/LiftPrint \S+ \(/));
   });
 });
