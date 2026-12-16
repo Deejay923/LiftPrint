@@ -1,11 +1,11 @@
-import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { BarChart } from '@/components/BarChart';
 import { DateSwitcher } from '@/components/DateSwitcher';
 import { DaySwipe } from '@/components/DaySwipe';
+import { MetricReadout } from '@/components/MetricReadout';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { METRIC_NOTES } from '@/health/copy';
@@ -13,7 +13,6 @@ import { useHealthOnFocus } from '@/health/HealthContext';
 import { useHealthHub } from '@/hooks/useHealthHub';
 import { parseLocalDate, toLocalDate } from '@/lib/dates';
 import {
-  formatMetric,
   HEALTH_METRICS,
   isReading,
   METRIC_TITLE,
@@ -60,28 +59,7 @@ function Metric({ metric, initialDate }: { metric: HealthMetric; initialDate?: s
                 {sleepLabel(date)}
               </T>
             ) : null}
-            {!day ? (
-              <T variant="display"> </T>
-            ) : day.value == null ? (
-              <T muted testID="metric-value">
-                {isReading(metric) ? 'No readings yet' : 'No data this day'}
-              </T>
-            ) : (
-              <T variant="display" muted={metric === 'active_kcal'} testID="metric-value">
-                {formatMetric(metric, day.value, settings.unit)}
-              </T>
-            )}
-            {day?.age ? (
-              <T variant="small" muted>
-                {day.age}
-              </T>
-            ) : null}
-            {day?.average != null ? (
-              <T variant="small" muted>
-                7-day average {formatMetric(metric, day.average, settings.unit)}
-              </T>
-            ) : null}
-            {metric === 'active_kcal' ? <ActiveKcalNote /> : null}
+            <MetricReadout metric={metric} day={day} unit={settings.unit} size="display" valueTestID="metric-value" />
           </Card>
           {data ? (
             <Card testID="metric-week">
@@ -113,7 +91,7 @@ function Metric({ metric, initialDate }: { metric: HealthMetric; initialDate?: s
           title="See trend in Progress"
           variant="secondary"
           testID="metric-trend"
-          onPress={() => router.dismissTo({ pathname: '/(tabs)/progress', params: { focus: metric } } as unknown as Href)}
+          onPress={() => router.dismissTo({ pathname: '/(tabs)/progress', params: { focus: metric } })}
         />
       </Screen>
     </SafeAreaView>

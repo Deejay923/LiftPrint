@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Dialog } from '@/components/Dialog';
@@ -62,7 +62,7 @@ export function WeighInCard({
         <T variant="small" muted weight="600">
           WEIGHT
         </T>
-        <Button title="History" variant="ghost" onPress={() => router.push('/weight' as Href)} testID="weighin-history" />
+        <Button title="History" variant="ghost" onPress={() => router.push('/weight')} testID="weighin-history" />
       </Row>
       <Row style={{ justifyContent: 'space-between' }}>
         <T variant="title" testID="weighin-today">

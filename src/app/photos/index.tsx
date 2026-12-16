@@ -1,5 +1,5 @@
 /** All progress photos, newest first, as a grid. */
-import { router, Stack, useFocusEffect, type Href } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
@@ -43,7 +43,7 @@ export default function Photos() {
         right={
           <Row gap={0}>
             {(photos?.length ?? 0) >= 2 ? (
-              <Button title="Compare" variant="ghost" onPress={() => router.push('/photos/compare' as Href)} testID="photos-compare" />
+              <Button title="Compare" variant="ghost" onPress={() => router.push('/photos/compare')} testID="photos-compare" />
             ) : null}
             <Button title="Add" variant="ghost" loading={busy} onPress={add} testID="photos-add" />
           </Row>

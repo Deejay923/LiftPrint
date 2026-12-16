@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect, type Href } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, View } from 'react-native';
@@ -20,8 +20,7 @@ import { deleteImportedHealthData, importedHealthCount } from '@/db/health';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
-import { useHealthOnFocus } from '@/health/HealthContext';
-import type { useHealth } from '@/health/useHealth';
+import { useHealthOnFocus, type HealthState } from '@/health/HealthContext';
 import { appVersionLabel, sendFeedback, shareFeedback } from '@/lib/appInfo';
 import { parsePlateList } from '@/lib/plates';
 import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
@@ -138,228 +137,227 @@ export default function Profile() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScreenHeader title="Profile" />
       <Screen edges={['bottom']}>
-
-      <SectionTitle>Units</SectionTitle>
-      <Card>
-        <T variant="small" muted weight="600">
-          Weight
-        </T>
-        <Segmented
-          options={[
-            { label: 'lb', value: 'lb' },
-            { label: 'kg', value: 'kg' },
-          ]}
-          value={settings.unit}
-          onChange={(unit) => update({ unit })}
-        />
-        <T variant="small" muted weight="600">
-          Height
-        </T>
-        <Segmented
-          options={[
-            { label: 'ft / in', value: 'in' },
-            { label: 'cm', value: 'cm' },
-          ]}
-          value={settings.heightUnit}
-          onChange={(heightUnit) => update({ heightUnit })}
-        />
-      </Card>
-
-      <SectionTitle
-        right={
-          <Button
-            title={editingGoals ? 'Close' : 'Edit'}
-            variant="ghost"
-            onPress={() => setEditingGoals((v) => !v)}
-          />
-        }
-      >
-        Daily goals
-      </SectionTitle>
-      {editingGoals ? (
-        <GoalsEditor
-          settings={settings}
-          submitLabel="Save goals"
-          healthWeight={health.day?.weight}
-          onSubmit={async (patch) => {
-            await update(patch);
-            setEditingGoals(false);
-          }}
-        />
-      ) : (
+        <SectionTitle>Units</SectionTitle>
         <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Goal label="Calories" value={`${settings.kcalGoal}`} />
-            <Goal label="Protein" value={`${settings.proteinGoal} g`} />
-            {settings.nutritionMode === 'full' ? <Goal label="Carbs" value={`${settings.carbsGoal} g`} /> : null}
-            {settings.nutritionMode === 'full' ? <Goal label="Fat" value={`${settings.fatGoal} g`} /> : null}
-          </Row>
-        </Card>
-      )}
-      <Card>
-        <T weight="600">Food diary tracks</T>
-        <View testID="nutrition-mode">
-          <Segmented
-            options={[
-              { label: 'Everything', value: 'full' },
-              { label: 'Calories + protein', value: 'kcalProtein' },
-            ]}
-            value={settings.nutritionMode}
-            onChange={(nutritionMode) => update({ nutritionMode })}
-          />
-        </View>
-        <T variant="caption" muted>
-          Calories + protein hides carbs and fat in the diary. Your carb and fat goals are kept.
-        </T>
-      </Card>
-
-      <WeeklyGoalsSettings />
-
-      <SectionTitle>Workout defaults</SectionTitle>
-      <Card>
-        <WorkoutDefaults />
-      </Card>
-
-      <SectionTitle right={<Button title="Which should I use?" variant="ghost" onPress={() => router.push('/scheme/guide')} />}>
-        Set schemes
-      </SectionTitle>
-      <SetSchemes />
-
-      <SectionTitle>Barbell</SectionTitle>
-      <Card>
-        <BarbellSettings />
-      </Card>
-
-      <SectionTitle>Notifications</SectionTitle>
-      <Card>
-        <NotificationSettings />
-      </Card>
-
-      <SectionTitle>Tips</SectionTitle>
-      <Card>
-        <TipSettings />
-      </Card>
-
-      <SectionTitle>Appearance</SectionTitle>
-      <Card>
-        <View testID="appearance">
-          <Segmented
-            options={[
-              { label: 'System', value: 'system' },
-              { label: 'Light', value: 'light' },
-              { label: 'Dark', value: 'dark' },
-            ]}
-            value={settings.appearance}
-            onChange={(appearance) => update({ appearance })}
-          />
-        </View>
-        <T variant="caption" muted>
-          System follows your phone&apos;s dark mode setting.
-        </T>
-      </Card>
-
-      <SectionTitle>Health Connect</SectionTitle>
-      <HealthConnectSection health={health} />
-
-      <SectionTitle>Your data</SectionTitle>
-      <Card>
-        <T variant="small" muted>
-          Your data is kept on this phone, not on a LiftPrint server. If Android backup to your Google account is on, it
-          includes the app&apos;s data but never your photos; treat it as a safety net only. Export a backup regularly (save
-          it to a folder on this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a
-          new phone. Your
-          progress and exercise photos are in the backup only if you switch on Include photos below; without it, on a new
-          phone you’d need to add them again.
-        </T>
-        <Row style={{ justifyContent: 'space-between', gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <T weight="600">Include photos</T>
-            <T variant="caption" muted testID="include-photos-detail">
-              {photoInfo.count === 0
-                ? 'You have no photos to include.'
-                : `${photoInfo.count} ${photoInfo.count === 1 ? 'photo' : 'photos'}, ${formatMb(photoInfo.bytes)}.`}
-            </T>
-          </View>
-          <Switch
-            testID="include-photos"
-            accessibilityLabel="Include photos in the backup"
-            value={includePhotos}
-            disabled={photoInfo.count === 0}
-            onValueChange={setIncludePhotos}
-            trackColor={{ false: c.surfaceAlt, true: c.accent }}
-            thumbColor={c.surface}
-          />
-        </Row>
-        {includePhotos && photoInfo.count > 0 ? (
-          <T variant="caption" muted testID="include-photos-warning">
-            The backup will hold your body photos, so choose where you save it.
+          <T variant="small" muted weight="600">
+            Weight
           </T>
-        ) : null}
-        <View style={{ gap: space.sm }}>
-          <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={() => setExportMenu(true)} testID="export-backup" />
-          <Button title="Import backup" variant="secondary" loading={busy === 'import'} disabled={busy != null} onPress={confirmImport} />
-          {busy ? (
-            <T variant="caption" muted testID="backup-busy">
-              {busy === 'export' ? 'Preparing backup…' : 'Reading backup…'}
+          <Segmented
+            options={[
+              { label: 'lb', value: 'lb' },
+              { label: 'kg', value: 'kg' },
+            ]}
+            value={settings.unit}
+            onChange={(unit) => update({ unit })}
+          />
+          <T variant="small" muted weight="600">
+            Height
+          </T>
+          <Segmented
+            options={[
+              { label: 'ft / in', value: 'in' },
+              { label: 'cm', value: 'cm' },
+            ]}
+            value={settings.heightUnit}
+            onChange={(heightUnit) => update({ heightUnit })}
+          />
+        </Card>
+
+        <SectionTitle
+          right={
+            <Button
+              title={editingGoals ? 'Close' : 'Edit'}
+              variant="ghost"
+              onPress={() => setEditingGoals((v) => !v)}
+            />
+          }
+        >
+          Daily goals
+        </SectionTitle>
+        {editingGoals ? (
+          <GoalsEditor
+            settings={settings}
+            submitLabel="Save goals"
+            healthWeight={health.day?.weight}
+            onSubmit={async (patch) => {
+              await update(patch);
+              setEditingGoals(false);
+            }}
+          />
+        ) : (
+          <Card>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Goal label="Calories" value={`${settings.kcalGoal}`} />
+              <Goal label="Protein" value={`${settings.proteinGoal} g`} />
+              {settings.nutritionMode === 'full' ? <Goal label="Carbs" value={`${settings.carbsGoal} g`} /> : null}
+              {settings.nutritionMode === 'full' ? <Goal label="Fat" value={`${settings.fatGoal} g`} /> : null}
+            </Row>
+          </Card>
+        )}
+        <Card>
+          <T weight="600">Food diary tracks</T>
+          <View testID="nutrition-mode">
+            <Segmented
+              options={[
+                { label: 'Everything', value: 'full' },
+                { label: 'Calories + protein', value: 'kcalProtein' },
+              ]}
+              value={settings.nutritionMode}
+              onChange={(nutritionMode) => update({ nutritionMode })}
+            />
+          </View>
+          <T variant="caption" muted>
+            Calories + protein hides carbs and fat in the diary. Your carb and fat goals are kept.
+          </T>
+        </Card>
+
+        <WeeklyGoalsSettings />
+
+        <SectionTitle>Workout defaults</SectionTitle>
+        <Card>
+          <WorkoutDefaults />
+        </Card>
+
+        <SectionTitle right={<Button title="Which should I use?" variant="ghost" onPress={() => router.push('/scheme/guide')} />}>
+          Set schemes
+        </SectionTitle>
+        <SetSchemes />
+
+        <SectionTitle>Barbell</SectionTitle>
+        <Card>
+          <BarbellSettings />
+        </Card>
+
+        <SectionTitle>Notifications</SectionTitle>
+        <Card>
+          <NotificationSettings />
+        </Card>
+
+        <SectionTitle>Tips</SectionTitle>
+        <Card>
+          <TipSettings />
+        </Card>
+
+        <SectionTitle>Appearance</SectionTitle>
+        <Card>
+          <View testID="appearance">
+            <Segmented
+              options={[
+                { label: 'System', value: 'system' },
+                { label: 'Light', value: 'light' },
+                { label: 'Dark', value: 'dark' },
+              ]}
+              value={settings.appearance}
+              onChange={(appearance) => update({ appearance })}
+            />
+          </View>
+          <T variant="caption" muted>
+            System follows your phone&apos;s dark mode setting.
+          </T>
+        </Card>
+
+        <SectionTitle>Health Connect</SectionTitle>
+        <HealthConnectSection health={health} />
+
+        <SectionTitle>Your data</SectionTitle>
+        <Card>
+          <T variant="small" muted>
+            Your data is kept on this phone, not on a LiftPrint server. If Android backup to your Google account is on, it
+            includes the app&apos;s data but never your photos; treat it as a safety net only. Export a backup regularly (save
+            it to a folder on this phone, to Drive, or email it to yourself) so you can restore it after reinstalling or on a
+            new phone. Your
+            progress and exercise photos are in the backup only if you switch on Include photos below; without it, on a new
+            phone you’d need to add them again.
+          </T>
+          <Row style={{ justifyContent: 'space-between', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <T weight="600">Include photos</T>
+              <T variant="caption" muted testID="include-photos-detail">
+                {photoInfo.count === 0
+                  ? 'You have no photos to include.'
+                  : `${photoInfo.count} ${photoInfo.count === 1 ? 'photo' : 'photos'}, ${formatMb(photoInfo.bytes)}.`}
+              </T>
+            </View>
+            <Switch
+              testID="include-photos"
+              accessibilityLabel="Include photos in the backup"
+              value={includePhotos}
+              disabled={photoInfo.count === 0}
+              onValueChange={setIncludePhotos}
+              trackColor={{ false: c.surfaceAlt, true: c.accent }}
+              thumbColor={c.surface}
+            />
+          </Row>
+          {includePhotos && photoInfo.count > 0 ? (
+            <T variant="caption" muted testID="include-photos-warning">
+              The backup will hold your body photos, so choose where you save it.
             </T>
           ) : null}
-        </View>
-        <Row style={{ justifyContent: 'space-between', gap: space.md }}>
-          <T weight="600" style={{ flex: 1 }}>
-            Bring back things I deleted
+          <View style={{ gap: space.sm }}>
+            <Button title="Export backup" loading={busy === 'export'} disabled={busy != null} onPress={() => setExportMenu(true)} testID="export-backup" />
+            <Button title="Import backup" variant="secondary" loading={busy === 'import'} disabled={busy != null} onPress={confirmImport} />
+            {busy ? (
+              <T variant="caption" muted testID="backup-busy">
+                {busy === 'export' ? 'Preparing backup…' : 'Reading backup…'}
+              </T>
+            ) : null}
+          </View>
+          <Row style={{ justifyContent: 'space-between', gap: space.md }}>
+            <T weight="600" style={{ flex: 1 }}>
+              Bring back things I deleted
+            </T>
+            <Switch
+              testID="restore-deleted"
+              accessibilityLabel="Bring back things I deleted, on the next merge import"
+              value={restoreDeleted}
+              onValueChange={setRestoreDeleted}
+              trackColor={{ false: c.surfaceAlt, true: c.accent }}
+              thumbColor={c.surface}
+            />
+          </Row>
+          <T variant="caption" muted>
+            Only for undoing a mistake: turn it on if you deleted something by accident and an older backup
+            still has it. It applies to the next Merge import only, then switches off. Normally leave it off,
+            or a merge would also bring back everything you deleted on purpose since that backup.
           </T>
-          <Switch
-            testID="restore-deleted"
-            accessibilityLabel="Bring back things I deleted, on the next merge import"
-            value={restoreDeleted}
-            onValueChange={setRestoreDeleted}
-            trackColor={{ false: c.surfaceAlt, true: c.accent }}
-            thumbColor={c.surface}
-          />
-        </Row>
+        </Card>
+
+        <ActionSheet
+          visible={exportMenu}
+          title="Export backup"
+          options={[
+            {
+              label: 'Save to phone',
+              detail: 'Pick a folder, such as Documents. Android doesn’t allow the Download folder itself; make a folder inside it.',
+              onPress: () => chooseExport('phone'),
+            },
+            { label: 'Share', detail: 'Google Drive, email or another app', onPress: () => chooseExport('share') },
+          ]}
+          onClose={() => setExportMenu(false)}
+        />
+
+        <SectionTitle>Feedback</SectionTitle>
+        <Card>
+          <T variant="small" muted>
+            Found a bug or want something changed? This opens an email with your app version and phone model filled in, and,
+            if something has failed lately, the app&apos;s recent error messages. Those are kept on this phone until you send
+            them. Your workouts, food and health numbers aren&apos;t attached. Read it first and delete anything you&apos;d rather
+            not share: nothing is sent until you press send. Add screenshots in the email app.
+          </T>
+          <Button title="Send feedback" onPress={() => void sendFeedback()} testID="send-feedback" />
+          <Button title="Share another way" variant="ghost" onPress={() => void shareFeedback()} />
+        </Card>
+
+        <SectionTitle>About</SectionTitle>
         <T variant="caption" muted>
-          Only for undoing a mistake: turn it on if you deleted something by accident and an older backup
-          still has it. It applies to the next Merge import only, then switches off. Normally leave it off,
-          or a merge would also bring back everything you deleted on purpose since that backup.
+          Food data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).
         </T>
-      </Card>
-
-      <ActionSheet
-        visible={exportMenu}
-        title="Export backup"
-        options={[
-          {
-            label: 'Save to phone',
-            detail: 'Pick a folder, such as Documents. Android doesn’t allow the Download folder itself; make a folder inside it.',
-            onPress: () => chooseExport('phone'),
-          },
-          { label: 'Share', detail: 'Google Drive, email or another app', onPress: () => chooseExport('share') },
-        ]}
-        onClose={() => setExportMenu(false)}
-      />
-
-      <SectionTitle>Feedback</SectionTitle>
-      <Card>
-        <T variant="small" muted>
-          Found a bug or want something changed? This opens an email with your app version and phone model filled in, and,
-          if something has failed lately, the app&apos;s recent error messages. Those are kept on this phone until you send
-          them. Your workouts, food and health numbers aren&apos;t attached. Read it first and delete anything you&apos;d rather
-          not share: nothing is sent until you press send. Add screenshots in the email app.
-        </T>
-        <Button title="Send feedback" onPress={() => void sendFeedback()} testID="send-feedback" />
-        <Button title="Share another way" variant="ghost" onPress={() => void shareFeedback()} />
-      </Card>
-
-      <SectionTitle>About</SectionTitle>
-      <T variant="caption" muted>
-        Food data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).
-      </T>
-      {/* Long-press opens the hidden Health Connect probe. */}
-      <Pressable accessible={false} onLongPress={() => router.push('/health-probe' as Href)} testID="app-version-press">
-        <T variant="caption" muted testID="app-version">
-          LiftPrint {appVersionLabel()}
-        </T>
-      </Pressable>
+        {/* Long-press opens the hidden Health Connect probe. */}
+        <Pressable accessible={false} onLongPress={() => router.push('/health-probe')} testID="app-version-press">
+          <T variant="caption" muted testID="app-version">
+            LiftPrint {appVersionLabel()}
+          </T>
+        </Pressable>
       </Screen>
     </SafeAreaView>
   );
@@ -562,7 +560,7 @@ const TYPE_LABEL: Record<HealthRecordType, string> = {
   Vo2Max: 'VO2 max',
 };
 
-export function HealthConnectSection({ health }: { health: ReturnType<typeof useHealth> }) {
+export function HealthConnectSection({ health }: { health: HealthState }) {
   const { status } = health;
   if (!status) return null;
   if (status.kind === 'unavailable') {

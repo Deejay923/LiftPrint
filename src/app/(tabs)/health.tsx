@@ -1,11 +1,11 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, RefreshControl, View } from 'react-native';
 
-import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { DateSwitcher } from '@/components/DateSwitcher';
 import { DaySwipe } from '@/components/DaySwipe';
 import { EditCardsSheet } from '@/components/EditCardsSheet';
+import { MetricReadout } from '@/components/MetricReadout';
 import { TabTitle } from '@/components/TabTitle';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { firstHealthDate, type HealthHubData } from '@/db/healthHub';
@@ -15,8 +15,6 @@ import { useHealthHub } from '@/hooks/useHealthHub';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
 import {
   availableMetrics,
-  formatMetric,
-  isReading,
   METRIC_TITLE,
   metricOnDay,
   sleepLabel,
@@ -144,7 +142,7 @@ function MetricCard({
   unit: WeightUnit;
 }) {
   const day = data ? metricOnDay(metric, data, live) : null;
-  const open = () => router.push({ pathname: '/health/[metric]', params: { metric, date } } as unknown as Href);
+  const open = () => router.push({ pathname: '/health/[metric]', params: { metric, date } });
   return (
     // Touch anywhere; screen readers use the title button, so the values stay readable on their own.
     <Pressable accessible={false} onPress={open} testID={`health-card-${metric}`}>
@@ -161,28 +159,14 @@ function MetricCard({
             </T>
           ) : null}
         </Row>
-        {!day ? (
-          <T variant="heading"> </T>
-        ) : day.value == null ? (
-          <T muted testID={`health-value-${metric}`}>
-            {isReading(metric) ? 'No readings yet' : 'No data this day'}
-          </T>
-        ) : (
-          <T variant="heading" muted={metric === 'active_kcal'} testID={`health-value-${metric}`}>
-            {formatMetric(metric, day.value, unit)}
-          </T>
-        )}
-        {day?.age ? (
-          <T variant="small" muted testID={`health-age-${metric}`}>
-            {day.age}
-          </T>
-        ) : null}
-        {day?.average != null ? (
-          <T variant="small" muted>
-            7-day average {formatMetric(metric, day.average, unit)}
-          </T>
-        ) : null}
-        {metric === 'active_kcal' ? <ActiveKcalNote /> : null}
+        <MetricReadout
+          metric={metric}
+          day={day}
+          unit={unit}
+          size="heading"
+          valueTestID={`health-value-${metric}`}
+          ageTestID={`health-age-${metric}`}
+        />
       </Card>
     </Pressable>
   );

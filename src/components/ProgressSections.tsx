@@ -551,7 +551,7 @@ export function PhotosSection({
           accessibilityRole="button"
           accessibilityLabel={`Newest photo from ${formatDateLabel(newest.date)}. Open it`}
           testID="progress-photo-newest"
-          onPress={() => router.push({ pathname: '/photos/[id]', params: { id: newest.id } } as Href)}
+          onPress={() => router.push({ pathname: '/photos/[id]', params: { id: newest.id } })}
           style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}
         >
           <PhotoImage file={newest.file} compact style={{ width: 72, height: 96 }} />

@@ -42,11 +42,14 @@ const METRIC_TYPE: Record<HealthMetric, HealthRecordType> = {
   active_kcal: 'ActiveCaloriesBurned',
 };
 
+/** Metrics measured now and then, rather than once a day. */
+export type ReadingMetric = 'weight' | 'body_fat_pct' | 'vo2max';
+
 /**
  * Readings (taken now and then) show the latest one on or before the day. The rest are daily values:
  * that day's number or nothing.
  */
-export function isReading(metric: HealthMetric): boolean {
+export function isReading(metric: HealthMetric): metric is ReadingMetric {
   return metric === 'weight' || metric === 'body_fat_pct' || metric === 'vo2max';
 }
 
@@ -135,14 +138,20 @@ export interface MetricOnDay {
 }
 
 /** What a card or a metric screen says about `data.date`. `live` is only passed for today. */
-export function metricOnDay(metric: HealthMetric, data: HealthHubData, live: LiveDay | null): MetricOnDay {
-  if (metric === 'weight' || metric === 'body_fat_pct' || metric === 'vo2max') {
+export function metricOnDay(
+  metric: HealthMetric,
+  data: HealthHubData,
+  live: LiveDay | null,
+  today: string = toLocalDate(),
+): MetricOnDay {
+  if (isReading(metric)) {
     const reading = data.latest[metric];
     return { value: reading?.value ?? null, age: reading ? readingAgeLabel(reading.date, data.date) : '', average: null };
   }
   const values = weekValues(metric, data, live);
-  // Steps and calories grow all day, so today stays out of the average until it's over.
-  const exclude = live && TODAY_WAITS.includes(metric) ? data.date : undefined;
+  // Steps and calories grow all day, so today stays out of the average until it's over, whether the
+  // number comes live from Health Connect or from the last sync (as on Progress).
+  const exclude = data.date === today && TODAY_WAITS.includes(metric) ? today : undefined;
   return {
     value: values[values.length - 1].value,
     age: '',

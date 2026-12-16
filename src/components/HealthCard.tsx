@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 
 import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { Button, Card, Row, T } from '@/components/ui';
@@ -51,7 +51,7 @@ export function HealthCard({
 
   const has = (t: 'Steps' | 'ActiveCaloriesBurned' | 'Weight') => status.granted.includes(t);
 
-  const openHealth = () => router.navigate('/(tabs)/health' as Href);
+  const openHealth = () => router.navigate('/(tabs)/health');
 
   return (
     // A tap anywhere opens Health. Screen readers get the header button instead, so the numbers

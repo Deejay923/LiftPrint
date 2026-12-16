@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
@@ -6,6 +6,7 @@ import {
   getHealthStatus,
   readHealthDay,
   type HealthDay,
+  type HealthRecordType,
   type HealthStatus,
 } from '@/health/healthConnect';
 
@@ -54,7 +55,10 @@ export function useHealth() {
     await refresh();
   }, [refresh]);
 
-  const granted = status?.kind === 'available' ? status.granted : [];
-  const history = status?.kind === 'available' ? status.history : false;
-  return { status, day, updatedAt, granted, history, connected: granted.length > 0, refresh, connect };
+  // One object per change, so HealthProvider's consumers only re-render when something did change.
+  return useMemo(() => {
+    const granted: readonly HealthRecordType[] = status?.kind === 'available' ? status.granted : [];
+    const history = status?.kind === 'available' ? status.history : false;
+    return { status, day, updatedAt, granted, history, connected: granted.length > 0, refresh, connect };
+  }, [status, day, updatedAt, refresh, connect]);
 }

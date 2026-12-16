@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 
 import { useHealth } from '@/health/useHealth';
 import { useHealthSync } from '@/health/useHealthSync';
 import { weightEvents } from '@/state/events';
 
-type HealthState = ReturnType<typeof useHealth> & {
+export type HealthState = ReturnType<typeof useHealth> & {
   /** Pull-to-refresh: re-reads today and copies recent days into the app now, without the 10-minute wait. */
   syncNow: () => Promise<void>;
 };
@@ -24,7 +24,9 @@ export function HealthProvider({ children }: { children: ReactNode }) {
     await refresh();
     await sync();
   }, [refresh, sync]);
-  return <HealthContext.Provider value={{ ...health, syncNow }}>{children}</HealthContext.Provider>;
+  // Memoised so the screens using it re-render when Health Connect changes, not whenever the root does.
+  const value = useMemo(() => ({ ...health, syncNow }), [health, syncNow]);
+  return <HealthContext.Provider value={value}>{children}</HealthContext.Provider>;
 }
 
 /** The shared Health state, re-read whenever the calling screen gains focus. */

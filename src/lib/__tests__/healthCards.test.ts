@@ -47,12 +47,16 @@ describe('metricOnDay', () => {
   };
 
   it('gives a daily value for that day only, with the week average', () => {
-    expect(metricOnDay('steps', data, null)).toEqual({ value: 3000, age: '', average: 2000 });
-    expect(metricOnDay('sleep_min', data, null)).toEqual({ value: null, age: '', average: null });
+    expect(metricOnDay('steps', data, null, '2026-11-20')).toEqual({ value: 3000, age: '', average: 2000 });
+    expect(metricOnDay('sleep_min', data, null, '2026-11-20')).toEqual({ value: null, age: '', average: null });
   });
 
   it('shows the live count today and leaves today out of its average', () => {
-    expect(metricOnDay('steps', data, { steps: 3500, activeKcal: null })).toEqual({ value: 3500, age: '', average: 1000 });
+    expect(metricOnDay('steps', data, { steps: 3500, activeKcal: null }, '2026-11-12')).toEqual({ value: 3500, age: '', average: 1000 });
+  });
+
+  it("leaves today's synced, still-growing count out of the average when there is no live one", () => {
+    expect(metricOnDay('steps', data, null, '2026-11-12')).toEqual({ value: 3000, age: '', average: 1000 });
   });
 
   it('gives the latest reading with its age', () => {
