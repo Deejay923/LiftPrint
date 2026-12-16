@@ -1,0 +1,40 @@
+# Profile → Feedback: the version/build id line, "Send feedback" handing off to the email app, and
+# "Share another way" opening the share sheet with the same text. Nothing is sent.
+# The subject/body contents, the no-email-app fallback and "Copy error details" on the crash screen
+# (a release build has no way to force a crash) are covered in Jest (src/lib/__tests__/appInfo.test.ts,
+# src/app/__tests__/ErrorBoundary.test.tsx).
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      id: "app-version"
+    timeout: 45000
+# A build id ("77bac08 2026-12-16", "+dirty" if uncommitted), not the "dev"/"unknown" fallback.
+- assertVisible:
+    id: "app-version"
+    text: "LiftPrint 1\\.0\\.0 \\([0-9a-f]{7,}(\\+dirty)? \\d{4}-\\d{2}-\\d{2}\\)"
+- assertVisible:
+    id: "send-feedback"
+
+# Email: Gmail takes over. With no account signed in it shows its welcome screen; with one, the draft.
+- tapOn:
+    id: "send-feedback"
+- extendedWaitUntil:
+    visible: "Welcome to Gmail|.*LiftPrint feedback.*"
+    timeout: 15000
+# Coming back keeps the app where it was.
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: "send-feedback"
+
+# Share sheet: it previews the message; Back closes it.
+- tapOn: "Share another way"
+- extendedWaitUntil:
+    visible: "(?s).*What happened, or what would you change.*"
+    timeout: 15000
+- back
+- assertVisible:
+    id: "send-feedback"
