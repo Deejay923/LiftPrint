@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Field, T } from '@/components/ui';
+import { logError } from '@/lib/errorLog';
 import { radius, space, useTheme } from '@/theme';
 
 export interface DialogButton {
@@ -29,6 +30,8 @@ interface DialogRequest {
   prompt?: PromptOptions;
 }
 
+const FAILURE_TITLE = /^(couldn[’']t|something went wrong)|failed$/i;
+
 let nextId = 1;
 let queue: DialogRequest[] = [];
 const listeners = new Set<() => void>();
@@ -53,6 +56,8 @@ const shift = () => emit(queue.slice(1));
  */
 export const Dialog = {
   alert(title: string, message?: string, buttons?: DialogButton[]) {
+    // Every "Couldn't …" and "… failed" message goes in the log that feedback sends.
+    if (FAILURE_TITLE.test(title)) logError(title, message);
     push({ id: nextId++, title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] });
   },
   /** One text field with Cancel and a submit button; queues like alert. */

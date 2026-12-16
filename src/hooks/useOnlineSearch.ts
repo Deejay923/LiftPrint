@@ -5,6 +5,7 @@ import { BUNDLE_MIN_CHARS, openBundle, searchBundled, type BundledFood } from '@
 import { mergeOnline } from '@/lib/foodSources/merge';
 import { RESTAURANT_MIN_CHARS, searchRestaurants, type ChainInfo, type RestaurantFood } from '@/lib/foodSources/restaurants';
 import { setGenericOffline } from '@/lib/foodSources/usda';
+import { logError } from '@/lib/errorLog';
 
 // Live USDA search skips generic foods when the bundle is there to answer them (or asks for them all if it can't open).
 setGenericOffline(async () => (await openBundle()) != null);
@@ -70,7 +71,9 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
       set({ q: text, foods, status: { state: 'done' } });
     } catch (e) {
       if (mine.signal.aborted) return;
-      set({ q: text, foods: [], status: { state: 'error', failure: failureOf(e) } });
+      const failure = failureOf(e);
+      if (failure.kind !== 'offline') logError('online food search', e);
+      set({ q: text, foods: [], status: { state: 'error', failure } });
     }
   }, []);
 
@@ -80,7 +83,10 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
     void (async () => {
       const db = await openBundle();
       if (!db || stale) return;
-      const foods = await searchBundled(db, q).catch(() => []);
+      const foods = await searchBundled(db, q).catch((e: unknown) => {
+        logError('generic food search', e);
+        return [];
+      });
       if (!stale) setBundled({ q, foods });
     })();
     return () => {
@@ -94,7 +100,10 @@ export function useOnlineSearch(query: string, have: ReadonlySet<string>) {
     void (async () => {
       const db = await openBundle();
       if (!db || stale) return;
-      const r = await searchRestaurants(db, q).catch(() => null);
+      const r = await searchRestaurants(db, q).catch((e: unknown) => {
+        logError('restaurant search', e);
+        return null;
+      });
       if (r && !stale) setRestaurant({ q, chain: r.chain, foods: r.foods });
     })();
     return () => {

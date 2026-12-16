@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { type HealthRecordType } from '@/health/healthConnect';
 import { syncHealthType } from '@/health/syncHealth';
+import { logError } from '@/lib/errorLog';
 
 const MIN_GAP_MS = 10 * 60 * 1000;
 
@@ -56,7 +57,8 @@ export function useHealthSync(granted: readonly HealthRecordType[], trigger: unk
       } while (again.current);
       if (changed > 0) done.current();
     })()
-      .catch(() => {
+      .catch((e: unknown) => {
+        logError('health sync', e);
         last.current = 0;
       })
       .finally(() => {

@@ -15,6 +15,7 @@ import {
 } from './backupZip';
 import { sweepPhotoFiles } from './photoSweep';
 import type { Db } from './types';
+import { logError } from '@/lib/errorLog';
 
 /** What a backup export writes: JSON, or a zip when the photos come along. */
 interface Payload {
@@ -172,7 +173,8 @@ async function writePhotoFiles(files: readonly BackupFile[], mode: ImportMode): 
         throw e;
       }
       restored += 1;
-    } catch {
+    } catch (e) {
+      logError('photo restore', e);
       failed += 1;
     }
   }

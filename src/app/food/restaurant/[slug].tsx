@@ -24,6 +24,7 @@ import { normaliseForSearch, searchWords } from '@/lib/foodSources/text';
 import { amountLabel, defaultPortion, formatKcal, nutrientsFor, servingLabel } from '@/lib/nutrition';
 import { foodPickResult } from '@/state/foodPickResult';
 import { space, touch, useTheme } from '@/theme';
+import { logError } from '@/lib/errorLog';
 
 type Section = { title: string; data: RestaurantFood[] };
 
@@ -44,7 +45,10 @@ export default function ChainMenu() {
     let stale = false;
     void (async () => {
       const bundle = await openBundle();
-      const m = bundle ? await chainMenu(bundle, params.slug).catch(() => null) : null;
+      const m = bundle ? await chainMenu(bundle, params.slug).catch((e: unknown) => {
+        logError('restaurant menu', e);
+        return null;
+      }) : null;
       if (!stale) setMenu(m ?? 'missing');
     })();
     return () => {

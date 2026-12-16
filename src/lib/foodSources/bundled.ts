@@ -16,6 +16,7 @@ import { BUNDLE_BUILT_AT, BUNDLE_FILE, bundleAssetId } from './bundleAsset';
 import { rankBundleRows } from './bundleText';
 import { searchWords } from './text';
 import type { OnlineFood } from './types';
+import { logError } from '@/lib/errorLog';
 
 export { BUNDLE_FILE };
 
@@ -142,6 +143,7 @@ let opening: Promise<BundleDb | null> | null = null;
 export function openBundle(): Promise<BundleDb | null> {
   opening ??= open().catch((e: unknown) => {
     console.warn('USDA bundle unavailable, falling back to online search', e);
+    logError('food database', e);
     return null;
   });
   return opening;

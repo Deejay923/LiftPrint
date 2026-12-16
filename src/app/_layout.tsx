@@ -15,6 +15,7 @@ import { sweepPhotoFiles } from '@/db/photoSweep';
 import { migrateDb } from '@/db/schema';
 import { HealthProvider } from '@/health/HealthContext';
 import { appVersionLabel, deviceLabel } from '@/lib/appInfo';
+import { installErrorHandlers, logError } from '@/lib/errorLog';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
 import { SettingsProvider } from '@/state/SettingsContext';
@@ -22,6 +23,8 @@ import { UndoProvider } from '@/state/UndoContext';
 import { space, useTheme } from '@/theme';
 
 export const DB_NAME = 'fitness.db';
+
+installErrorHandlers();
 
 /** Deep links (e.g. tapping the workout notification) open on top of the tabs, so back works. */
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -103,7 +106,8 @@ function PhotoSweep() {
   const db = useSQLiteContext();
   useEffect(() => {
     clearCachedBackups();
-    void sweepPhotoFiles(db).catch(() => {
+    void sweepPhotoFiles(db).catch((e: unknown) => {
+      logError('photo cleanup', e);
       // Best effort: a leftover file costs a little space and is tried again next launch.
     });
   }, [db]);
@@ -112,6 +116,7 @@ function PhotoSweep() {
 
 /** Shown instead of a blank screen if anything below the root throws. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => logError('crash screen', error), [error]);
   const details = `${error.name}: ${error.message}\n\nLiftPrint ${appVersionLabel()}\n${deviceLabel()}\n\n${error.stack ?? ''}`;
   return (
     <SafeAreaProvider>

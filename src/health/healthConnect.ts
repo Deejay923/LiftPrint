@@ -22,6 +22,7 @@ import {
 import type { RecordResult } from 'react-native-health-connect';
 
 import { parseLocalDate, toLocalDate, addDays } from '@/lib/dates';
+import { logError } from '@/lib/errorLog';
 import type { SleepSessionLike } from '@/lib/health';
 
 export type HealthRecordType =
@@ -96,7 +97,8 @@ export async function getHealthStatus(): Promise<HealthStatus> {
     if (!(await initialize())) return { kind: 'unavailable' };
     const permissions = await getGrantedPermissions();
     return { kind: 'available', granted: grantedReadTypes(permissions), history: hasHistoryPermission(permissions) };
-  } catch {
+  } catch (e) {
+    logError('Health Connect status', e);
     return { kind: 'unavailable' };
   }
 }
@@ -117,7 +119,8 @@ export function openHealthSettings() {
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
   try {
     return await fn();
-  } catch {
+  } catch (e) {
+    logError('Health Connect read', e);
     return null;
   }
 }

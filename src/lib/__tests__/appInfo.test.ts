@@ -50,6 +50,11 @@ describe('feedback email', () => {
     expect(body.indexOf('What happened')).toBeLessThan(body.indexOf('---'));
   });
 
+  it('adds recent errors only when there are some', () => {
+    expect(feedbackBody(version, device, '')).not.toContain('Recent errors');
+    expect(feedbackBody(version, device, 'health sync: boom')).toMatch(/Recent errors.*\nhealth sync: boom$/);
+  });
+
   it('builds an encoded mailto link to the feedback address', () => {
     const url = feedbackMailto(version, device);
     expect(url.startsWith(`mailto:${FEEDBACK_EMAIL}?subject=`)).toBe(true);

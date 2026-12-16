@@ -28,6 +28,7 @@ import { diaryEvents } from '@/state/events';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useUndo } from '@/state/UndoContext';
 import { space, touch, useTheme } from '@/theme';
+import { logError } from '@/lib/errorLog';
 
 type Tab = 'recent' | 'mine' | 'meals';
 
@@ -77,7 +78,8 @@ export default function AddFood() {
       .then((r) => {
         if (queryRef.current === text) setResults(r);
       })
-      .catch(() => {
+      .catch((e: unknown) => {
+        logError('food search', e);
         if (queryRef.current === text) setResults([]);
       });
   };

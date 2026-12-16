@@ -1,6 +1,8 @@
 import Constants from 'expo-constants';
 import { Linking, Platform, Share } from 'react-native';
 
+import { formatErrors } from '@/lib/errorLog';
+
 /** Where "Send feedback" goes. The one place to change it. */
 export const FEEDBACK_EMAIL = 'david.morrison923@gmail.com';
 
@@ -34,7 +36,7 @@ export function feedbackSubject(version = appVersionLabel()): string {
 }
 
 /** The pre-filled message: room to type first, then what's needed to reproduce a bug. */
-export function feedbackBody(version = appVersionLabel(), device = deviceLabel()): string {
+export function feedbackBody(version = appVersionLabel(), device = deviceLabel(), errors = formatErrors()): string {
   return [
     'What happened, or what would you change? Screenshots help: attach them here.',
     '',
@@ -43,6 +45,7 @@ export function feedbackBody(version = appVersionLabel(), device = deviceLabel()
     '---',
     `LiftPrint ${version}`,
     device,
+    ...(errors ? ['', "Recent errors (delete anything you'd rather not send):", errors] : []),
   ].join('\n');
 }
 

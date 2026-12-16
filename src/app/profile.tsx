@@ -341,8 +341,10 @@ export default function Profile() {
       <SectionTitle>Feedback</SectionTitle>
       <Card>
         <T variant="small" muted>
-          Found a bug or want something changed? This opens an email with your app version and phone model filled in.
-          Add screenshots in the email app. Nothing is sent until you press send.
+          Found a bug or want something changed? This opens an email with your app version and phone model filled in, and,
+          if something has failed lately, the app&apos;s recent error messages. Those are kept on this phone until you send
+          them. Your workouts, food and health numbers aren&apos;t attached. Read it first and delete anything you&apos;d rather
+          not share: nothing is sent until you press send. Add screenshots in the email app.
         </T>
         <Button title="Send feedback" onPress={() => void sendFeedback()} testID="send-feedback" />
         <Button title="Share another way" variant="ghost" onPress={() => void shareFeedback()} />

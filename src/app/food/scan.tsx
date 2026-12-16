@@ -18,6 +18,7 @@ import { canonicalBarcode, isValidBarcode } from '@/lib/barcode';
 import { lookupBarcode } from '@/lib/foodSources/lookup';
 import { parseMeal } from '@/db/types';
 import { space, useTheme } from '@/theme';
+import { logError } from '@/lib/errorLog';
 
 export default function ScanFood() {
   const db = useSQLiteContext();
@@ -70,8 +71,9 @@ export default function ScanFood() {
         setStatus({ text: r.message, code });
         locked.current = false;
       }
-    } catch {
+    } catch (e) {
       if (!mine.signal.aborted) {
+        logError('barcode lookup', e);
         setStatus({ text: "Couldn't look that up.", code });
         locked.current = false;
       }
