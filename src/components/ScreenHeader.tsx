@@ -14,6 +14,7 @@ export function ScreenHeader({ title, right, onBack }: { title: string; right?: 
         onPress={onBack ?? (() => router.back())}
         accessibilityRole="button"
         accessibilityLabel="Back"
+        testID="screen-back"
         style={styles.iconBtn}
       >
         <T variant="title">‹</T>

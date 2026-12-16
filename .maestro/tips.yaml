@@ -63,7 +63,11 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "tip-switch-calories"
     checked: true
-- back
+# The header's back arrow, not the system back key: that press was sometimes lost, leaving Profile open.
+- tapOn:
+    id: "screen-back"
+- assertVisible:
+    id: "open-profile"
 - scrollUntilVisible:
     element:
       id: "tip-calories"
