@@ -20,6 +20,7 @@ import {
   draftFromWorkout,
   latestBodyweightKg,
   loadWorkout,
+  plannedHitFailure,
   saveWorkoutEdit,
   type DraftWorkoutExercise,
   type SetPatch,
@@ -84,6 +85,8 @@ function newSet(weId: string, last: SetData | undefined): SetData {
     target_to_failure: 0,
     target_rir: null,
     rest_after_s: null,
+    hit_failure: 0,
+    target_duration_s: null,
     completed: 1,
     completed_at: null,
   };
@@ -93,6 +96,7 @@ function newSet(weId: string, last: SetData | undefined): SetData {
     id: base.id,
     position: base.position,
     type: last.type === 'warmup' ? 'working' : last.type,
+    hit_failure: plannedHitFailure(last.type === 'warmup' ? 'working' : last.type, last.target_to_failure),
     completed: 1,
     completed_at: null,
   };

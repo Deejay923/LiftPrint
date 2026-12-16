@@ -42,6 +42,7 @@ export interface RoutineSetRow {
   to_failure: number;
   rir: number | null;
   rest_after_s: number | null;
+  target_duration_s: number | null;
 }
 
 export interface RoutineFull {
@@ -58,6 +59,8 @@ export interface DraftSet {
   /** Reps to leave in the tank (null = no target). */
   rir?: number | null;
   rest_after_s: number | null;
+  /** Timed exercises only (plank, cardio, carries). */
+  target_duration_s?: number | null;
 }
 
 export interface DraftExercise {
@@ -165,6 +168,7 @@ export function toDraftSet(s: RoutineSetRow): DraftSet {
     to_failure: Boolean(s.to_failure),
     rir: s.rir,
     rest_after_s: s.rest_after_s,
+    target_duration_s: s.target_duration_s,
   };
 }
 
@@ -191,6 +195,7 @@ export function plannedSets(sets: DraftSet[]): PlannedSet[] {
     target_to_failure: s.to_failure,
     target_rir: s.rir ?? null,
     rest_after_s: s.rest_after_s,
+    target_duration_s: s.target_duration_s ?? null,
   }));
 }
 
@@ -264,8 +269,8 @@ async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<s
       const s = ex.sets[j];
       await db.runAsync(
         `INSERT INTO routine_sets (id, routine_exercise_id, position, type, rep_min, rep_max, to_failure, rir, rest_after_s,
-           created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           target_duration_s, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         newId(),
         reId,
         j,
@@ -275,6 +280,7 @@ async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<s
         s.to_failure ? 1 : 0,
         s.rir ?? null,
         s.rest_after_s,
+        s.target_duration_s ?? null,
         now,
         now,
       );
@@ -424,6 +430,7 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
     target_to_failure: number;
     target_rir: number | null;
     rest_after_s: number | null;
+    target_duration_s: number | null;
     completed: number;
   }>(
     `SELECT s.* FROM sets s JOIN workout_exercises we ON we.id = s.workout_exercise_id
@@ -444,6 +451,7 @@ export async function workoutShape(db: Db, workoutId: string, completedOnly = fa
           to_failure: Boolean(s.target_to_failure),
           rir: s.target_rir,
           rest_after_s: s.rest_after_s,
+          target_duration_s: s.target_duration_s,
         })),
     }))
     .filter((e) => e.sets.length > 0);
@@ -472,6 +480,8 @@ export interface RoutineDiff {
   sets: { name: string; from: number; to: number }[];
   /** Exercises whose set scheme changed. */
   schemes: string[];
+  /** Timed exercises with a different target time. */
+  targets: string[];
   reordered: boolean;
 }
 
@@ -488,8 +498,20 @@ function occurrenceKeys(ids: string[]): string[] {
 }
 
 /**
+ * A working set's target time differs. A workout set without one has no opinion: a workout can't
+ * clear a target, so null only means the exercise was added there by hand.
+ */
+function targetsChanged(routine: DraftSet[], workout: DraftSet[]): boolean {
+  const work = routine.filter((s) => s.type !== 'warmup');
+  return workout
+    .filter((s) => s.type !== 'warmup')
+    .some((s, k) => k < work.length && s.target_duration_s != null && s.target_duration_s !== (work[k].target_duration_s ?? null));
+}
+
+/**
  * Structural differences between a routine and a workout's shape: exercises added or removed,
- * working-set counts, order. Reps, weights and targets never count, so the prompt doesn't nag.
+ * working-set counts, target times, order. Reps, weights and rep targets never count, so the prompt
+ * doesn't nag.
  */
 export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names: Map<string, string>): RoutineDiff {
   const rKeys = occurrenceKeys(routine.exercises.map((e) => e.re.exercise_id));
@@ -511,6 +533,7 @@ export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names:
   const removed = removedKeys.map(nameOf);
   const sets: RoutineDiff['sets'] = [];
   const schemes: string[] = [];
+  const targets: string[] = [];
   rKeys.forEach((k, i) => {
     const j = wKeys.indexOf(k);
     if (j < 0) return;
@@ -518,14 +541,15 @@ export function routineDiff(routine: RoutineFull, shape: DraftExercise[], names:
     const from = workCount(routine.exercises[i].sets.map(toDraftSet));
     const to = workCount(shape[j].sets);
     if (from !== to) sets.push({ name: nameOf(k), from, to });
+    if (targetsChanged(routine.exercises[i].sets.map(toDraftSet), shape[j].sets)) targets.push(nameOf(k));
   });
   const common = wKeys.filter((k) => rKeys.includes(k));
   const reordered = common.join() !== rKeys.filter((k) => wKeys.includes(k)).join();
-  return { added, removed, swapped, sets, schemes, reordered };
+  return { added, removed, swapped, sets, schemes, targets, reordered };
 }
 
 export function diffHasChanges(d: RoutineDiff): boolean {
-  return d.added.length > 0 || d.removed.length > 0 || d.swapped.length > 0 || d.sets.length > 0 || d.schemes.length > 0 || d.reordered;
+  return d.added.length > 0 || d.removed.length > 0 || d.swapped.length > 0 || d.sets.length > 0 || d.schemes.length > 0 || d.targets.length > 0 || d.reordered;
 }
 
 /** "1 exercise added (Dips), Bench Press: 3 → 4 sets." */
@@ -537,6 +561,7 @@ export function describeDiff(d: RoutineDiff): string {
   if (d.removed.length) parts.push(`${d.removed.length} removed (${list(d.removed)})`);
   for (const s of d.sets) parts.push(`${s.name}: ${s.from} → ${s.to} sets`);
   if (d.schemes.length) parts.push(`new scheme for ${list(d.schemes)}`);
+  if (d.targets.length) parts.push(`new target time for ${list(d.targets)}`);
   if (d.reordered) parts.push('new exercise order');
   return parts.length ? `${parts.join(', ')}.` : '';
 }
@@ -570,7 +595,12 @@ export async function updateRoutineFromShape(db: Db, routineId: string, shape: D
       scheme_id: w.scheme_id ?? null,
       sets: [
         ...resize(warm, wantWarm, w.sets.filter((s) => s.type === 'warmup')),
-        ...(newScheme ? wWork : resize(work, wantWork, wWork)),
+        ...(newScheme
+          ? wWork
+          : resize(work, wantWork, wWork).map((s, k) => {
+              const target = wWork[k]?.target_duration_s;
+              return target == null ? s : { ...s, target_duration_s: target };
+            })),
       ],
     };
   });

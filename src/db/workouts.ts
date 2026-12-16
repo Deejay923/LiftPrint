@@ -57,6 +57,10 @@ export interface SetRow {
   target_to_failure: number;
   target_rir: number | null;
   rest_after_s: number | null;
+  /** V11: 1 = went to failure (pre-set from the plan); null on sets logged before. */
+  hit_failure: number | null;
+  /** V11: planned time for a timed exercise. */
+  target_duration_s: number | null;
   completed: number;
   completed_at: string | null;
 }
@@ -80,7 +84,12 @@ export interface PlannedSet {
   target_to_failure: boolean;
   target_rir: number | null;
   rest_after_s: number | null;
+  target_duration_s?: number | null;
 }
+
+/** Whether a new set starts marked "went to failure": planned to failure, and not a warm-up. */
+export const plannedHitFailure = (type: SetType, toFailure: number | boolean): number =>
+  type !== 'warmup' && toFailure ? 1 : 0;
 
 /** Fields the logging screen can change on a set. */
 export type SetPatch = Partial<
@@ -102,6 +111,7 @@ export type SetPatch = Partial<
     | 'speed_kmh'
     | 'resistance'
     | 'rest_after_s'
+    | 'hit_failure'
   >
 >;
 
@@ -122,6 +132,7 @@ const SET_PATCH_COLUMNS = [
   'speed_kmh',
   'resistance',
   'rest_after_s',
+  'hit_failure',
 ] as const;
 
 /** Values copied from the previous set when a set is added (targets and what was typed). */
@@ -140,6 +151,7 @@ const COPY_COLUMNS = [
   'target_to_failure',
   'target_rir',
   'rest_after_s',
+  'target_duration_s',
 ] as const;
 
 export class ActiveWorkoutExistsError extends Error {}
@@ -342,6 +354,8 @@ const SET_VALUE_COLUMNS = [
   'target_to_failure',
   'target_rir',
   'rest_after_s',
+  'hit_failure',
+  'target_duration_s',
 ] as const;
 
 /**
@@ -592,8 +606,8 @@ async function insertPlannedSets(
     await db.runAsync(
       `INSERT INTO sets (id, workout_exercise_id, position, type, weight_kg, weight_input, input_unit,
          right_weight_kg, right_weight_input, incline_pct, speed_kmh, resistance, target_rep_min, target_rep_max,
-         target_to_failure, target_rir, rest_after_s, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         target_to_failure, target_rir, rest_after_s, hit_failure, target_duration_s, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       newId(),
       weId,
       position + i,
@@ -612,6 +626,8 @@ async function insertPlannedSets(
       p.target_to_failure ? 1 : 0,
       p.target_rir,
       p.rest_after_s,
+      plannedHitFailure(p.type, p.target_to_failure),
+      p.target_duration_s ?? null,
       now,
       now,
     );
@@ -701,8 +717,8 @@ export async function addWarmups(db: Db, weId: string, steps: WarmupStep[], unit
       const w = makeStoredWeight(steps[i].weight, unit);
       await db.runAsync(
         `INSERT INTO sets (id, workout_exercise_id, position, type, weight_kg, weight_input, input_unit,
-           target_rep_min, target_rep_max, rest_after_s, created_at, updated_at)
-         VALUES (?, ?, ?, 'warmup', ?, ?, ?, ?, ?, ?, ?, ?)`,
+           target_rep_min, target_rep_max, rest_after_s, hit_failure, created_at, updated_at)
+         VALUES (?, ?, ?, 'warmup', ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
         newId(),
         weId,
         i,
@@ -749,6 +765,7 @@ export async function replaceExercise(
       target_to_failure: Boolean(s.target_to_failure),
       target_rir: s.target_rir,
       rest_after_s: s.rest_after_s,
+      target_duration_s: s.target_duration_s,
     }));
     await db.runAsync(`DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0`, weId);
     if (sets.length === open.length) {
@@ -782,7 +799,7 @@ export async function replaceExercise(
 /** Sets a new rep range on an exercise's working sets that aren't ticked yet. */
 export async function setRepRange(db: Db, weId: string, min: number, max: number): Promise<void> {
   await db.runAsync(
-    `UPDATE sets SET target_rep_min = ?, target_rep_max = ?, target_to_failure = 0, updated_at = ?
+    `UPDATE sets SET target_rep_min = ?, target_rep_max = ?, target_to_failure = 0, hit_failure = 0, updated_at = ?
      WHERE workout_exercise_id = ? AND completed = 0 AND type = 'working'`,
     min,
     max,
@@ -834,12 +851,14 @@ export async function addSet(db: Db, weId: string): Promise<SetRow> {
       `SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position DESC LIMIT 1`,
       weId,
     );
-    const cols = ['id', 'workout_exercise_id', 'position', ...COPY_COLUMNS, 'created_at', 'updated_at'];
+    const cols = ['id', 'workout_exercise_id', 'position', ...COPY_COLUMNS, 'hit_failure', 'created_at', 'updated_at'];
     const values = [
       id,
       weId,
       (last?.position ?? -1) + 1,
       ...COPY_COLUMNS.map((c) => (last ? last[c] : c === 'type' ? 'working' : c === 'target_to_failure' ? 0 : null)),
+      // From the plan, not copied: how the last set went says nothing about this one.
+      plannedHitFailure(last?.type === 'warmup' ? 'working' : (last?.type ?? 'working'), last?.target_to_failure ?? 0),
       now,
       now,
     ];

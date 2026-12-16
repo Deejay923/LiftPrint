@@ -28,6 +28,8 @@ const set = (p: Partial<SetRow>): SetRow => ({
   rest_after_s: null,
   completed: 1,
   completed_at: null,
+  hit_failure: null,
+  target_duration_s: null,
   ...p,
 });
 

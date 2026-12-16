@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -449,6 +449,16 @@ CREATE TABLE IF NOT EXISTS body_measurements (
 );
 `;
 
+/**
+ * V11: hit_failure records that a set did go to failure (null on sets from before, which show
+ * nothing); target_duration_s is the planned time per set of a timed exercise.
+ */
+const V11_COLUMNS = [
+  { table: 'sets', name: 'hit_failure', type: 'INTEGER' },
+  { table: 'sets', name: 'target_duration_s', type: 'INTEGER' },
+  { table: 'routine_sets', name: 'target_duration_s', type: 'INTEGER' },
+] as const;
+
 /** Tables whose deletes aren't remembered: Health Connect re-imports health_days, the user never deletes them. */
 const NO_TOMBSTONES: readonly TableName[] = ['health_days'];
 
@@ -582,7 +592,20 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 10;
   }
-  // Future: if (version < 11) { ... version = 11; }
+  if (version < 11) {
+    await db.withTransactionAsync(async () => {
+      // Each ALTER is skipped if its column exists already (see V3).
+      for (const col of V11_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(`PRAGMA user_version = 11`);
+    });
+    version = 11;
+  }
+  // Future: if (version < 12) { ... version = 12; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

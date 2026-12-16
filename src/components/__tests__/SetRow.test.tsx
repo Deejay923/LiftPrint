@@ -56,6 +56,8 @@ const set = (p: Partial<SetData> = {}): SetData => ({
   rest_after_s: 120,
   completed: 0,
   completed_at: null,
+  hit_failure: null,
+  target_duration_s: null,
   ...p,
 });
 

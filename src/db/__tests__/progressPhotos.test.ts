@@ -40,7 +40,7 @@ describe('migration to v10', () => {
     await db.runAsync(`INSERT INTO progress_photos VALUES ('a', '2026-12-01', 'progress-photos/a.jpg', 'hi', 'x', 'x')`);
     await migrateDb(db);
     expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(10);
+    expect(SCHEMA_VERSION).toBe(11);
     expect(await getPhoto(db, 'a')).toEqual({ id: 'a', date: '2026-12-01', file: 'progress-photos/a.jpg', pose: null, note: 'hi' });
   });
 
@@ -48,7 +48,7 @@ describe('migration to v10', () => {
     const db = await freshDb();
     await db.execAsync(`PRAGMA user_version = 9`);
     await migrateDb(db); // the column is already there
-    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(10);
+    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(SCHEMA_VERSION);
   });
 });
 

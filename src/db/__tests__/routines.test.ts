@@ -229,6 +229,7 @@ describe('routines', () => {
         swapped: [{ from: 'Cable Fly', to: 'Dips' }],
         sets: [{ name: 'Bench Press (Barbell)', from: 3, to: 4 }],
         schemes: [],
+        targets: [],
         reordered: false,
       });
       expect(describeDiff(diff)).toBe('Cable Fly → Dips, Bench Press (Barbell): 3 → 4 sets.');
