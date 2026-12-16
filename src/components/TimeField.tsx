@@ -42,6 +42,8 @@ export function useTimeInput(value: number | null, onChange: (seconds: number | 
       if (seconds !== value) onChange(seconds);
     },
     onFocus: () => setState((s) => ({ ...s, fresh: true })),
+    // A field stays focused after the keyboard is hidden, so tapping it again sends no focus event.
+    onPressIn: () => setState((s) => ({ ...s, fresh: true })),
     // "1:90" reads back as 2:30 once you leave the field.
     onBlur: () => setState((s) => ({ ...s, digits: digitsFor(s.value) })),
     keyboardType: 'number-pad' as const,
@@ -55,6 +57,7 @@ export function TimeField({
   onChangeSeconds,
   onFocus,
   onBlur,
+  onPressIn,
   ...props
 }: Omit<TextInputProps, 'value' | 'onChangeText'> & {
   seconds: number | null;
@@ -68,6 +71,10 @@ export function TimeField({
       onFocus={(e) => {
         time.onFocus();
         onFocus?.(e);
+      }}
+      onPressIn={(e) => {
+        time.onPressIn();
+        onPressIn?.(e);
       }}
       onBlur={(e) => {
         time.onBlur();

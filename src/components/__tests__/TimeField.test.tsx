@@ -58,6 +58,15 @@ describe('TimeField', () => {
     expect(field().props.value).toBe('0:45');
   });
 
+  it('starts over when an already focused field is tapped again', async () => {
+    await render(<Harness initial={180} />);
+    await fireEvent(field(), 'focus');
+    await type('4');
+    await fireEvent(field(), 'pressIn');
+    await type('5');
+    expect(field().props.value).toBe('0:05');
+  });
+
   it('works wherever the caret is', async () => {
     await render(<Harness initial={null} />);
     for (const k of '13') await type(k);
