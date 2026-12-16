@@ -1,6 +1,7 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import {
   FoodEmptySection,
@@ -68,6 +69,8 @@ function spanFor(range: TimeRange, today: string, first: string | null): Span {
   const from = start > today ? today : start;
   return { from, to: today, mode: bucketMode(from, today) };
 }
+
+const FOCUS_DELAY_MS = 500;
 
 /** Card order on screen. */
 const HEALTH_ORDER: HealthField[] = ['steps', 'sleep_min', 'resting_hr', 'body_fat_pct', 'vo2max', 'active_kcal'];
@@ -174,24 +177,48 @@ export default function Progress() {
     return () => offs.forEach((off) => off());
   }, [load, loadScore]);
 
+  // A metric screen's "See trend in Progress" arrives with ?focus=<metric>: scroll to its chart.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const tops = useRef<Record<string, number>>({});
+  useEffect(() => {
+    if (!focus) return;
+    // Waits for the charts above to load and settle, which moves the one we want.
+    const timer = setTimeout(() => {
+      const y = tops.current[focus];
+      if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
+      router.setParams({ focus: undefined });
+    }, FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [focus]);
+  const markTop = (metric: string, e: LayoutChangeEvent) => {
+    tops.current[metric] = e.nativeEvent.layout.y;
+  };
+
   // Any food at all, even if it's only today so far: the section explains why there's no bar yet.
   const loggedFood = data?.food.buckets.some((b) => b.days.length > 0) ?? false;
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <TabTitle title="Progress" />
       {score ? <WeeklyScoresSection data={score} /> : null}
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (
         <>
           {healthHidden.includes('weight') ? null : (
-            <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+            <View onLayout={(e) => markTop('weight', e)}>
+              <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+            </View>
           )}
           <PhotosSection count={photos.count} newest={photos.newest} onAdd={addPhoto.add} busy={addPhoto.busy} />
           {data.health.length > 0 ? (
             // Keyed by range so a tapped bar doesn't carry over to a different week.
             data.health
               .filter((card) => !healthHidden.includes(card.field))
-              .map((card) => <HealthSection key={`${card.field}-${data.range}`} card={card} />)
+              .map((card) => (
+                <View key={`${card.field}-${data.range}`} onLayout={(e) => markTop(card.field, e)}>
+                  <HealthSection card={card} />
+                </View>
+              ))
           ) : (
             <HealthEmptySection />
           )}

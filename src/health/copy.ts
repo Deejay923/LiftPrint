@@ -1,3 +1,5 @@
+import type { HealthMetric } from '@/lib/healthCards';
+
 /**
  * User-facing explanations for health data. Active calories are shown for interest only
  * and never change the food budget; the app explains why rather than hiding the number.
@@ -18,3 +20,16 @@ export const CONNECT_BODY =
   'Connect Health Connect to read steps, active calories, weigh-ins, sleep and more from your watch, scale or other apps. Read-only; nothing is written back.';
 export const NEEDS_UPDATE = 'Health Connect needs an update from the Play Store before steps and weight can show here.';
 export const PLAY_STORE_URL = 'market://details?id=com.google.android.apps.healthdata';
+
+const READING_NOTE = 'Readings come now and then, so this shows the latest one on or before the day. With several in a day, the last one counts.';
+
+/** How each number on a metric screen is worked out. */
+export const METRIC_NOTES: Record<HealthMetric, readonly string[]> = {
+  steps: ['The day\'s total from Health Connect, which counts a phone and a watch recording the same walk only once.'],
+  sleep_min: ['Each night counts on the day you wake up, and naps that day add to it. Time awake is left out, as your sleep app records it.'],
+  resting_hr: ['The day\'s average of the resting heart rate your watch or app reports to Health Connect.'],
+  weight: ['Weigh-ins you typed in LiftPrint and ones from Health Connect. Your own entry wins on the same day.', READING_NOTE],
+  body_fat_pct: [READING_NOTE, 'Home scales and watches estimate body fat roughly. Follow the direction over weeks, not one number.'],
+  vo2max: [READING_NOTE, 'VO2 max is your watch\'s estimate of aerobic fitness. It changes slowly.'],
+  active_kcal: ACTIVE_KCAL_WHY,
+};

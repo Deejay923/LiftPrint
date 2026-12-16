@@ -1,5 +1,6 @@
+import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, RefreshControl, View } from 'react-native';
+import { AppState, Linking, Pressable, RefreshControl, View } from 'react-native';
 
 import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { DateSwitcher } from '@/components/DateSwitcher';
@@ -143,12 +144,17 @@ function MetricCard({
   unit: WeightUnit;
 }) {
   const day = data ? metricOnDay(metric, data, live) : null;
+  const open = () => router.push({ pathname: '/health/[metric]', params: { metric, date } } as unknown as Href);
   return (
-    <Card testID={`health-card-${metric}`}>
+    // Touch anywhere; screen readers use the title button, so the values stay readable on their own.
+    <Pressable accessible={false} onPress={open} testID={`health-card-${metric}`}>
+    <Card>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="small" muted weight="600">
-          {METRIC_TITLE[metric].toUpperCase()}
-        </T>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${METRIC_TITLE[metric]}. Details`} testID={`health-open-${metric}`} onPress={open} hitSlop={12}>
+          <T variant="small" muted weight="600">
+            {METRIC_TITLE[metric].toUpperCase()} ›
+          </T>
+        </Pressable>
         {metric === 'sleep_min' ? (
           <T variant="caption" muted>
             {sleepLabel(date)}
@@ -178,5 +184,6 @@ function MetricCard({
       ) : null}
       {metric === 'active_kcal' ? <ActiveKcalNote /> : null}
     </Card>
+    </Pressable>
   );
 }

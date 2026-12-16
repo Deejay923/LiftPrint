@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,6 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
   type RefreshControlProps,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
@@ -26,8 +27,11 @@ export function Screen({
   edges = ['top'],
   contentStyle,
   refreshControl,
+  scrollRef,
 }: {
   children: ReactNode;
+  /** To scroll a scrolling screen from code. */
+  scrollRef?: Ref<ScrollViewInstance>;
   scroll?: boolean;
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
@@ -42,7 +46,7 @@ export function Screen({
         // Shrinks the scroll area above the keyboard, so the focused field can scroll into view;
         // the offset leaves a small gap between the field and the keyboard.
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.xl} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
+          <ScrollView ref={scrollRef} contentContainerStyle={inner} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
