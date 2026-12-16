@@ -33,7 +33,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
   const patch = (j: number, p: Partial<SchemeSet>) => onChange(sets.map((s, k) => (k === j ? { ...s, ...p } : s)));
 
   /** A typed value: also given to the sets below that matched the old one. */
-  const type = (j: number, field: FlowField, value: number | null) => {
+  const typeInto = (j: number, field: FlowField, value: number | null) => {
     const key = `${j}:${field}:${sets.length}`;
     if (editing.current?.key !== key) editing.current = { key, followers: followers(sets, j, field) };
     const also = editing.current.followers;
@@ -99,9 +99,9 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
           {reps ? (
             <>
               <Row gap={space.xs} style={{ flex: 2 }}>
-                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => type(j, 'rep_min', v)} onDone={endEdit} label="Min reps" testID="routine-rep-min" />
+                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_min', v)} onDone={endEdit} label="Min reps" testID="routine-rep-min" />
                 <T muted>–</T>
-                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => type(j, 'rep_max', v)} onDone={endEdit} label="Max reps" testID="routine-rep-max" />
+                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_max', v)} onDone={endEdit} label="Max reps" testID="routine-rep-max" />
               </Row>
               <Pressable
                 onPress={() => patch(j, { to_failure: !s.to_failure })}
@@ -117,11 +117,11 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
             </>
           ) : (
             <View style={{ flex: 1.2 }}>
-              <PlanTimeField value={s.target_duration_s ?? null} onCommit={(v) => type(j, 'target_duration_s', v)} onDone={endEdit} label="Target time" testID="routine-target" />
+              <PlanTimeField value={s.target_duration_s ?? null} onCommit={(v) => typeInto(j, 'target_duration_s', v)} onDone={endEdit} label="Target time" testID="routine-target" />
             </View>
           )}
           <View style={{ flex: 1.2 }}>
-            <PlanTimeField value={s.rest_after_s} onCommit={(v) => type(j, 'rest_after_s', v)} onDone={endEdit} label="Rest" testID="routine-rest" />
+            <PlanTimeField value={s.rest_after_s} onCommit={(v) => typeInto(j, 'rest_after_s', v)} onDone={endEdit} label="Rest" testID="routine-rest" />
           </View>
         </View>
       ))}

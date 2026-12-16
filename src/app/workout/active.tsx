@@ -13,16 +13,16 @@ import { SchemePickerSheet } from '@/components/SchemePickerSheet';
 import { RestBar } from '@/components/RestBar';
 import { COL, SetRow, STRIPE } from '@/components/SetRow';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
+import { setTypeOptions } from '@/components/setMenu';
 import { Button, Card, EmptyState, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { workoutShape } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
-import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
-import { hasReps, isCompound, isUnilateral } from '@/lib/exercise';
+import { isCompound, isUnilateral } from '@/lib/exercise';
 import { firstTimeGuidance } from '@/lib/guidance';
 import { photoUri } from '@/lib/photos';
 import { alignPrevious } from '@/lib/previous';
@@ -164,17 +164,7 @@ export default function ActiveWorkout() {
   const setMenuOptions = (): SheetOption[] => {
     if (!setMenu) return [];
     const { set, entry } = setMenu;
-    const opts: SheetOption[] = SET_TYPES.map((t) => ({
-      label: SET_TYPE_LABEL[t],
-      detail: SET_TYPE_HELP[t],
-      selected: set.type === t,
-      // A warm-up never counts as taken to failure.
-      onPress: () => aw.patchSet(set.id, { type: t, ...(t === 'warmup' ? { hit_failure: 0 } : {}) }),
-    }));
-    if (set.type !== 'warmup' && hasReps(entry.exercise)) {
-      const failed = set.hit_failure === 1;
-      opts.push({ label: 'Went to failure', selected: failed, onPress: () => aw.patchSet(set.id, { hit_failure: failed ? 0 : 1 }) });
-    }
+    const opts = setTypeOptions(set, entry.exercise, (p) => aw.patchSet(set.id, p));
     if (isUnilateral(entry.exercise) && entry.exercise.log_type === 'weight_reps') {
       opts.push(
         set.right_weight_kg == null

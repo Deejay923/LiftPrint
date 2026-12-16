@@ -87,6 +87,10 @@ export interface PlannedSet {
   target_duration_s?: number | null;
 }
 
+/** The type of a set added after `last`: a warm-up is followed by work. */
+export const addedSetType = (last: Pick<SetRow, 'type'> | null | undefined): SetType =>
+  !last || last.type === 'warmup' ? 'working' : last.type;
+
 /** Whether a new set starts marked "went to failure": planned to failure, and not a warm-up. */
 export const plannedHitFailure = (type: SetType, toFailure: number | boolean): number =>
   type !== 'warmup' && toFailure ? 1 : 0;
@@ -851,19 +855,18 @@ export async function addSet(db: Db, weId: string): Promise<SetRow> {
       `SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position DESC LIMIT 1`,
       weId,
     );
+    const type = addedSetType(last);
     const cols = ['id', 'workout_exercise_id', 'position', ...COPY_COLUMNS, 'hit_failure', 'created_at', 'updated_at'];
     const values = [
       id,
       weId,
       (last?.position ?? -1) + 1,
-      ...COPY_COLUMNS.map((c) => (last ? last[c] : c === 'type' ? 'working' : c === 'target_to_failure' ? 0 : null)),
+      ...COPY_COLUMNS.map((c) => (c === 'type' ? type : last ? last[c] : c === 'target_to_failure' ? 0 : null)),
       // From the plan, not copied: how the last set went says nothing about this one.
-      plannedHitFailure(last?.type === 'warmup' ? 'working' : (last?.type ?? 'working'), last?.target_to_failure ?? 0),
+      plannedHitFailure(type, last?.target_to_failure ?? 0),
       now,
       now,
     ];
-    // A copied warm-up becomes a working set: the next set after a warm-up is usually work.
-    if (last?.type === 'warmup') values[3] = 'working';
     await db.runAsync(
       `INSERT INTO sets (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
       ...(values as (string | number | null)[]),

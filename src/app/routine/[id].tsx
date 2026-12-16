@@ -79,6 +79,12 @@ export default function RoutineBuilder() {
     });
   }, [db, id, isNew]);
 
+  // Read by the picker callback below without making it re-run on every change.
+  const exercisesRef = useRef(exercises);
+  useEffect(() => {
+    exercisesRef.current = exercises;
+  }, [exercises]);
+
   const change = (fn: (items: Item[]) => Item[]) => {
     setItems(fn);
     setDirty(true);
@@ -106,7 +112,7 @@ export default function RoutineBuilder() {
         const all = await listSchemes(db);
         const rows = (await Promise.all(sel.ids.map((x) => getExercise(db, x)))).filter((r): r is ExerciseRow => r != null);
         setExercises((m) => ({ ...m, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
-        const known = { ...exercises, ...Object.fromEntries(rows.map((r) => [r.id, r])) };
+        const known = { ...exercisesRef.current, ...Object.fromEntries(rows.map((r) => [r.id, r])) };
         setItems((list) => {
           const next = [...list];
           for (const r of rows) {
@@ -121,7 +127,7 @@ export default function RoutineBuilder() {
         });
         setDirty(true);
       })();
-    }, [db, exercises, settings, swapExercise]),
+    }, [db, settings, swapExercise]),
   );
 
   /** Turns the guard off for one deliberate exit (Save, or Discard in the dialog). */

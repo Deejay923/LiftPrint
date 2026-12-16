@@ -13,10 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dialog } from '@/components/Dialog';
 import { COL, SetRow, STRIPE } from '@/components/SetRow';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
+import { setTypeOptions } from '@/components/setMenu';
 import { Button, Card, EmptyState, Field, Row, T } from '@/components/ui';
 import { getExercise, type ExerciseRow } from '@/db/exercises';
-import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import {
+  addedSetType,
   draftFromWorkout,
   latestBodyweightKg,
   loadWorkout,
@@ -29,7 +30,7 @@ import {
 } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { toLocalDate } from '@/lib/dates';
-import { hasReps, isUnilateral } from '@/lib/exercise';
+import { isUnilateral } from '@/lib/exercise';
 import { newId } from '@/lib/id';
 import { needsBodyweight } from '@/lib/load';
 import { setLabels } from '@/lib/setFormat';
@@ -95,8 +96,8 @@ function newSet(weId: string, last: SetData | undefined): SetData {
     ...last,
     id: base.id,
     position: base.position,
-    type: last.type === 'warmup' ? 'working' : last.type,
-    hit_failure: plannedHitFailure(last.type === 'warmup' ? 'working' : last.type, last.target_to_failure),
+    type: addedSetType(last),
+    hit_failure: plannedHitFailure(addedSetType(last), last.target_to_failure),
     completed: 1,
     completed_at: null,
   };
@@ -292,18 +293,8 @@ export default function EditWorkout() {
   const setMenuOptions = (): SheetOption[] => {
     if (!setMenu || !menuSet) return [];
     const { ex } = setMenu;
-    const exercise = exercises[draft.exercises[ex].exercise_id];
-    const failed = menuSet.hit_failure === 1;
     return [
-      ...SET_TYPES.map((t) => ({
-        label: SET_TYPE_LABEL[t],
-        detail: SET_TYPE_HELP[t],
-        selected: menuSet.type === t,
-        onPress: () => patchSet(menuSet.id, { type: t, ...(t === 'warmup' ? { hit_failure: 0 } : {}) }),
-      })),
-      ...(menuSet.type !== 'warmup' && exercise && hasReps(exercise)
-        ? [{ label: 'Went to failure', selected: failed, onPress: () => patchSet(menuSet.id, { hit_failure: failed ? 0 : 1 }) }]
-        : []),
+      ...setTypeOptions(menuSet, exercises[draft.exercises[ex].exercise_id], (p) => patchSet(menuSet.id, p)),
       {
         label: 'Delete set',
         destructive: true,
