@@ -4,10 +4,11 @@ import { Row, T } from '@/components/ui';
 import { addDays, formatDateLabel, toLocalDate } from '@/lib/dates';
 import { space, touch, useTheme } from '@/theme';
 
-/** ‹ Today ›. Tapping the label jumps back to today; future dates are allowed. */
-export function DateSwitcher({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+/** ‹ Today ›. Tapping the label jumps back to today; future dates are allowed unless `max` is given. */
+export function DateSwitcher({ date, onChange, max }: { date: string; onChange: (date: string) => void; max?: string }) {
   const { c } = useTheme();
   const today = toLocalDate();
+  const atMax = max !== undefined && date >= max;
   return (
     <Row style={{ justifyContent: 'space-between' }}>
       <Pressable
@@ -32,7 +33,9 @@ export function DateSwitcher({ date, onChange }: { date: string; onChange: (date
         accessibilityRole="button"
         accessibilityLabel="Next day"
         testID="date-next"
-        style={styles.arrow}
+        style={[styles.arrow, atMax && { opacity: 0.3 }]}
+        disabled={atMax}
+        accessibilityState={{ disabled: atMax }}
         onPress={() => onChange(addDays(date, 1))}
       >
         <T variant="heading">›</T>

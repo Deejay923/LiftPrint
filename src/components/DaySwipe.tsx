@@ -18,16 +18,19 @@ const SLIDE_MS = 90;
 /**
  * Swipe sideways to page through days: finger right = previous day, left = next day.
  * A shortcut for the ‹ › arrows of DateSwitcher, which stay the accessible way to do it.
- * Future days are allowed, as with the arrows.
+ * Future days are allowed unless `max` is given, as with the arrows.
  */
 export function DaySwipe({
   date,
   onChange,
   style,
   children,
+  max,
 }: {
   date: string;
   onChange: (date: string) => void;
+  /** The last day that can be swiped to (none = no limit). */
+  max?: string;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -36,6 +39,8 @@ export function DaySwipe({
   const tx = useSharedValue(0);
   /** Set when a swipe changed the day, so the new day slides in from the opposite side. */
   const incoming = useRef<1 | -1 | null>(null);
+
+  const atMax = max !== undefined && date >= max;
 
   const commit = (dir: 1 | -1) => {
     void Haptics.selectionAsync();
@@ -64,7 +69,7 @@ export function DaySwipe({
     onDeactivate: (e) => {
       'worklet';
       const outcome = swipeOutcome(e.translationX, e.velocityX, width);
-      if (outcome === 'cancel') {
+      if (outcome === 'cancel' || (outcome === 'next' && atMax)) {
         tx.set(reduceMotion ? 0 : withSpring(0, { damping: 20, stiffness: 300 }));
         return;
       }

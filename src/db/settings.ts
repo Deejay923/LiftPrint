@@ -3,6 +3,7 @@ import type { BodyProfile, Experience } from '@/lib/tdee';
 import { DEFAULT_BAR, DEFAULT_PLATES } from '@/lib/plates';
 import { DEFAULT_COMPOUND_SCHEME, DEFAULT_ISOLATION_SCHEME } from '@/lib/schemes';
 import type { TipRule } from '@/lib/tips';
+import type { HealthMetric } from '@/lib/healthCards';
 import { DEFAULT_WEEKLY_TARGETS, mergeWeeklyTargets, type WeeklyTargets } from '@/lib/weeklyScore';
 import type { WeightUnit } from '@/lib/units';
 
@@ -58,6 +59,8 @@ export interface Settings {
   /** Weekly score targets (stage 7d). 0 = that row is off; workouts null = Auto. */
   weeklyTargets: WeeklyTargets;
   profile: BodyProfile | null;
+  /** Health metrics the user hid: no card on Health and no chart on Progress. */
+  healthHidden: HealthMetric[];
 }
 
 export type NutritionMode = 'full' | 'kcalProtein';
@@ -96,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tipsOff: [],
   weeklyTargets: DEFAULT_WEEKLY_TARGETS,
   profile: null,
+  healthHidden: [],
 };
 
 const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];

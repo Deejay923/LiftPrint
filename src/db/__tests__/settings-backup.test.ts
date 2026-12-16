@@ -166,3 +166,12 @@ describe('backup safety', () => {
     );
   });
 });
+
+it('keeps hidden health cards through a backup, and starts with none hidden', async () => {
+  const db = await freshDb();
+  expect((await loadSettings(db)).healthHidden).toEqual([]);
+  await saveSettings(db, { healthHidden: ['vo2max', 'weight'] });
+  const other = await freshDb();
+  await importBackup(other, parseBackup(JSON.stringify(await exportBackup(db))), 'replace');
+  expect((await loadSettings(other)).healthHidden).toEqual(['vo2max', 'weight']);
+});
