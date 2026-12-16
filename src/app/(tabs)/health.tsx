@@ -148,42 +148,42 @@ function MetricCard({
   return (
     // Touch anywhere; screen readers use the title button, so the values stay readable on their own.
     <Pressable accessible={false} onPress={open} testID={`health-card-${metric}`}>
-    <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${METRIC_TITLE[metric]}. Details`} testID={`health-open-${metric}`} onPress={open} hitSlop={12}>
-          <T variant="small" muted weight="600">
-            {METRIC_TITLE[metric].toUpperCase()} ›
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${METRIC_TITLE[metric]}. Details`} testID={`health-open-${metric}`} onPress={open} hitSlop={12}>
+            <T variant="small" muted weight="600">
+              {METRIC_TITLE[metric].toUpperCase()} ›
+            </T>
+          </Pressable>
+          {metric === 'sleep_min' ? (
+            <T variant="caption" muted>
+              {sleepLabel(date)}
+            </T>
+          ) : null}
+        </Row>
+        {!day ? (
+          <T variant="heading"> </T>
+        ) : day.value == null ? (
+          <T muted testID={`health-value-${metric}`}>
+            {isReading(metric) ? 'No readings yet' : 'No data this day'}
           </T>
-        </Pressable>
-        {metric === 'sleep_min' ? (
-          <T variant="caption" muted>
-            {sleepLabel(date)}
+        ) : (
+          <T variant="heading" muted={metric === 'active_kcal'} testID={`health-value-${metric}`}>
+            {formatMetric(metric, day.value, unit)}
+          </T>
+        )}
+        {day?.age ? (
+          <T variant="small" muted testID={`health-age-${metric}`}>
+            {day.age}
           </T>
         ) : null}
-      </Row>
-      {!day ? (
-        <T variant="heading"> </T>
-      ) : day.value == null ? (
-        <T muted testID={`health-value-${metric}`}>
-          {isReading(metric) ? 'No readings yet' : 'No data this day'}
-        </T>
-      ) : (
-        <T variant="heading" muted={metric === 'active_kcal'} testID={`health-value-${metric}`}>
-          {formatMetric(metric, day.value, unit)}
-        </T>
-      )}
-      {day?.age ? (
-        <T variant="small" muted testID={`health-age-${metric}`}>
-          {day.age}
-        </T>
-      ) : null}
-      {day?.average != null ? (
-        <T variant="small" muted>
-          7-day average {formatMetric(metric, day.average, unit)}
-        </T>
-      ) : null}
-      {metric === 'active_kcal' ? <ActiveKcalNote /> : null}
-    </Card>
+        {day?.average != null ? (
+          <T variant="small" muted>
+            7-day average {formatMetric(metric, day.average, unit)}
+          </T>
+        ) : null}
+        {metric === 'active_kcal' ? <ActiveKcalNote /> : null}
+      </Card>
     </Pressable>
   );
 }

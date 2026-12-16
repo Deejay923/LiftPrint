@@ -179,18 +179,19 @@ export default function Progress() {
 
   // A metric screen's "See trend in Progress" arrives with ?focus=<metric>: scroll to its chart.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const loaded = data !== null;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tops = useRef<Record<string, number>>({});
   useEffect(() => {
-    if (!focus) return;
-    // Waits for the charts above to load and settle, which moves the one we want.
+    if (!focus || !loaded) return;
+    // Once the charts are in, waits for the cards above to settle, which moves the one we want.
     const timer = setTimeout(() => {
       const y = tops.current[focus];
       if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
       router.setParams({ focus: undefined });
     }, FOCUS_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [focus]);
+  }, [focus, loaded]);
   const markTop = (metric: string, e: LayoutChangeEvent) => {
     tops.current[metric] = e.nativeEvent.layout.y;
   };

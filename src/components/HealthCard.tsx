@@ -57,35 +57,35 @@ export function HealthCard({
     // A tap anywhere opens Health. Screen readers get the header button instead, so the numbers
     // inside stay readable on their own.
     <Pressable accessible={false} onPress={openHealth}>
-    <Card>
-      <Pressable accessibilityRole="button" accessibilityLabel="Activity. Open the Health tab" testID="today-health" onPress={openHealth}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="title">Activity ›</T>
-          {updatedAt ? (
-            <T variant="caption" muted>
-              Health Connect ·{' '}
-              {updatedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-            </T>
+      <Card>
+        <Pressable accessibilityRole="button" accessibilityLabel="Activity. Open the Health tab" testID="today-health" onPress={openHealth}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="title">Activity ›</T>
+            {updatedAt ? (
+              <T variant="caption" muted>
+                Health Connect ·{' '}
+                {updatedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+              </T>
+            ) : null}
+          </Row>
+        </Pressable>
+
+        <Row gap={space.lg}>
+          {has('Steps') ? <Stat testID="health-steps" value={day?.steps} label="steps" /> : null}
+          {has('ActiveCaloriesBurned') ? (
+            <Stat testID="health-active-kcal" value={day?.activeKcal} label="active kcal*" muted />
           ) : null}
         </Row>
-      </Pressable>
 
-      <Row gap={space.lg}>
-        {has('Steps') ? <Stat testID="health-steps" value={day?.steps} label="steps" /> : null}
-        {has('ActiveCaloriesBurned') ? (
-          <Stat testID="health-active-kcal" value={day?.activeKcal} label="active kcal*" muted />
+        {has('Weight') ? (
+          <T testID="health-weight" muted>
+            Weight:{' '}
+            {day?.weight ? formatHealthWeight(day.weight.kg, day.weight.time, unit) : 'no weigh-ins in the last 90 days'}
+          </T>
         ) : null}
-      </Row>
 
-      {has('Weight') ? (
-        <T testID="health-weight" muted>
-          Weight:{' '}
-          {day?.weight ? formatHealthWeight(day.weight.kg, day.weight.time, unit) : 'no weigh-ins in the last 90 days'}
-        </T>
-      ) : null}
-
-      {has('ActiveCaloriesBurned') ? <ActiveKcalNote /> : null}
-    </Card>
+        {has('ActiveCaloriesBurned') ? <ActiveKcalNote /> : null}
+      </Card>
     </Pressable>
   );
 }
