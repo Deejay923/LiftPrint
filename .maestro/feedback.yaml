@@ -6,7 +6,7 @@
 appId: com.dj923.fitnessapp
 ---
 - runFlow: subflows/quick-start.yaml
-- tapOn: "Profile"
+- runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
       id: "app-version"

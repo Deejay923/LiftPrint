@@ -4,7 +4,7 @@ import { DialogHost, resetDialogs } from '@/components/Dialog';
 
 import { READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
 
-import { HealthConnectSection } from '../(tabs)/profile';
+import { HealthConnectSection } from '../profile';
 
 jest.mock('react-native-health-connect', () => ({ SdkAvailabilityStatus: {} }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => ({}) }));

@@ -1,13 +1,15 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
 import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { GoalsEditor } from '@/components/GoalsEditor';
 import { WeeklyGoalsSettings } from '@/components/WeeklyGoalsSettings';
 import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerSheet';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { ActionSheet } from '@/components/Sheet';
 import { useTimeInput } from '@/components/TimeField';
 import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
@@ -48,7 +50,7 @@ export default function Profile() {
   useFocusEffect(
     useCallback(() => {
       void photoBackupSummary(db).then(setPhotoInfo, () => setPhotoInfo({ count: 0, bytes: 0 }));
-      // A tab stays mounted, so leaving it is what switches Include photos back off.
+      // Another screen can open on top of this one, so leaving is what switches Include photos back off.
       return () => setIncludePhotos(false);
     }, [db]),
   );
@@ -131,8 +133,10 @@ export default function Profile() {
         );
 
   return (
-    <Screen>
-      <T variant="heading">Profile</T>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenHeader title="Profile" />
+      <Screen edges={['bottom']}>
 
       <SectionTitle>Units</SectionTitle>
       <Card>
@@ -350,7 +354,8 @@ export default function Profile() {
       <T variant="caption" muted testID="app-version">
         LiftPrint {appVersionLabel()}
       </T>
-    </Screen>
+      </Screen>
+    </SafeAreaView>
   );
 }
 

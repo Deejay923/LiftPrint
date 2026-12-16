@@ -48,7 +48,7 @@ appId: com.dj923.fitnessapp
 - assertVisible: "Workout complete"
 - tapOn:
     id: "summary-done"
-- tapOn: "Profile"
+- runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
       text: "Which should I use\\?"

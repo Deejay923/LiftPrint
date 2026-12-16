@@ -115,6 +115,7 @@ export default function Food() {
   const tabOptions: SheetOption[] = [
     { label: 'My foods', onPress: () => router.push('/food/my-foods') },
     { label: 'Saved meals', onPress: () => router.push('/food/meals') },
+    { label: 'Profile & settings', onPress: () => router.push('/profile') },
     {
       label: 'Calories + protein only',
       detail: 'Hides carbs and fat everywhere in the diary.',

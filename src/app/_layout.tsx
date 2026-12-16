@@ -49,6 +49,7 @@ export default function RootLayout() {
                   }}
                 >
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="profile" options={{ headerShown: false }} />
                   <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="workout/active" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
                   <Stack.Screen name="workout/[id]" options={{ headerShown: false }} />

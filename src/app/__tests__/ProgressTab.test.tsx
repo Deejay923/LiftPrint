@@ -177,7 +177,7 @@ describe('Progress tab', () => {
       expect(await screen.findByTestId('progress-health-empty')).toBeTruthy();
       expect(screen.queryByTestId('progress-steps')).toBeNull();
       await fireEvent.press(screen.getByTestId('health-go-profile'));
-      expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/profile');
+      expect(mockRouter.push).toHaveBeenCalledWith('/profile');
     });
 
     it('shows a card only for the types that have data', async () => {

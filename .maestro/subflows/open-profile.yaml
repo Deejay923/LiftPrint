@@ -1,0 +1,10 @@
+# Profile is behind the gear at the top of Today, Workout, Health and Progress (Food has it in its ⋯
+# menu). Run this from one of those four; it scrolls up to the gear first if the tab is scrolled down.
+appId: com.dj923.fitnessapp
+---
+- scrollUntilVisible:
+    element:
+      id: "open-profile"
+    direction: UP
+- tapOn:
+    id: "open-profile"

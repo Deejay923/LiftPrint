@@ -3,11 +3,11 @@
 #             file: subflows/import-backup.yaml
 #             env:
 #               BACKUP: liftprint-SEED-backup.json
-# Needs an onboarded app (Profile is a tab) and the fixtures pushed:  node scripts/push-test-backups.mjs
+# Needs an onboarded app (it starts from the Today tab) and the fixtures pushed:  node scripts/push-test-backups.mjs
 # (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
 appId: com.dj923.fitnessapp
 ---
-- tapOn: "Profile"
+- runFlow: open-profile.yaml
 # Import backup is near the bottom of a long page: at the default speed the scroll took 15–19 s
 # against a 20 s limit, and failed now and then. Faster swipes, and room to spare.
 - scrollUntilVisible:
@@ -30,3 +30,5 @@ appId: com.dj923.fitnessapp
 - assertVisible: "Import complete"
 - tapOn:
     id: "dialog-default"
+# Back to the tab underneath.
+- back

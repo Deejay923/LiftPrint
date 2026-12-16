@@ -23,6 +23,7 @@ import {
   type RoutineRow,
   type RoutineSummary,
 } from '@/db/routines';
+import { TabTitle } from '@/components/TabTitle';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
 import { historyEvents, routineEvents } from '@/state/events';
@@ -112,7 +113,7 @@ export default function Workout() {
 
   return (
     <Screen>
-      <T variant="heading">Workout</T>
+      <TabTitle title="Workout" />
       {aw.full ? (
         <ResumeBanner />
       ) : (

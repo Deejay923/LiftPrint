@@ -14,7 +14,8 @@ import {
   type HealthCardData,
   type Span,
 } from '@/components/ProgressSections';
-import { Screen, Segmented, T } from '@/components/ui';
+import { TabTitle } from '@/components/TabTitle';
+import { Screen, Segmented } from '@/components/ui';
 import { WeeklyScoresSection } from '@/components/WeeklyScoresSection';
 import { displayWaist, listWaist, waistUnitFor } from '@/db/bodymeasurements';
 import { listWeighIns } from '@/db/bodyweight';
@@ -177,7 +178,7 @@ export default function Progress() {
   const loggedFood = data?.food.buckets.some((b) => b.days.length > 0) ?? false;
   return (
     <Screen>
-      <T variant="heading">Progress</T>
+      <TabTitle title="Progress" />
       {score ? <WeeklyScoresSection data={score} /> : null}
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (

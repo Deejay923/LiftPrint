@@ -34,7 +34,7 @@ appId: com.dj923.fitnessapp
     id: "sheet-close"
 
 # 2. Turn the Weigh-ins goal off: its dot goes and the score is "of 3".
-- tapOn: "Profile"
+- runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
       id: "weekly-weighins-minus"
@@ -45,6 +45,7 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "weekly-weighins-value"
     text: "Off"
+- back
 - tapOn: "Today"
 - scrollUntilVisible:
     element:

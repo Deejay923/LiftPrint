@@ -7,6 +7,7 @@ import { Bar } from '@/components/FoodTotalsCard';
 import { CalorieRing } from '@/components/CalorieRing';
 import { HealthCard } from '@/components/HealthCard';
 import { ResumeBanner } from '@/components/ResumeBanner';
+import { TabTitle } from '@/components/TabTitle';
 import { TipsCard } from '@/components/TipsCard';
 import { TodayWorkoutCard } from '@/components/TodayWorkoutCard';
 import { WeeklyScoreCard } from '@/components/WeeklyScoreCard';
@@ -133,7 +134,7 @@ export default function Today() {
       <T variant="small" muted>
         {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       </T>
-      <T variant="heading">Today</T>
+      <TabTitle title="Today" />
       <ResumeBanner />
       {settings.gainPaceNotice ? (
         <Card style={{ borderColor: c.accent }}>

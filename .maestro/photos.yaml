@@ -13,12 +13,14 @@ appId: com.dj923.fitnessapp
     env:
       BACKUP: liftprint-PHOTOS-backup.zip
 # The zip's photos were written, and the Include photos switch knows about them.
+- runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
       id: "include-photos-detail"
     speed: 80
     timeout: 45000
 - assertVisible: "2 photos, under 1 MB."
+- back
 
 # Progress: the Photos section shows the newest photo and the count.
 - tapOn: "Progress"

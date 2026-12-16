@@ -6,7 +6,7 @@ import type { Db } from '@/db/types';
 import { SettingsProvider } from '@/state/SettingsContext';
 import { createTestDb } from '@/test/nodeDb';
 
-import Profile from '../(tabs)/profile';
+import Profile from '../profile';
 
 let mockDb: Db;
 let mockSummary = { count: 0, bytes: 0 };
@@ -18,6 +18,7 @@ jest.mock('react-native-health-connect', () => ({ SdkAvailabilityStatus: {} }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
+  Stack: { Screen: () => null },
   useFocusEffect: (cb: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(cb, [cb]),
 }));
 jest.mock('@/health/useHealth', () => ({

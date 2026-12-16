@@ -178,7 +178,7 @@ export function HealthEmptySection() {
       <EmptyState
         title="Steps, sleep and more can show here"
         message="Connect Health Connect on Profile to chart what your watch and phone record. A chart appears once its data arrives."
-        action={<Button title="Go to Profile" onPress={() => router.navigate('/(tabs)/profile')} testID="health-go-profile" />}
+        action={<Button title="Go to Profile" onPress={() => router.push('/profile')} testID="health-go-profile" />}
       />
     </Card>
   );

@@ -49,12 +49,11 @@ appId: com.dj923.fitnessapp
     id: "tip-calories"
 
 # Profile → Tips shows it off; switching it on brings the tip back.
-- tapOn: "Profile"
-# Profile keeps its scroll position (the seed import left it at the bottom), so look upwards.
+- runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
       id: "tip-switch-calories"
-    direction: UP
+    speed: 80
     timeout: 45000
 - assertVisible:
     id: "tip-switch-calories"
@@ -64,7 +63,7 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "tip-switch-calories"
     checked: true
-- tapOn: "Today"
+- back
 - scrollUntilVisible:
     element:
       id: "tip-calories"
@@ -76,7 +75,7 @@ appId: com.dj923.fitnessapp
     id: "tip-dismiss-calories"
 - assertNotVisible:
     id: "tip-calories"
-- tapOn: "Profile"
+- tapOn: "Workout"
 - tapOn: "Today"
 - assertNotVisible:
     id: "tip-calories"

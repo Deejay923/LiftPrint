@@ -12,5 +12,5 @@ tags:
 - assertVisible:
     id: "start-workout"
 - waitForAnimationToEnd
-- tapOn: "Profile"
+- runFlow: subflows/open-profile.yaml
 - assertVisible: "2765"
