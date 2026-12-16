@@ -1,13 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 
+import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { Button, Card, Row, T } from '@/components/ui';
-import { ACTIVE_KCAL_SHORT, ACTIVE_KCAL_WHY } from '@/health/copy';
+import { CONNECT_BODY, CONNECT_TITLE, NEEDS_UPDATE } from '@/health/copy';
 import type { HealthDay, HealthStatus } from '@/health/healthConnect';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
 import { formatNumber, fromKg, type WeightUnit } from '@/lib/units';
-import { space, useTheme } from '@/theme';
+import { space } from '@/theme';
 
 /** "184.6 lb · Today" from a Health Connect weigh-in. */
 export function formatHealthWeight(kg: number, time: string, unit: WeightUnit): string {
@@ -28,16 +28,13 @@ export function HealthCard({
   updatedAt: Date | null;
   onConnect: () => void;
 }) {
-  const { c } = useTheme();
-  const [showWhy, setShowWhy] = useState(false);
-
   if (!status || status.kind === 'unavailable') return null;
 
   if (status.kind === 'needs_update') {
     return (
       <Card>
         <T variant="title">Health Connect</T>
-        <T muted>Health Connect needs an update from the Play Store before steps and weight can show here.</T>
+        <T muted>{NEEDS_UPDATE}</T>
       </Card>
     );
   }
@@ -45,8 +42,8 @@ export function HealthCard({
   if (status.granted.length === 0) {
     return (
       <Card>
-        <T variant="title">See your steps and weight here</T>
-        <T muted>Connect Health Connect to read steps, active calories, weigh-ins, sleep and more from your watch, scale or other apps. Read-only; nothing is written back.</T>
+        <T variant="title">{CONNECT_TITLE}</T>
+        <T muted>{CONNECT_BODY}</T>
         <Button title="Connect Health Connect" variant="secondary" onPress={onConnect} />
       </Card>
     );
@@ -54,17 +51,24 @@ export function HealthCard({
 
   const has = (t: 'Steps' | 'ActiveCaloriesBurned' | 'Weight') => status.granted.includes(t);
 
+  const openHealth = () => router.navigate('/(tabs)/health' as Href);
+
   return (
+    // A tap anywhere opens Health. Screen readers get the header button instead, so the numbers
+    // inside stay readable on their own.
+    <Pressable accessible={false} onPress={openHealth}>
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="title">Activity</T>
-        {updatedAt ? (
-          <T variant="caption" muted>
-            Health Connect ·{' '}
-            {updatedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-          </T>
-        ) : null}
-      </Row>
+      <Pressable accessibilityRole="button" accessibilityLabel="Activity. Open the Health tab" testID="today-health" onPress={openHealth}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="title">Activity ›</T>
+          {updatedAt ? (
+            <T variant="caption" muted>
+              Health Connect ·{' '}
+              {updatedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+            </T>
+          ) : null}
+        </Row>
+      </Pressable>
 
       <Row gap={space.lg}>
         {has('Steps') ? <Stat testID="health-steps" value={day?.steps} label="steps" /> : null}
@@ -80,35 +84,9 @@ export function HealthCard({
         </T>
       ) : null}
 
-      {has('ActiveCaloriesBurned') ? (
-        <View style={{ gap: space.xs }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={showWhy ? 'Hide why active calories are not counted' : 'Why active calories are not counted'}
-            accessibilityState={{ expanded: showWhy }}
-            onPress={() => setShowWhy((v) => !v)}
-            hitSlop={8}
-          >
-            <Row gap={space.xs}>
-              <T variant="caption" muted>
-                * {ACTIVE_KCAL_SHORT}
-              </T>
-              <T variant="caption" color={c.accentInk} weight="600">
-                {showWhy ? 'Hide' : 'Why?'}
-              </T>
-              <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.accentInk} />
-            </Row>
-          </Pressable>
-          {showWhy
-            ? ACTIVE_KCAL_WHY.map((line) => (
-                <T key={line} variant="caption" muted>
-                  {line}
-                </T>
-              ))
-            : null}
-        </View>
-      ) : null}
+      {has('ActiveCaloriesBurned') ? <ActiveKcalNote /> : null}
     </Card>
+    </Pressable>
   );
 }
 

@@ -2,9 +2,12 @@
  * The rules of the Health tab: which cards show, what each one says for a chosen day, and how that
  * day is labelled. No React, no database.
  */
-import type { HealthField } from '@/db/health';
+import { TODAY_WAITS, type HealthField } from '@/db/health';
+import type { HealthHubData } from '@/db/healthHub';
 import type { HealthRecordType } from '@/health/healthConnect';
-import { daysBetween, formatDateLabel, parseLocalDate, toLocalDate } from '@/lib/dates';
+import { addDays, daysBetween, formatDateLabel, parseLocalDate, toLocalDate } from '@/lib/dates';
+import { formatSleep, healthSummary, type HealthDayValue } from '@/lib/health';
+import { formatNumber, fromKg, type WeightUnit } from '@/lib/units';
 
 export type HealthMetric = HealthField | 'weight';
 
@@ -81,4 +84,68 @@ export function sleepLabel(date: string, today: string = toLocalDate()): string 
 export function dayInSentence(date: string, today: string = toLocalDate()): string {
   const label = formatDateLabel(date, today);
   return label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : label;
+}
+
+export function formatMetric(metric: HealthMetric, value: number, unit: WeightUnit): string {
+  switch (metric) {
+    case 'steps':
+      return `${Math.round(value).toLocaleString()} steps`;
+    case 'sleep_min':
+      return formatSleep(value);
+    case 'resting_hr':
+      return `${Math.round(value)} bpm`;
+    case 'weight':
+      return `${formatNumber(fromKg(value, unit), 1)} ${unit}`;
+    case 'body_fat_pct':
+      return `${formatNumber(value, 1)}%`;
+    case 'vo2max':
+      return `${formatNumber(value, 1)} ml/min/kg`;
+    case 'active_kcal':
+      return `${Math.round(value).toLocaleString()} kcal`;
+  }
+}
+
+/** Today's numbers as Health Connect reports them right now (the same as Today's card). */
+export interface LiveDay {
+  steps: number | null;
+  activeKcal: number | null;
+}
+
+/** The stored (or live) values of one metric for the week ending on `data.date`, one per day. */
+export function weekValues(metric: HealthMetric, data: HealthHubData, live: LiveDay | null): HealthDayValue[] {
+  const stored =
+    metric === 'weight'
+      ? new Map(data.weighIns.map((w) => [w.date, w.value]))
+      : new Map(data.week.map((r) => [r.date, r[metric]]));
+  const liveValue = metric === 'steps' ? live?.steps : metric === 'active_kcal' ? live?.activeKcal : null;
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(data.date, i - 6);
+    const value = date === data.date && liveValue != null ? liveValue : (stored.get(date) ?? null);
+    return { date, value };
+  });
+}
+
+export interface MetricOnDay {
+  /** null = nothing that day (daily values) or no reading yet (readings). */
+  value: number | null;
+  /** Readings: "3 days earlier" when the value is older than the day. */
+  age: string;
+  /** Daily values: the average of the 7 days ending on the day, over the days with data. */
+  average: number | null;
+}
+
+/** What a card or a metric screen says about `data.date`. `live` is only passed for today. */
+export function metricOnDay(metric: HealthMetric, data: HealthHubData, live: LiveDay | null): MetricOnDay {
+  if (metric === 'weight' || metric === 'body_fat_pct' || metric === 'vo2max') {
+    const reading = data.latest[metric];
+    return { value: reading?.value ?? null, age: reading ? readingAgeLabel(reading.date, data.date) : '', average: null };
+  }
+  const values = weekValues(metric, data, live);
+  // Steps and calories grow all day, so today stays out of the average until it's over.
+  const exclude = live && TODAY_WAITS.includes(metric) ? data.date : undefined;
+  return {
+    value: values[values.length - 1].value,
+    age: '',
+    average: healthSummary(values, addDays(data.date, -6), data.date, exclude).average,
+  };
 }

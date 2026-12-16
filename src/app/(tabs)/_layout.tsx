@@ -16,6 +16,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Today', icon: 'today-outline' },
   { name: 'workout', title: 'Workout', icon: 'barbell-outline' },
   { name: 'food', title: 'Food', icon: 'restaurant-outline' },
+  { name: 'health', title: 'Health', icon: 'pulse-outline' },
   { name: 'progress', title: 'Progress', icon: 'stats-chart-outline' },
 ];
 

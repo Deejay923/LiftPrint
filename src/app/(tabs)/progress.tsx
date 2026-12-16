@@ -81,7 +81,7 @@ export default function Progress() {
   const [score, setScore] = useState<WeeklyScoreData | null>(null);
   const latest = useRef(0);
   const addPhoto = useAddProgressPhoto();
-  const { unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal } = settings;
+  const { unit, weekStart, kcalGoal, proteinGoal, carbsGoal, fatGoal, healthHidden } = settings;
 
   const load = useCallback(async () => {
     const id = ++latest.current;
@@ -183,11 +183,15 @@ export default function Progress() {
       <Segmented options={RANGES} value={range} onChange={setRange} testIDPrefix="range" />
       {data ? (
         <>
-          <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+          {healthHidden.includes('weight') ? null : (
+            <WeightSection {...data.weight} unit={unit} goalKg={settings.goalWeightKg} waistUnit={waistUnitFor(unit)} />
+          )}
           <PhotosSection count={photos.count} newest={photos.newest} onAdd={addPhoto.add} busy={addPhoto.busy} />
           {data.health.length > 0 ? (
             // Keyed by range so a tapped bar doesn't carry over to a different week.
-            data.health.map((card) => <HealthSection key={`${card.field}-${data.range}`} card={card} />)
+            data.health
+              .filter((card) => !healthHidden.includes(card.field))
+              .map((card) => <HealthSection key={`${card.field}-${data.range}`} card={card} />)
           ) : (
             <HealthEmptySection />
           )}
