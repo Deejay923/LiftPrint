@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, View } from 'react-native';
@@ -352,9 +352,12 @@ export default function Profile() {
       <T variant="caption" muted>
         Food data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).
       </T>
-      <T variant="caption" muted testID="app-version">
-        LiftPrint {appVersionLabel()}
-      </T>
+      {/* Long-press opens the hidden Health Connect probe. */}
+      <Pressable accessible={false} onLongPress={() => router.push('/health-probe' as Href)} testID="app-version-press">
+        <T variant="caption" muted testID="app-version">
+          LiftPrint {appVersionLabel()}
+        </T>
+      </Pressable>
       </Screen>
     </SafeAreaView>
   );
