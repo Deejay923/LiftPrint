@@ -417,7 +417,8 @@ function NotificationSettings() {
         <T weight="600">Rest is over</T>
         <T variant="caption" muted>
           Alerts you when your rest ends while the app is in the background or the screen is off. Your phone&apos;s
-          ringer still wins: on silent, vibrate or Do Not Disturb, Sound won&apos;t ring.
+          ringer still wins: on silent, vibrate or Do Not Disturb, Sound won&apos;t ring. Full silent mode can mute this alert. Vibrate mode
+          or a paired watch still buzzes.
         </T>
         <View testID="notify-rest">
           <Segmented
