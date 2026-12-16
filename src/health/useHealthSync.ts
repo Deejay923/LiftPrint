@@ -1,5 +1,5 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { type HealthRecordType } from '@/health/healthConnect';
 import { syncHealthType } from '@/health/syncHealth';
@@ -11,8 +11,9 @@ const MIN_GAP_MS = 10 * 60 * 1000;
  * VO2 max) into the app's own history. Read-only: nothing is written to Health Connect. Only granted
  * types are read. Each type gets a full-history import once per launch (and again right after past
  * data is allowed or the type is first allowed); after that only the last 7 days, at most every
- * 10 minutes. Runs when `trigger` changes (the Today screen's refresh stamp). `onDone` fires when
- * days were added or changed.
+ * 10 minutes. Runs when `trigger` changes (the Health Connect refresh stamp). `onDone` fires when
+ * days were added or changed. The returned `syncNow` (pull-to-refresh) skips the 10-minute wait and
+ * resolves when the sync is over.
  *
  * A grant that arrives while a sync is running isn't dropped: the sync goes round once more when it
  * ends. A full import that started before past data was allowed doesn't count as done (it could only
@@ -30,34 +31,16 @@ export function useHealthSync(granted: readonly HealthRecordType[], trigger: unk
   const seen = useRef(new Set<HealthRecordType>());
   /** The granted types the running sync should read (it re-reads this on each round). */
   const types = useRef<HealthRecordType[]>([]);
-  const running = useRef(false);
-  /** Something urgent (a new grant) arrived while a sync was running. */
+  /** The sync under way, if any. */
+  const running = useRef<Promise<void> | null>(null);
+  /** Something urgent (a new grant, a pull-to-refresh) arrived while a sync was running. */
   const again = useRef(false);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   });
-  const grantedKey = granted.join(',');
-  useEffect(() => {
-    const list = grantedKey ? (grantedKey.split(',') as HealthRecordType[]) : [];
-    types.current = list;
-    const justGranted = history && !hadHistory.current;
-    hadHistory.current = history;
-    if (justGranted) {
-      fullDone.current.clear();
-      generation.current++;
-    }
-    const newType = list.some((t) => !seen.current.has(t));
-    for (const t of list) seen.current.add(t);
-    const urgent = justGranted || newType;
-    if (list.length === 0) return;
-    if (running.current) {
-      if (urgent) again.current = true;
-      return;
-    }
-    if (!urgent && Date.now() - last.current < MIN_GAP_MS) return;
-    running.current = true;
-    void (async () => {
+  const run = useCallback(() => {
+    running.current = (async () => {
       let changed = 0;
       do {
         again.current = false;
@@ -77,8 +60,38 @@ export function useHealthSync(granted: readonly HealthRecordType[], trigger: unk
         last.current = 0;
       })
       .finally(() => {
-        running.current = false;
+        running.current = null;
         again.current = false;
       });
-  }, [db, grantedKey, trigger, history]);
+    return running.current;
+  }, [db]);
+  const syncNow = useCallback((): Promise<void> => {
+    if (running.current) {
+      again.current = true;
+      return running.current;
+    }
+    return types.current.length === 0 ? Promise.resolve() : run();
+  }, [run]);
+  const grantedKey = granted.join(',');
+  useEffect(() => {
+    const list = grantedKey ? (grantedKey.split(',') as HealthRecordType[]) : [];
+    types.current = list;
+    const justGranted = history && !hadHistory.current;
+    hadHistory.current = history;
+    if (justGranted) {
+      fullDone.current.clear();
+      generation.current++;
+    }
+    const newType = list.some((t) => !seen.current.has(t));
+    for (const t of list) seen.current.add(t);
+    const urgent = justGranted || newType;
+    if (list.length === 0) return;
+    if (running.current) {
+      if (urgent) again.current = true;
+      return;
+    }
+    if (!urgent && Date.now() - last.current < MIN_GAP_MS) return;
+    void run();
+  }, [run, grantedKey, trigger, history]);
+  return syncNow;
 }

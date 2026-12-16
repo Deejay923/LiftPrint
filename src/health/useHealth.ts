@@ -1,4 +1,3 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -11,8 +10,8 @@ import {
 } from '@/health/healthConnect';
 
 /**
- * Health Connect status and today's data. Re-reads whenever the screen gains focus or the
- * app returns to the foreground; `refresh` is for pull-to-refresh.
+ * Health Connect status and today's data. Read on mount and whenever the app returns to the
+ * foreground; `refresh` is for screen focus and pull-to-refresh. Used once, by HealthProvider.
  */
 export function useHealth() {
   const [status, setStatus] = useState<HealthStatus | null>(null);
@@ -39,11 +38,9 @@ export function useHealth() {
     return inFlight.current;
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh]),
-  );
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {

@@ -21,8 +21,8 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useFocusEffect: (cb: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(cb, [cb]),
 }));
-jest.mock('@/health/useHealth', () => ({
-  useHealth: () => ({ status: { kind: 'unavailable' }, day: null, updatedAt: null, granted: [], history: false, connected: false, refresh: jest.fn(), connect: jest.fn() }),
+jest.mock('@/health/HealthContext', () => ({
+  useHealthOnFocus: () => ({ status: { kind: 'unavailable' }, day: null, updatedAt: null, granted: [], history: false, connected: false, refresh: jest.fn(), connect: jest.fn(), syncNow: jest.fn() }),
 }));
 jest.mock('@/state/ActiveWorkoutContext', () => ({
   useActiveWorkout: () => ({ full: null, reload: jest.fn(async () => undefined) }),

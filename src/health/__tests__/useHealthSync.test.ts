@@ -108,3 +108,32 @@ it('a full import that began before past data was allowed is done again', async 
   await act(async () => release());
   expect(calls()).toEqual(['Weight:full', 'Weight:full']);
 });
+
+it('syncNow reads recent days inside the 10 minutes, and resolves when they are in', async () => {
+  const onDone = jest.fn();
+  const { result } = await setup({ g: ['Steps'] }, onDone);
+  await act(async () => {});
+  await act(async () => result.current());
+  expect(calls()).toEqual(['Steps:full', 'Steps:recent']);
+  expect(onDone).toHaveBeenCalledTimes(2);
+});
+
+it('syncNow during a sync goes round once more and waits for it', async () => {
+  let release!: () => void;
+  sync.mockImplementationOnce(() => new Promise((r) => (release = () => r(1))));
+  const { result } = await setup({ g: ['Steps'] });
+  let done = false;
+  await act(async () => {
+    void result.current().then(() => (done = true));
+  });
+  expect(done).toBe(false);
+  await act(async () => release());
+  expect(done).toBe(true);
+  expect(calls()).toEqual(['Steps:full', 'Steps:recent']);
+});
+
+it('syncNow does nothing with no granted type', async () => {
+  const { result } = await setup({ g: [] });
+  await act(async () => result.current());
+  expect(sync).not.toHaveBeenCalled();
+});

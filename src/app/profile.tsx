@@ -20,7 +20,8 @@ import { deleteImportedHealthData, importedHealthCount } from '@/db/health';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
 import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
-import { useHealth } from '@/health/useHealth';
+import { useHealthOnFocus } from '@/health/HealthContext';
+import type { useHealth } from '@/health/useHealth';
 import { appVersionLabel, sendFeedback, shareFeedback } from '@/lib/appInfo';
 import { parsePlateList } from '@/lib/plates';
 import { describeSets, timeCostMinutes, type Scheme } from '@/lib/schemes';
@@ -45,7 +46,7 @@ export default function Profile() {
   /** Off every time the screen opens: body photos only go into a backup when asked for. */
   const [includePhotos, setIncludePhotos] = useState(false);
   const [photoInfo, setPhotoInfo] = useState<{ count: number; bytes: number }>({ count: 0, bytes: 0 });
-  const health = useHealth();
+  const health = useHealthOnFocus();
 
   useFocusEffect(
     useCallback(() => {

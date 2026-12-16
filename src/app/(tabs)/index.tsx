@@ -20,8 +20,7 @@ import { goalsOn } from '@/db/goals';
 import { loadTipInputs } from '@/db/tips';
 import { loadSuggestion, workoutsDoneOn, type FinishedToday, type TodaySuggestion } from '@/db/today';
 import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
-import { useHealth } from '@/health/useHealth';
-import { useHealthSync } from '@/health/useHealthSync';
+import { useHealthOnFocus } from '@/health/HealthContext';
 import { useScoreSettings } from '@/hooks/useScoreSettings';
 import { useStartWorkout } from '@/hooks/useStartWorkout';
 import { addDays, toLocalDate } from '@/lib/dates';
@@ -39,7 +38,7 @@ export default function Today() {
   const { settings, update } = useSettings();
   const { c } = useTheme();
   const aw = useActiveWorkout();
-  const health = useHealth();
+  const health = useHealthOnFocus();
   const { starting, startEmpty, startRoutine } = useStartWorkout();
   const [refreshing, setRefreshing] = useState(false);
   const [eaten, setEaten] = useState<Nutrients | null>(null);
@@ -98,13 +97,11 @@ export default function Today() {
   useEffect(() => diaryEvents.subscribe(() => void load()), [load]);
   useEffect(() => historyEvents.subscribe(() => void load()), [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
-  // Tells Today and Progress (both listen) that new health days arrived.
-  useHealthSync(health.granted, health.updatedAt, () => weightEvents.emit(), health.history);
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await health.refresh();
+      await health.syncNow();
       await load();
     } finally {
       setRefreshing(false);

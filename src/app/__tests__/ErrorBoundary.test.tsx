@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { ErrorBoundary } from '../_layout';
 
+jest.mock('react-native-health-connect', () => ({ SdkAvailabilityStatus: {} }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
 describe('root ErrorBoundary', () => {
