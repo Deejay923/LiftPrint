@@ -25,10 +25,14 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "progress-photos"
+# To the bottom of the card: the Weekly scores card above grows by a row a week, so the section's
+# top appearing doesn't mean its note is on screen.
+- scrollUntilVisible:
+    element:
+      text: "Photos stay on this phone.*"
 - assertVisible:
     id: "progress-photo-newest"
 - assertVisible: "Front · 2 photos"
-- assertVisible: "Photos stay on this phone.*"
 
 # All photos: both are listed, newest first, with their pose.
 - tapOn:
