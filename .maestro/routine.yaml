@@ -5,9 +5,17 @@ appId: com.dj923.fitnessapp
 - tapOn: "Workout"
 - tapOn:
     id: "new-routine"
-- tapOn:
-    id: "routine-name"
-- inputText: "Push"
+# Typing sometimes drops a letter on a slow emulator ("Puh"): check the name and type it again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: "routine-name"
+      - eraseText: 10
+      - inputText: "Push"
+      - assertVisible:
+          id: "routine-name"
+          text: "Push"
 - hideKeyboard
 - tapOn:
     id: "routine-add-exercise"
