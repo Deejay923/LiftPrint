@@ -95,6 +95,18 @@ describe('guidedLine', () => {
     expect(guidedLine([g({ type: 'warmup', target_rep_min: 5, target_rep_max: 5 })])).toMatch(/^Warm-up × 5/);
   });
 
+  it('says during warm-ups which working sets go to failure', () => {
+    const warm = g({ type: 'warmup', target_rep_min: 5, target_rep_max: 5 });
+    const work = g({});
+    const fail = g({ target_to_failure: 1 });
+    expect(guidedLine([warm, work, work, fail])).toMatch(/Don't tire yourself\. Then 3 working sets, the last to failure\.$/);
+    expect(guidedLine([warm, work, fail, fail])).toMatch(/Then 3 working sets, the last 2 to failure\.$/);
+    expect(guidedLine([warm, fail, fail])).toMatch(/Then 2 working sets, all to failure\.$/);
+    expect(guidedLine([warm, fail, work])).toMatch(/Then 2 working sets, 1 of them to failure\.$/);
+    expect(guidedLine([warm, fail])).toMatch(/Then 1 working set to failure\.$/);
+    expect(guidedLine([warm, work])).toMatch(/Don't tire yourself\.$/);
+  });
+
   it('words RIR', () => {
     expect(rirText(2)).toBe('stop with 1–2 left');
     expect(rirText(1)).toBe('stop with 1 left');

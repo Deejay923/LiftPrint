@@ -253,6 +253,18 @@ export function rirText(rir: number | null | undefined): string | null {
   return `stop with ${rir - 1}–${rir} left`;
 }
 
+/** What's coming after the warm-ups, so a failure set isn't a surprise; '' when none goes to failure. */
+function failurePlan(sets: readonly GuidedSet[]): string {
+  const work = sets.filter((x) => x.type === 'working' && !x.completed);
+  const failing = work.filter((x) => x.target_to_failure).length;
+  if (!failing) return '';
+  if (work.length === 1) return ' Then 1 working set to failure.';
+  const atEnd = work.slice(-failing).every((x) => x.target_to_failure);
+  const which =
+    failing === work.length ? 'all' : atEnd ? (failing === 1 ? 'the last' : `the last ${failing}`) : `${failing} of them`;
+  return ` Then ${work.length} working sets, ${which} to failure.`;
+}
+
 /**
  * The coaching line above the next set to do, or null when every set is ticked. Reads only the
  * sets themselves, so it works the same for schemes, routines and hand-built plans.
@@ -262,7 +274,9 @@ export function guidedLine(sets: readonly GuidedSet[], window?: FailureWindow | 
   if (i < 0) return null;
   const s = sets[i];
   const r = range({ rep_min: s.target_rep_min, rep_max: s.target_rep_max });
-  if (s.type === 'warmup') return `Warm-up${r ? ` × ${r}` : ''}: easy reps to groove the movement. Don't tire yourself.`;
+  if (s.type === 'warmup') {
+    return `Warm-up${r ? ` × ${r}` : ''}: easy reps to groove the movement. Don't tire yourself.${failurePlan(sets)}`;
+  }
   if (s.type === 'drop') return 'Drop set: take off about 20–25% and go to failure straight away.';
   if (s.type === 'rest_pause') {
     if (!s.target_to_failure) {
