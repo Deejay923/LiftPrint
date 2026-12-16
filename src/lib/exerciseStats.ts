@@ -120,7 +120,7 @@ export function formatMetric(metric: ChartMetric, displayValue: number, unit: We
     case 'volume':
       return `${formatNumber(Math.round(displayValue), 0)}${u(unit)}`;
     case 'reps':
-      return `${formatNumber(displayValue, 0)}${u('reps')}`;
+      return `${formatNumber(displayValue, 1)}${u('reps')}`;
     case 'duration':
     case 'pace':
       return `${formatDuration(Math.round(displayValue))}${metric === 'pace' ? u(unit === 'kg' ? '/km' : '/mi') : ''}`;

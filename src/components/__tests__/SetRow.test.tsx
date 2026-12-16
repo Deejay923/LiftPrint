@@ -112,6 +112,20 @@ describe('SetRow', () => {
     expect(onPatch).toHaveBeenCalledWith('s1', { reps_right: 9 });
   });
 
+  it('takes half reps and nothing finer', async () => {
+    const { onPatch } = await renderRow();
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '7.5');
+    expect(onPatch).toHaveBeenLastCalledWith('s1', { reps: 7.5 });
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '7.3');
+    expect(onPatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks failure in one tap', async () => {
+    const { onPatch } = await renderRow();
+    await fireEvent.press(screen.getByLabelText('Set 1 went to failure'));
+    expect(onPatch).toHaveBeenCalledWith('s1', { hit_failure: 1 });
+  });
+
   it('shows the right-side weight only when it differs', async () => {
     await renderRow({ exercise: exercise({ is_unilateral: 1 }), set: set({ weight_kg: 20, right_weight_kg: 15, right_weight_input: 15, input_unit: 'kg' }), unit: 'kg' });
     expect(screen.getByLabelText('Right side weight (kg)').props.value).toBe('15');

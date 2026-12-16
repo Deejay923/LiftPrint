@@ -95,5 +95,8 @@ appId: com.dj923.fitnessapp
     id: "meal-kcal-breakfast"
     text: "123 kcal"
 # The delete and the copy left Today's total at the one entry that is still there.
-- tapOn: "Today"
+# Index 1 is the tab: the Food date header above it also says "Today".
+- tapOn:
+    text: "Today"
+    index: 1
 - assertVisible: "Eaten 300 of .* kcal"

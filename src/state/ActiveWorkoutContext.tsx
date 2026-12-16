@@ -22,9 +22,11 @@ import { getExercise, updateExercisePrefs, type ExercisePrefs } from '@/db/exerc
 import { priorBests, setsOf } from '@/db/history';
 import { startFromRoutine, startFromWorkout } from '@/db/routines';
 import { getScheme, listSchemes } from '@/db/schemes';
+import { DEFAULT_SETTINGS } from '@/db/settings';
 import type { SetType } from '@/db/types';
 import * as repo from '@/db/workouts';
 import type { PlannedSet, SetPatch, SetRow, WorkoutFull } from '@/db/workouts';
+import { carryWeight } from '@/lib/carryWeight';
 import { countsAsWork, isPerSide, needsBodyweight } from '@/lib/load';
 import { prsInWorkout, type Bests, type PrHit } from '@/lib/prs';
 import {
@@ -107,6 +109,10 @@ interface ActiveWorkoutValue {
   moveExercise: (weId: string, direction: -1 | 1) => Promise<void>;
   setExerciseNotes: (weId: string, notes: string) => Promise<void>;
   updatePrefs: (exerciseId: string, prefs: ExercisePrefs) => Promise<void>;
+  /** patchSet for what's typed into a set row: a weight also fills untouched sets below. */
+  editSet: (setId: string, patch: SetPatch) => void;
+  /** Starts a rest timer by hand, at the default rest length. */
+  startRest: () => Promise<void>;
   adjustRest: (deltaSeconds: number) => Promise<void>;
   skipRest: () => Promise<void>;
   rename: (name: string) => Promise<void>;
@@ -388,6 +394,21 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
+  /** A change typed into a set row: like patchSet, and a weight also fills the sets below. */
+  const editSet = useCallback(
+    (setId: string, patch: SetPatch) => {
+      const found = findSet(setId);
+      const changes = [{ id: setId, patch }, ...(found ? carryWeight(found.entry.sets, setId, patch) : [])];
+      for (const change of changes) {
+        // Update the ref now, so the next keystroke compares against this one.
+        if (fullRef.current) fullRef.current = applySetPatch(fullRef.current, change.id, change.patch);
+        patchSet(change.id, change.patch);
+      }
+    },
+    // findSet reads a ref, so it never goes stale.
+    [patchSet],
+  );
+
   const startRest = useCallback(
     async (restUntil: string | null, exerciseName: string) => {
       if (!restUntil || !restChannel) return cancelRestEnd().catch(() => {});
@@ -485,6 +506,16 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     [db, notificationsOff, restChannel, workoutId],
   );
 
+  const startRestNow = useCallback(async () => {
+    if (!workoutId) return;
+    // A default rest of 0 (no timer after ✓) still gets a usable timer when asked for one.
+    const seconds = settings.defaultRestSeconds || DEFAULT_SETTINGS.defaultRestSeconds;
+    const restUntil = new Date(Date.now() + seconds * 1000).toISOString();
+    await repo.setRestUntil(db, workoutId, restUntil);
+    setFull((f) => (f ? { ...f, workout: { ...f.workout, rest_until: restUntil } } : f));
+    await startRest(restUntil, restExercise.current ?? fullRef.current?.workout.name ?? 'your next set');
+  }, [db, settings.defaultRestSeconds, startRest, workoutId]);
+
   const value = useMemo<ActiveWorkoutValue>(
     () => ({
       full,
@@ -502,6 +533,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       changeScheme,
       addWarmups: (weId, steps, unit) => structural(() => repo.addWarmups(db, weId, steps, unit)),
       patchSet,
+      editSet,
+      startRest: startRestNow,
       setExerciseUnit: (weId, unit) => {
         const entry = fullRef.current?.exercises.find((e) => e.we.id === weId);
         for (const set of entry?.sets ?? []) patchSet(set.id, reexpressWeights(set, unit));
@@ -536,7 +569,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       finish: async () => {
         if (!workoutId) return null;
         await flush();
-        const result = await repo.finishWorkout(db, workoutId);
+        const bodyweightKg = await resolveBodyweight(db);
+        const result = await repo.finishWorkout(db, workoutId, new Date(), bodyweightKg);
         await cancelRestEnd().catch(() => {});
         await reload();
         return result;
@@ -566,6 +600,8 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
       replaceExercise,
       changeScheme,
       patchSet,
+      editSet,
+      startRestNow,
       toggleSet,
       submitBodyweight,
       structural,

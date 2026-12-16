@@ -6,13 +6,14 @@ import { getRoutine, saveRoutine, startFromRoutine, workoutShape } from '@/db/ro
 import { migrateDb } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { completeSet, finishWorkout, loadWorkout, startWorkout, addExercise, updateSet, type PlannedSet } from '@/db/workouts';
+import { isEmptySet } from '@/lib/load';
 import { finishResult } from '@/state/finishResult';
 import { SettingsProvider } from '@/state/SettingsContext';
 import { UndoProvider } from '@/state/UndoContext';
 import { createTestDb } from '@/test/nodeDb';
 
 import PastWorkout from '../workout/[id]';
-import EditWorkout, { isEmptySet, parseStart } from '../workout/edit';
+import EditWorkout, { parseStart } from '../workout/edit';
 
 let mockDb: Db;
 let mockParams: Record<string, string> = {};

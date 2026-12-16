@@ -200,7 +200,7 @@ describe('replaceExercise', () => {
     const w = await startWorkout(d, { now: tick() });
     const we = await addExercise(d, w.id, BENCH, expandScheme(scheme(SCHEME_IDS.heavy).sets), 'lb', SCHEME_IDS.heavy);
     const first = (await loadWorkout(d, w.id))!.exercises[0].sets[0];
-    await updateSet(d, first.id, { ...lb(225), reps: 3 });
+    await updateSet(d, first.id, lb(225));
     const out = await replaceExercise(d, we, DB_BENCH, 'lb');
     expect(out).toBe(we);
     const e = (await loadWorkout(d, w.id))!.exercises;
@@ -208,6 +208,17 @@ describe('replaceExercise', () => {
     expect(e[0].exercise.id).toBe(DB_BENCH);
     expect(e[0].sets).toHaveLength(4);
     expect(e[0].sets.map((s) => [s.weight_input, s.reps, s.target_rep_max])).toEqual(Array(4).fill([60, null, 8]));
+  });
+
+  it('keeps a set with reps typed on the old exercise, ticked or not', async () => {
+    const d = await db();
+    const w = await startWorkout(d, { now: tick() });
+    const we = await addExercise(d, w.id, BENCH, expandScheme(scheme(SCHEME_IDS.straight).sets));
+    const s0 = (await loadWorkout(d, w.id))!.exercises[0].sets[0];
+    await updateSet(d, s0.id, { ...lb(185), reps: 8 });
+    await replaceExercise(d, we, DB_BENCH, 'lb');
+    const e = (await loadWorkout(d, w.id))!.exercises;
+    expect(e.map((x) => [x.exercise.id, x.sets.filter((s) => s.reps === 8).length])).toEqual([[BENCH, 1], [DB_BENCH, 0]]);
   });
 
   it('keeps ticked sets on the old exercise and moves the rest to a new one right after it', async () => {

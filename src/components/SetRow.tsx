@@ -8,7 +8,7 @@ import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
 import { formatDuration } from '@/lib/dates';
 import { kmhFrom, kmhTo, machineSettings, resistanceLabel, speedUnitFor } from '@/lib/cardio';
-import { isUnilateral } from '@/lib/exercise';
+import { hasReps, isUnilateral } from '@/lib/exercise';
 import { describePlates, platesFor } from '@/lib/plates';
 import { copyFromPrevious, formatPrevious, repTarget } from '@/lib/setFormat';
 import {
@@ -27,7 +27,7 @@ import { radius, space, touch, useTheme } from '@/theme';
 type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance' | 'incline' | 'speed' | 'resistance';
 
 /** Column widths shared with the header row in the exercise card. */
-export const COL = { label: 44, check: 48 } as const;
+export const COL = { label: 44, fail: 32, check: 48 } as const;
 /** Left-edge stripe width; headers add the same left padding to stay aligned. */
 export const STRIPE = 3;
 
@@ -50,10 +50,8 @@ function useFieldText(value: string, parse: (t: string) => number | null = parse
 const prevText = (v: number | null | undefined, suffix: string, fallback: string): string =>
   v == null ? fallback : `${formatNumber(v, 1)}${suffix}`;
 
-const int = (t: string): number | null => {
-  const n = parseDecimal(t);
-  return n == null ? null : Math.max(0, Math.round(n));
-};
+/** Whole or half reps ("7", "7.5"), including half-typed ("7."). Anything else isn't accepted. */
+const REPS_TEXT = /^\d*([.,][05]?)?$/;
 
 export interface SetRowProps {
   label: string;
@@ -75,6 +73,8 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   const log = exercise.log_type;
   const du = distanceUnitFor(unit);
   const done = Boolean(set.completed);
+  const canFail = hasReps(exercise);
+  const failed = set.hit_failure === 1;
 
   const weightStr = (() => {
     const w = displayWeight(set, unit);
@@ -134,14 +134,13 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
     placeholder: string,
     a11y: string,
     flex = 1,
-    keyboard: 'decimal-pad' | 'number-pad' = 'decimal-pad',
   ) => (
     <TextInput
       value={value}
       onChangeText={onText}
       onFocus={() => setFocused(key)}
       onBlur={() => setFocused((f) => (f === key ? null : f))}
-      keyboardType={keyboard}
+      keyboardType="decimal-pad"
       selectTextOnFocus
       placeholder={placeholder}
       placeholderTextColor={c.textMuted}
@@ -204,6 +203,21 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
     return ['−1', '+1'];
   };
 
+  const repsField = (key: 'reps' | 'left' | 'right', value: string, setText: (t: string) => void, ph: string, a11y: string, flex?: number) =>
+    input(
+      key,
+      value,
+      (t) => {
+        if (!REPS_TEXT.test(t)) return;
+        setText(t);
+        const column = key === 'reps' ? 'reps' : key === 'left' ? 'reps_left' : 'reps_right';
+        patch({ [column]: parseDecimal(t) });
+      },
+      ph,
+      a11y,
+      flex,
+    );
+
   const weightField = (key: 'weight' | 'rightWeight', value: string, setText: (t: string) => void, apply: (v: number | null) => void, ph: string) =>
     input(
       key,
@@ -229,7 +243,6 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         <SetLabelChip
           label={label}
           working={set.type === 'working'}
-          failed={set.hit_failure === 1 && set.type !== 'warmup'}
           onPress={() => onLabelPress(set.id)}
           width={COL.label}
         />
@@ -263,14 +276,32 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
             {weightField('weight', weight, setWeight, setWeightValue, weightLabel)}
             {perSide ? (
               <>
-                {input('left', left, (t) => { setLeft(t); patch({ reps_left: int(t) }); }, target ? `L ${target}` : 'L', 'Left reps', 0.9, 'number-pad')}
-                {input('right', right, (t) => { setRight(t); patch({ reps_right: int(t) }); }, target ? `R ${target}` : 'R', 'Right reps', 0.9, 'number-pad')}
+                {repsField('left', left, setLeft, target ? `L ${target}` : 'L', 'Left reps', 0.9)}
+                {repsField('right', right, setRight, target ? `R ${target}` : 'R', 'Right reps', 0.9)}
               </>
             ) : (
-              input('reps', reps, (t) => { setReps(t); patch({ reps: int(t) }); }, target || 'reps', 'Reps', 1, 'number-pad')
+              repsField('reps', reps, setReps, target || 'reps', 'Reps')
             )}
           </>
         )}
+
+        {canFail && set.type !== 'warmup' ? (
+          <Pressable
+            onPress={() => patch({ hit_failure: failed ? 0 : 1 })}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: failed }}
+            accessibilityLabel={`Set ${label} went to failure`}
+            testID={failed ? 'failure-mark' : 'failure-toggle'}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={[styles.check, { width: COL.fail, backgroundColor: failed ? c.accent : c.surfaceAlt }]}
+          >
+            <T weight="700" color={failed ? c.accentText : c.textMuted}>
+              F
+            </T>
+          </Pressable>
+        ) : canFail ? (
+          <View style={{ width: COL.fail }} />
+        ) : null}
 
         <Pressable
           onPress={() => onToggle(set.id)}
@@ -292,7 +323,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
             Right side weight
           </T>
           {weightField('rightWeight', rightWeight, setRightWeight, setRightValue, unit)}
-          <View style={{ width: COL.check }} />
+          <View style={{ width: canFail ? COL.fail + space.xs + COL.check : COL.check }} />
         </View>
       ) : null}
 

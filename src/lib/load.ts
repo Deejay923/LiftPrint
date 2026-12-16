@@ -57,6 +57,16 @@ export function countsAsWork(set: Pick<LoadSet, 'type' | 'completed'>): boolean 
   return Boolean(set.completed) && set.type !== 'warmup';
 }
 
+/**
+ * Nothing was entered for the set. Weight doesn't count: it's pre-filled from last time, so it
+ * says nothing about whether the set was done. Reps, time and distance are only ever typed.
+ */
+export function isEmptySet(
+  s: Pick<LoadSet, 'reps' | 'reps_left' | 'reps_right'> & { duration_s: number | null; distance_m: number | null },
+): boolean {
+  return s.reps == null && s.reps_left == null && s.reps_right == null && s.duration_s == null && s.distance_m == null;
+}
+
 export function setVolumeKg(set: LoadSet, loadType: LoadType): number {
   if (!countsAsWork(set)) return 0;
   const pair = loadType === 'per_hand' ? 2 : 1;

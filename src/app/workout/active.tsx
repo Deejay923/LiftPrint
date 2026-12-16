@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -22,7 +23,8 @@ import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
-import { isCompound, isUnilateral } from '@/lib/exercise';
+import { hasReps, isCompound, isUnilateral } from '@/lib/exercise';
+import { isEmptySet } from '@/lib/load';
 import { firstTimeGuidance } from '@/lib/guidance';
 import { photoUri } from '@/lib/photos';
 import { alignPrevious } from '@/lib/previous';
@@ -113,27 +115,33 @@ export default function ActiveWorkout() {
   const elapsed = (now - new Date(workout.started_at).getTime()) / 1000;
 
   const finish = () => {
-    const ticked = exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0);
-    const total = exercises.reduce((n, e) => n + e.sets.length, 0);
-    if (ticked === 0) {
-      Dialog.alert('Nothing ticked off yet', 'Tick the sets you did with ✓. Discard this workout instead?', [
+    const all = exercises.flatMap((e) => e.sets);
+    // Matches finishWorkout: typed reps, time or distance count, ticked or not.
+    const unticked = all.filter((s) => !s.completed);
+    const typed = unticked.filter((s) => !isEmptySet(s)).length;
+    const blank = unticked.length - typed;
+    if (blank === all.length) {
+      Dialog.alert('Nothing logged yet', 'Type your reps or tick a set with ✓. Discard this workout instead?', [
         { text: 'Keep going', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: discardNow },
       ]);
       return;
     }
-    const unticked = total - ticked;
+    const notes = [
+      typed > 0 ? `${typed} ${typed === 1 ? "set you didn't tick has" : "sets you didn't tick have"} numbers in ${typed === 1 ? 'it' : 'them'} and will be saved.` : '',
+      blank > 0 ? `${blank} blank ${blank === 1 ? 'set' : 'sets'} will be removed.` : '',
+    ].filter(Boolean);
     Dialog.alert(
       'Finish workout?',
-      unticked > 0 ? `${unticked} unticked ${unticked === 1 ? 'set' : 'sets'} will be removed.` : undefined,
+      notes.join(' ') || undefined,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Finish',
           onPress: async () => {
             // The routine card on the summary compares what the user set up (sets added or
-            // deleted, exercises added or removed), not what got ticked, so skipping a set at
-            // the gym doesn't nag. Unticked sets are gone after Finish, so take the shape now.
+            // deleted, exercises added or removed), not what got logged, so skipping a set at
+            // the gym doesn't nag. Blank sets are gone after Finish, so take the shape now.
             setFinishing(true);
             try {
               if (workout.routine_id) finishResult.set(workout.id, await workoutShape(db, workout.id));
@@ -263,6 +271,9 @@ export default function ActiveWorkout() {
               {formatDuration(elapsed)}
             </T>
           </Pressable>
+          <Pressable onPress={() => run(aw.startRest(), 'start the rest timer')} accessibilityRole="button" accessibilityLabel="Start rest timer" testID="start-rest" style={styles.iconBtn}>
+            <Ionicons name="timer-outline" size={22} color={c.text} />
+          </Pressable>
           <Pressable onPress={() => setWorkoutMenu(true)} accessibilityRole="button" accessibilityLabel="Workout options" style={styles.iconBtn}>
             <T variant="title">⋯</T>
           </Pressable>
@@ -281,7 +292,7 @@ export default function ActiveWorkout() {
               unit={exerciseUnit(entry.sets, aw.previous[entry.exercise.id] ?? [], settings.unit)}
               previous={aw.previous[entry.exercise.id] ?? []}
               onUnitChange={aw.setExerciseUnit}
-              onPatch={aw.patchSet}
+              onPatch={aw.editSet}
               onToggle={aw.toggleSet}
               onLabelPress={onLabelPress}
               onAddSet={aw.addSet}
@@ -609,13 +620,18 @@ const ExerciseCard = memo(function ExerciseCard({
             </T>
           ),
         )}
+        {hasReps(ex) ? (
+          <T variant="caption" muted style={{ width: COL.fail, textAlign: 'center' }}>
+            Fail
+          </T>
+        ) : null}
         <View style={{ width: COL.check }} />
       </View>
 
       {showSetTip ? (
         <T variant="caption" muted testID="set-menu-tip">
           Tip: tap a set number (1 ▾) to change its type or delete it. W = warm-up, D = drop set, RP = rest-pause,
-          M = myo-reps mini-set. You can also mark there whether a set went to failure (small F).
+          M = myo-reps mini-set. Tap F on a set if you went to failure.
         </T>
       ) : null}
       {entry.sets.map((s, i) => {

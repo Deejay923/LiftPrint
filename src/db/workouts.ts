@@ -1,12 +1,13 @@
 import { nowIso, toLocalDate } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { setVolumeKg } from '@/lib/load';
+import { isEmptySet, needsBodyweight, setVolumeKg } from '@/lib/load';
 import { alignPrevious } from '@/lib/previous';
 import { bumpedWeight, progressionFor, progressionUnit } from '@/lib/progression';
 import { failureWindow } from '@/lib/schemes';
 import { makeStoredWeight, type StoredWeight, type WeightUnit } from '@/lib/units';
 import type { WarmupStep } from '@/lib/warmup';
 
+import { latestBodyweightKg } from './bodyweight';
 import type { ExerciseRow } from './exercises';
 import type { Db, LoadType, SetType } from './types';
 
@@ -244,11 +245,45 @@ export interface FinishResult {
   completedSets: number;
 }
 
-/** Drops unfinished sets and exercises left with no sets, then marks the workout done. */
-export async function finishWorkout(db: Db, workoutId: string, now: Date = new Date()): Promise<FinishResult> {
+/** SQL form of `!isEmptySet`. */
+const HAS_ENTRY = `(reps IS NOT NULL OR reps_left IS NOT NULL OR reps_right IS NOT NULL
+  OR duration_s IS NOT NULL OR distance_m IS NOT NULL)`;
+
+/**
+ * Marks the workout done. A set with reps, time or distance entered counts even without its ✓
+ * (someone who never ticks must not lose a workout); only blank unticked sets are dropped, then
+ * exercises left with no sets. `bodyweightKg` fills bodyweight moves saved this way, as ticking would.
+ */
+export async function finishWorkout(
+  db: Db,
+  workoutId: string,
+  now: Date = new Date(),
+  bodyweightKg?: number | null,
+): Promise<FinishResult> {
   const iso = now.toISOString();
   let completedSets = 0;
   await db.withTransactionAsync(async () => {
+    const unticked = await db.getAllAsync<{ id: string; load_type: LoadType; bodyweight_kg: number | null }>(
+      `SELECT s.id, e.load_type, s.bodyweight_kg FROM sets s
+       JOIN workout_exercises we ON we.id = s.workout_exercise_id JOIN exercises e ON e.id = we.exercise_id
+       WHERE we.workout_id = ? AND s.completed = 0 AND ${HAS_ENTRY}`,
+      workoutId,
+    );
+    let bw = bodyweightKg;
+    for (const s of unticked) {
+      let own = s.bodyweight_kg;
+      if (own == null && needsBodyweight(s.load_type)) {
+        if (bw === undefined) bw = await latestBodyweightKg(db);
+        own = bw ?? null;
+      }
+      await db.runAsync(
+        `UPDATE sets SET completed = 1, completed_at = ?, bodyweight_kg = ?, updated_at = ? WHERE id = ?`,
+        iso,
+        own,
+        iso,
+        s.id,
+      );
+    }
     await db.runAsync(
       `DELETE FROM sets WHERE completed = 0 AND workout_exercise_id IN
          (SELECT id FROM workout_exercises WHERE workout_id = ?)`,
@@ -643,8 +678,9 @@ async function workoutOf(db: Db, weId: string): Promise<WorkoutExerciseRow | nul
 }
 
 /**
- * Switches an exercise to a scheme mid-workout. Ticked sets and warm-ups stay (a scheme with its
- * own warm-ups replaces the planned ones while nothing is ticked); the other sets
+ * Switches an exercise to a scheme mid-workout. Logged sets (ticked, or with reps, time or distance
+ * typed, as finishWorkout counts them) and warm-ups stay (a scheme with its own warm-ups replaces
+ * the planned ones while nothing is logged); the other sets
  * are replaced by the scheme's, continuing from where the user is (2 sets done of a 4-set
  * scheme adds the last 2). Weights come from today first (the replaced sets, then the last
  * ticked set); only with neither do they pre-fill from last time.
@@ -660,19 +696,21 @@ export async function applyScheme(
     const we = await workoutOf(db, weId);
     if (!we) return;
     const sets = await db.getAllAsync<SetRow>(`SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position`, weId);
-    const done = sets.filter((s) => s.completed && s.type !== 'warmup').length;
+    // A set with numbers in it counts as done, ticked or not.
+    const logged = (s: SetRow) => Boolean(s.completed) || !isEmptySet(s);
+    const done = sets.filter((s) => logged(s) && s.type !== 'warmup').length;
     // The scheme's own warm-ups replace the planned ones, but only before anything is ticked:
     // once the user has started, their warm-ups (and the order) stand.
     const schemeWarm = plan.filter((p) => p.type === 'warmup');
-    const swapWarm = schemeWarm.length > 0 && !sets.some((s) => s.completed);
+    const swapWarm = schemeWarm.length > 0 && !sets.some(logged);
     const now = nowIso();
     await db.runAsync(
       swapWarm
         ? `DELETE FROM sets WHERE workout_exercise_id = ?`
-        : `DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0 AND type != 'warmup'`,
+        : `DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0 AND type != 'warmup' AND NOT ${HAS_ENTRY}`,
       weId,
     );
-    const kept = swapWarm ? [] : sets.filter((s) => s.completed || s.type === 'warmup');
+    const kept = swapWarm ? [] : sets.filter((s) => logged(s) || s.type === 'warmup');
     for (let i = 0; i < kept.length; i++) {
       await db.runAsync(`UPDATE sets SET position = ? WHERE id = ?`, i, kept[i].id);
     }
@@ -681,8 +719,8 @@ export async function applyScheme(
     await insertPlannedSets(db, weId, we.workout_id, we.exercise_id, rest, kept.length, fallbackUnit, now);
     // Today's weights beat last session's: keep what the replaced sets held, else carry the
     // last ticked set's weight forward. (Warm-ups keep their own pre-fill.)
-    const replaced = sets.filter((s) => !s.completed && s.type !== 'warmup' && s.weight_kg != null);
-    const lastTicked = [...sets].reverse().find((s) => s.completed && s.type !== 'warmup' && s.weight_kg != null);
+    const replaced = sets.filter((s) => !logged(s) && s.type !== 'warmup' && s.weight_kg != null);
+    const lastTicked = [...sets].reverse().find((s) => logged(s) && s.type !== 'warmup' && s.weight_kg != null);
     const added = (
       await db.getAllAsync<SetRow>(
         `SELECT * FROM sets WHERE workout_exercise_id = ? AND position >= ? ORDER BY position`,
@@ -741,7 +779,7 @@ export async function addWarmups(db: Db, weId: string, steps: WarmupStep[], unit
 }
 
 /**
- * Swaps the exercise (machine taken, sore joint). Sets not yet ticked move to the new exercise
+ * Swaps the exercise (machine taken, sore joint). Sets not yet logged move to the new exercise
  * with their targets and rest, weights refilled from the new exercise's own history and reps
  * cleared. With nothing ticked the swap happens in place; otherwise the old exercise keeps its
  * ticked sets and the new one goes straight after it. Returns the new exercise's row id.
@@ -761,7 +799,7 @@ export async function replaceExercise(
     }
     const now = nowIso();
     const sets = await db.getAllAsync<SetRow>(`SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position`, weId);
-    const open = sets.filter((s) => !s.completed);
+    const open = sets.filter((s) => !s.completed && isEmptySet(s));
     const plan: PlannedSet[] = open.map((s) => ({
       type: s.type,
       target_rep_min: s.target_rep_min,
@@ -771,7 +809,7 @@ export async function replaceExercise(
       rest_after_s: s.rest_after_s,
       target_duration_s: s.target_duration_s,
     }));
-    await db.runAsync(`DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0`, weId);
+    await db.runAsync(`DELETE FROM sets WHERE workout_exercise_id = ? AND completed = 0 AND NOT ${HAS_ENTRY}`, weId);
     if (sets.length === open.length) {
       await db.runAsync(`UPDATE workout_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?`, exerciseId, now, weId);
       target = weId;

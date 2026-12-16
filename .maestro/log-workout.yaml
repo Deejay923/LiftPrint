@@ -14,8 +14,8 @@ tags:
 - tapOn:
     id: "finish-workout"
 - assertVisible: "Finish workout\\?"
-# Unticked sets get removed. Dialogs are the app's own (testIDs by button style).
-- assertVisible: "3 unticked sets will be removed\\."
+# Blank sets get removed. Dialogs are the app's own (testIDs by button style).
+- assertVisible: "3 blank sets will be removed\\."
 - tapOn:
     id: "dialog-default"
 # Finish opens the summary screen (no routine, so it offers Save as routine).

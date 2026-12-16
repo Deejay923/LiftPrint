@@ -30,9 +30,9 @@ import {
 } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { toLocalDate } from '@/lib/dates';
-import { isUnilateral } from '@/lib/exercise';
+import { hasReps, isUnilateral } from '@/lib/exercise';
 import { newId } from '@/lib/id';
-import { needsBodyweight } from '@/lib/load';
+import { isEmptySet, needsBodyweight } from '@/lib/load';
 import { setLabels } from '@/lib/setFormat';
 import { distanceUnitFor, exerciseUnit, type WeightUnit } from '@/lib/units';
 import { historyEvents } from '@/state/events';
@@ -42,11 +42,6 @@ import { space, useTheme } from '@/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const timeText = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-/** A set with nothing typed in it: saved as nothing, like an unticked one. */
-export function isEmptySet(s: SetData): boolean {
-  return s.reps == null && s.reps_left == null && s.reps_right == null && s.duration_s == null && s.distance_m == null;
-}
 
 /** Parses the date and time fields as local time; null if either is invalid. */
 export function parseStart(date: string, time: string): Date | null {
@@ -451,6 +446,11 @@ function EditExerciseCard({
             {h}
           </T>
         ))}
+        {hasReps(exercise) ? (
+          <T variant="caption" muted style={{ width: COL.fail, textAlign: 'center' }}>
+            Fail
+          </T>
+        ) : null}
         <View style={{ width: COL.check }} />
       </View>
       {entry.sets.map((s, k) => (

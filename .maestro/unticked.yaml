@@ -1,0 +1,62 @@
+# Never tapping ✓ must not lose a workout: typed reps are saved, half reps included, and only blank
+# sets go. Also: a weight fills the sets below, F marks failure in one tap, a rest started by hand.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- tapOn: "Workout"
+- tapOn:
+    id: "start-workout"
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    id: "add-exercise"
+- tapOn:
+    id: "exercise-search"
+- inputText: "bench barbell"
+- tapOn: "Bench Press \\(Barbell\\)"
+- tapOn:
+    id: "add-selected"
+- tapOn:
+    id: "start-rest"
+- assertVisible:
+    id: "rest-bar"
+- tapOn: "Skip rest"
+
+# Sets are added while blank, so the weight reaches them only by being carried down.
+- scrollUntilVisible:
+    element:
+      id: "add-set"
+- tapOn:
+    id: "add-set"
+- tapOn:
+    id: "add-set"
+- tapOn:
+    id: "set-weight"
+    index: 0
+- inputText: "135"
+- hideKeyboard
+- assertVisible:
+    id: "set-weight"
+    index: 1
+    text: "135"
+- tapOn:
+    id: "set-reps"
+    index: 0
+- inputText: "7.5"
+- hideKeyboard
+- tapOn:
+    id: "failure-toggle"
+    index: 0
+- assertVisible:
+    id: "failure-mark"
+
+- tapOn:
+    id: "finish-workout"
+- assertVisible: "1 set you didn't tick has numbers in it and will be saved.*blank sets will be removed\\."
+- tapOn:
+    id: "dialog-default"
+- assertVisible: "Workout complete"
+- assertVisible:
+    id: "past-set"
+    text: "135 lb × 7\\.5 · F"
