@@ -6,6 +6,7 @@ import { TimeField } from '@/components/TimeField';
 import { T } from '@/components/ui';
 import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
+import { formatDuration } from '@/lib/dates';
 import { kmhFrom, kmhTo, machineSettings, resistanceLabel, speedUnitFor } from '@/lib/cardio';
 import { isUnilateral } from '@/lib/exercise';
 import { describePlates, platesFor } from '@/lib/plates';
@@ -166,7 +167,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
       onChangeSeconds={(v) => patch({ duration_s: v })}
       onFocus={() => setFocused('duration')}
       onBlur={() => setFocused((f) => (f === 'duration' ? null : f))}
-      placeholder="m:ss"
+      placeholder={set.target_duration_s == null ? 'm:ss' : formatDuration(set.target_duration_s)}
       placeholderTextColor={c.textMuted}
       accessibilityLabel="Time"
       testID="set-duration"
@@ -225,7 +226,13 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         ]}
         testID={done ? 'set-row-done' : 'set-row'}
       >
-        <SetLabelChip label={label} working={set.type === 'working'} onPress={() => onLabelPress(set.id)} width={COL.label} />
+        <SetLabelChip
+          label={label}
+          working={set.type === 'working'}
+          failed={set.hit_failure === 1 && set.type !== 'warmup'}
+          onPress={() => onLabelPress(set.id)}
+          width={COL.label}
+        />
 
         <Pressable
           style={styles.previous}

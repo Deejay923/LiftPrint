@@ -22,7 +22,7 @@ import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
-import { isCompound, isUnilateral } from '@/lib/exercise';
+import { hasReps, isCompound, isUnilateral } from '@/lib/exercise';
 import { firstTimeGuidance } from '@/lib/guidance';
 import { photoUri } from '@/lib/photos';
 import { alignPrevious } from '@/lib/previous';
@@ -168,8 +168,13 @@ export default function ActiveWorkout() {
       label: SET_TYPE_LABEL[t],
       detail: SET_TYPE_HELP[t],
       selected: set.type === t,
-      onPress: () => aw.patchSet(set.id, { type: t }),
+      // A warm-up never counts as taken to failure.
+      onPress: () => aw.patchSet(set.id, { type: t, ...(t === 'warmup' ? { hit_failure: 0 } : {}) }),
     }));
+    if (set.type !== 'warmup' && hasReps(entry.exercise)) {
+      const failed = set.hit_failure === 1;
+      opts.push({ label: 'Went to failure', selected: failed, onPress: () => aw.patchSet(set.id, { hit_failure: failed ? 0 : 1 }) });
+    }
     if (isUnilateral(entry.exercise) && entry.exercise.log_type === 'weight_reps') {
       opts.push(
         set.right_weight_kg == null
@@ -620,7 +625,7 @@ const ExerciseCard = memo(function ExerciseCard({
       {showSetTip ? (
         <T variant="caption" muted testID="set-menu-tip">
           Tip: tap a set number (1 ▾) to change its type or delete it. W = warm-up, D = drop set, RP = rest-pause,
-          M = myo-reps mini-set.
+          M = myo-reps mini-set. You can also mark there whether a set went to failure (small F).
         </T>
       ) : null}
       {entry.sets.map((s, i) => {

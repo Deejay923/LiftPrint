@@ -1,5 +1,5 @@
 /**
- * The planned-sets table (type, reps, to failure, rest) shared by the routine builder and the
+ * The planned-sets table (type, reps, to failure, rest; target time and rest for timed exercises) shared by the routine builder and the
  * custom scheme editor. Tap a set's label for its type or to delete it.
  */
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import type { SchemeSet } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import { radius, space, touch, useTheme } from '@/theme';
 
-/** reps = false for timed exercises (plank, cardio, carries): only sets and rest are planned. */
+/** reps = false for timed exercises (plank, cardio, carries): sets, target time and rest are planned. */
 export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }: { sets: S[]; onChange: (sets: S[]) => void; reps?: boolean }) {
   const { c } = useTheme();
   const [menuFor, setMenuFor] = useState<number | null>(null);
@@ -61,7 +61,11 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
               Failure
             </T>
           </>
-        ) : null}
+        ) : (
+          <T variant="caption" muted style={{ flex: 1.2, textAlign: 'center' }}>
+            Target
+          </T>
+        )}
         <T variant="caption" muted style={{ flex: 1.2, textAlign: 'center' }}>
           Rest
         </T>
@@ -92,9 +96,13 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
                 </T>
               </Pressable>
             </>
-          ) : null}
+          ) : (
+            <View style={{ flex: 1.2 }}>
+              <PlanTimeField value={s.target_duration_s ?? null} onCommit={(v) => patch(j, { target_duration_s: v })} label="Target time" testID="routine-target" />
+            </View>
+          )}
           <View style={{ flex: 1.2 }}>
-            <RestField value={s.rest_after_s} onCommit={(v) => patch(j, { rest_after_s: v })} />
+            <PlanTimeField value={s.rest_after_s} onCommit={(v) => patch(j, { rest_after_s: v })} label="Rest" testID="routine-rest" />
           </View>
         </View>
       ))}
@@ -125,7 +133,7 @@ const parseReps = (t: string): number | null => {
   return n >= 1 && n <= 50 ? n : null;
 };
 
-function RestField({ value, onCommit }: { value: number | null; onCommit: (v: number | null) => void }) {
+function PlanTimeField({ value, onCommit, label, testID }: { value: number | null; onCommit: (v: number | null) => void; label: string; testID: string }) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -134,8 +142,8 @@ function RestField({ value, onCommit }: { value: number | null; onCommit: (v: nu
       onChangeSeconds={onCommit}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      accessibilityLabel="Rest"
-      testID="routine-rest"
+      accessibilityLabel={label}
+      testID={testID}
       placeholder="–"
       placeholderTextColor={c.textMuted}
       style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused ? c.highlight : 'transparent' }]}

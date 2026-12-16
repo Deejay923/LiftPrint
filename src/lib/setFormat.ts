@@ -38,7 +38,10 @@ function rightWeightText(set: SetRow, unit: WeightUnit): string {
   );
 }
 
-/** Compact "last time" text, e.g. "100 × 5", "+10 × 8", "20 × 10/9", "1:00". */
+/** " · F" after a set that went to failure; nothing when it didn't, or on sets from before this was logged. */
+const failureMark = (set: Pick<SetRow, 'hit_failure' | 'type'>): string => (set.hit_failure === 1 && set.type !== 'warmup' ? ' · F' : '');
+
+/** Compact "last time" text, e.g. "100 × 5", "+10 × 8", "20 × 10/9 · F", "1:00". */
 export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'>, unit: WeightUnit): string {
   if (!set) return '–';
   if (ex.log_type === 'duration') return set.duration_s != null ? formatDuration(set.duration_s) : '–';
@@ -61,7 +64,7 @@ export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 
   if (rw && rw !== w) load = `${w}/${rw}`;
   if (bodyweight) load = w && Number(w) !== 0 ? `+${load}` : 'BW';
   if (assisted) load = w ? `−${load}` : 'BW';
-  return load ? `${load} × ${reps}` : `× ${reps}`;
+  return (load ? `${load} × ${reps}` : `× ${reps}`) + failureMark(set);
 }
 
 /** A logged set with units, for reading back: "100 kg × 5", "BW +10 kg × 8", "20 kg assist × 8". */
@@ -88,7 +91,7 @@ export function formatLoggedSet(
   if (ex.load_type === 'assisted') load = added ? `${weights} ${unit} assist` : 'BW';
   else if (ex.load_type === 'bodyweight_plus' || ex.log_type === 'bodyweight_reps') load = added ? `BW +${weights} ${unit}` : 'BW';
   else load = w ? `${weights} ${unit}` : '';
-  return load ? `${load} × ${reps}` : `${reps} reps`;
+  return (load ? `${load} × ${reps}` : `${reps} reps`) + failureMark(set);
 }
 
 /** The values to copy from last time's set into this one (targets and type stay as planned). */

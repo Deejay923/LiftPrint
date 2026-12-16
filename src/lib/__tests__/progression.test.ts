@@ -1,4 +1,4 @@
-import { bumpedWeight, countedReps, progressionFor, type ProgressionSet } from '../progression';
+import { bumpedWeight, countedReps, failureFeedback, isFirstFailure, progressionFor, type ProgressionSet } from '../progression';
 
 const ex = { log_type: 'weight_reps', load_type: 'total' } as const;
 
@@ -118,5 +118,27 @@ describe('progressionFor', () => {
     expect(p.message).toBe('↑ You hit 12 on every set. Add reps, or add 5 lb.');
     expect(progressionFor(bw, [set(12, 25)], range, 'lb')!.kind).toBe('add_weight');
     expect(progressionFor(bw, [set(6, null)], range, 'lb')!.message).toBe('Stay here until you reach 8+ on every set.');
+  });
+});
+
+describe('failure feedback follows what was logged', () => {
+  const window = { min: 6, max: 10 };
+  const done = { type: 'working', completed: 1, reps: 4, reps_left: null, reps_right: null } as const;
+
+  it('judges a set marked as failed, not one you stopped short on', () => {
+    expect(failureFeedback({ ...done, target_to_failure: 1, hit_failure: 0 }, window, true)).toBeNull();
+    expect(failureFeedback({ ...done, target_to_failure: 0, hit_failure: 1 }, window, true)?.kind).toBe('below');
+  });
+
+  it('goes by the plan on sets from before it was logged', () => {
+    expect(failureFeedback({ ...done, target_to_failure: 1, hit_failure: null }, window, true)?.kind).toBe('below');
+  });
+
+  it('counts the first set that actually failed as the first', () => {
+    const sets = [
+      { type: 'working', target_to_failure: 1, hit_failure: 0 },
+      { type: 'working', target_to_failure: 1, hit_failure: 1 },
+    ] as const;
+    expect(isFirstFailure(sets, 1)).toBe(true);
   });
 });

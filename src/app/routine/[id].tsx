@@ -23,7 +23,7 @@ import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExe
 import { listSchemes } from '@/db/schemes';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { hasReps, isCompound } from '@/lib/exercise';
-import { describeSets, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
+import { describeSets, describeTimed, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
@@ -251,7 +251,7 @@ export default function RoutineBuilder() {
                         <EquipmentChip exerciseId={it.exercise_id} onChange={(eid) => void swapExercise(it.key, eid)} />
                         {exercise && !hasReps(exercise) ? (
                           <T variant="small" muted>
-                            {it.sets.length} {it.sets.length === 1 ? 'set' : 'sets'} · ~{timeCostMinutes(it.sets)} min
+                            {describeTimed(it.sets)} · ~{timeCostMinutes(it.sets)} min
                           </T>
                         ) : (
                           <Pressable onPress={() => setSchemeFor(i)} accessibilityRole="button" accessibilityLabel="Change scheme" testID="routine-scheme" hitSlop={6}>

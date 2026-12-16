@@ -10,6 +10,7 @@ import {
   rirText,
   SCHEME_IDS,
   timeCostMinutes,
+  describeTimed,
   type GuidedSet,
   type Scheme,
 } from '@/lib/schemes';
@@ -147,5 +148,17 @@ describe('exercise lists', () => {
     expect(c.current).toBe('Dumbbell');
     expect(variantIds(seedExerciseId('dumbbell-bench-press'))).toContain(seedExerciseId('barbell-bench-press'));
     expect(equipmentChoice('custom-id')).toBeNull();
+  });
+});
+
+describe('timed plans', () => {
+  it('reads "3 × 1:00" only when every set has the same target', () => {
+    expect(describeTimed([{ target_duration_s: 60 }, { target_duration_s: 60 }, { target_duration_s: 60 }])).toBe('3 × 1:00');
+    expect(describeTimed([{ target_duration_s: 60 }, { target_duration_s: null }])).toBe('2 sets');
+    expect(describeTimed([{}])).toBe('1 set');
+  });
+
+  it('uses the target time for the estimate', () => {
+    expect(timeCostMinutes([{ rest_after_s: 60, target_duration_s: 1800 }])).toBe(31);
   });
 });

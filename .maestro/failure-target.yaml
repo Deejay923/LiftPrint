@@ -1,0 +1,62 @@
+# Mark a set "went to failure" from its number's menu, then give a timed routine exercise a target
+# time and see it as the Time placeholder in the workout.
+appId: com.dj923.fitnessapp
+---
+- runFlow: subflows/quick-start.yaml
+- tapOn: "Workout"
+- runFlow: subflows/start-bench.yaml
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- tapOn: "Set 1 options"
+- tapOn: "Went to failure"
+- assertVisible:
+    id: "failure-mark"
+- tapOn:
+    id: "finish-workout"
+- tapOn:
+    id: "dialog-default"
+- assertVisible:
+    id: "past-set"
+    text: "135 lb × 10 · F"
+- tapOn:
+    id: "summary-done"
+
+- tapOn:
+    id: "new-routine"
+- tapOn:
+    id: "routine-name"
+- inputText: "Core"
+- hideKeyboard
+- tapOn:
+    id: "routine-add-exercise"
+- tapOn:
+    id: "exercise-search"
+# Not the whole name: the search box itself would match "Plank".
+- inputText: "plan"
+- tapOn: "Plank"
+- tapOn:
+    id: "add-selected"
+- assertVisible: "Target"
+# Down to one set, give it a target, and "+ Add set" copies it.
+- tapOn:
+    id: "routine-remove-set"
+- tapOn:
+    id: "routine-remove-set"
+- tapOn:
+    id: "routine-target"
+- inputText: "100"
+- hideKeyboard
+- tapOn:
+    id: "routine-add-set"
+- tapOn:
+    id: "routine-add-set"
+- assertVisible: "3 × 1:00 · ~.* min"
+- tapOn:
+    id: "routine-save"
+- tapOn:
+    id: "start-routine-Core"
+- assertVisible:
+    id: "set-duration"
+    index: 0
+    text: "1:00"

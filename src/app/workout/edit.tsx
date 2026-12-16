@@ -29,7 +29,7 @@ import {
 } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { toLocalDate } from '@/lib/dates';
-import { isUnilateral } from '@/lib/exercise';
+import { hasReps, isUnilateral } from '@/lib/exercise';
 import { newId } from '@/lib/id';
 import { needsBodyweight } from '@/lib/load';
 import { setLabels } from '@/lib/setFormat';
@@ -292,13 +292,18 @@ export default function EditWorkout() {
   const setMenuOptions = (): SheetOption[] => {
     if (!setMenu || !menuSet) return [];
     const { ex } = setMenu;
+    const exercise = exercises[draft.exercises[ex].exercise_id];
+    const failed = menuSet.hit_failure === 1;
     return [
       ...SET_TYPES.map((t) => ({
         label: SET_TYPE_LABEL[t],
         detail: SET_TYPE_HELP[t],
         selected: menuSet.type === t,
-        onPress: () => patchSet(menuSet.id, { type: t }),
+        onPress: () => patchSet(menuSet.id, { type: t, ...(t === 'warmup' ? { hit_failure: 0 } : {}) }),
       })),
+      ...(menuSet.type !== 'warmup' && exercise && hasReps(exercise)
+        ? [{ label: 'Went to failure', selected: failed, onPress: () => patchSet(menuSet.id, { hit_failure: failed ? 0 : 1 }) }]
+        : []),
       {
         label: 'Delete set',
         destructive: true,

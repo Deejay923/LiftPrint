@@ -23,7 +23,13 @@ export interface ProgressionSet extends StoredWeight {
   target_rep_min: number | null;
   target_rep_max: number | null;
   target_to_failure: number | boolean;
+  /** Logged "went to failure"; null or missing on sets from before, which fall back to the target. */
+  hit_failure?: number | null;
 }
+
+/** Whether a set went to failure, going by the plan when it wasn't logged. */
+const wentToFailure = (s: Pick<ProgressionSet, 'target_to_failure' | 'hit_failure'>): boolean =>
+  Boolean(s.hit_failure ?? s.target_to_failure);
 
 export interface ProgressionExercise {
   log_type: LogType;
@@ -181,11 +187,11 @@ export function bumpedWeight(prev: StoredWeight, loadType: LoadType, unit: Weigh
  * expected), which only ever gets the "too light" note.
  */
 export function failureFeedback(
-  s: Pick<ProgressionSet, 'type' | 'completed' | 'target_to_failure' | 'reps' | 'reps_left' | 'reps_right'>,
+  s: Pick<ProgressionSet, 'type' | 'completed' | 'target_to_failure' | 'hit_failure' | 'reps' | 'reps_left' | 'reps_right'>,
   window: FailureWindow,
   first: boolean,
 ): { kind: 'above' | 'below' | 'in'; message: string } | null {
-  if (s.type !== 'working' || !s.completed || !s.target_to_failure) return null;
+  if (s.type !== 'working' || !s.completed || !wentToFailure(s)) return null;
   const reps = countedReps(s);
   if (reps == null) return null;
   const range = `${window.min}–${window.max}`;
@@ -196,10 +202,10 @@ export function failureFeedback(
 }
 
 /** Whether set i is the first of a run of to-failure working sets. */
-export function isFirstFailure(sets: readonly Pick<ProgressionSet, 'type' | 'target_to_failure'>[], i: number): boolean {
+export function isFirstFailure(sets: readonly Pick<ProgressionSet, 'type' | 'target_to_failure' | 'hit_failure'>[], i: number): boolean {
   for (let k = i - 1; k >= 0; k--) {
     if (sets[k].type !== 'working') continue;
-    return !sets[k].target_to_failure;
+    return !wentToFailure(sets[k]);
   }
   return true;
 }

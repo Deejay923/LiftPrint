@@ -1,6 +1,6 @@
 import type { SetRow } from '@/db/workouts';
 
-import { copyFromPrevious, formatPrevious, repTarget, setLabels } from '../setFormat';
+import { copyFromPrevious, formatLoggedSet, formatPrevious, repTarget, setLabels } from '../setFormat';
 
 const set = (p: Partial<SetRow>): SetRow => ({
   id: 's',
@@ -105,5 +105,16 @@ describe('weight + time sets', () => {
     expect(formatPrevious(set({ weight_kg: 32, weight_input: 32, input_unit: 'kg', duration_s: 75 }), carry, 'kg')).toBe('32 · 1:15');
     expect(formatPrevious(set({ duration_s: 60 }), carry, 'kg')).toBe('1:00');
     expect(formatPrevious(set({}), carry, 'kg')).toBe('–');
+  });
+});
+
+describe('went to failure', () => {
+  const bench = { log_type: 'weight_reps', load_type: 'total' } as const;
+  const logged = { weight_kg: 100, weight_input: 100, input_unit: 'kg', reps: 6 } as const;
+
+  it('adds F when reading a set back, and nothing otherwise', () => {
+    expect(formatLoggedSet(set({ ...logged, hit_failure: 1 }), bench, 'kg')).toBe('100 kg × 6 · F');
+    expect(formatPrevious(set({ ...logged, hit_failure: 1 }), bench, 'kg')).toBe('100 × 6 · F');
+    for (const hit_failure of [0, null]) expect(formatLoggedSet(set({ ...logged, hit_failure }), bench, 'kg')).toBe('100 kg × 6');
   });
 });

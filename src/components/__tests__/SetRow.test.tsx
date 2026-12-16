@@ -187,3 +187,17 @@ describe('SetRow', () => {
     expect(screen.queryByTestId('plate-calc')).toBeNull();
   });
 });
+
+describe('target time and failure mark', () => {
+  it('shows the target time as the Time hint', async () => {
+    await renderRow({ exercise: exercise({ log_type: 'duration' }), set: set({ target_duration_s: 60 }) });
+    expect(screen.getByLabelText('Time').props.placeholder).toBe('1:00');
+  });
+
+  it('marks a set that went to failure', async () => {
+    const { rerender } = await renderRow();
+    expect(screen.queryByTestId('failure-mark')).toBeNull();
+    await rerender(<SetRow label="1" set={set({ hit_failure: 1 })} exercise={exercise()} unit="lb" onPatch={jest.fn()} onToggle={jest.fn()} onLabelPress={jest.fn()} />);
+    expect(screen.getByTestId('failure-mark', { includeHiddenElements: true })).toBeTruthy();
+  });
+});

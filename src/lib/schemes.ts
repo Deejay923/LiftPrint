@@ -6,6 +6,7 @@
  */
 import type { SetType } from '@/db/types';
 import type { PlannedSet } from '@/db/workouts';
+import { formatDuration } from '@/lib/dates';
 import { isCompound, isUnilateral, type ExerciseFlags } from '@/lib/exercise';
 
 /** One planned set in a scheme. Same shape as a routine's draft set. */
@@ -17,6 +18,8 @@ export interface SchemeSet {
   /** Reps to leave in the tank: 2 reads "stop with 1–2 left". */
   rir?: number | null;
   rest_after_s: number | null;
+  /** Planned time for a timed exercise in a routine; schemes themselves never have one. */
+  target_duration_s?: number | null;
 }
 
 /** Structured "should I use this?" text for a built-in. */
@@ -198,10 +201,17 @@ export function resolveScheme(
 /** Seconds of work assumed per set for time estimates. */
 const SET_SECONDS = 40;
 
-/** Approximate minutes an exercise takes with these sets (work plus the rests). */
-export function timeCostMinutes(sets: readonly Pick<SchemeSet, 'rest_after_s'>[]): number {
-  const s = sets.reduce((sum, x) => sum + SET_SECONDS + (x.rest_after_s ?? 0), 0);
+/** Approximate minutes an exercise takes with these sets (work, or its target time, plus the rests). */
+export function timeCostMinutes(sets: readonly Pick<SchemeSet, 'rest_after_s' | 'target_duration_s'>[]): number {
+  const s = sets.reduce((sum, x) => sum + (x.target_duration_s ?? SET_SECONDS) + (x.rest_after_s ?? 0), 0);
   return Math.max(1, Math.round(s / 60));
+}
+
+/** A timed exercise's plan: "3 × 1:00" when every set has the same target, else "3 sets". */
+export function describeTimed(sets: readonly Pick<SchemeSet, 'target_duration_s'>[]): string {
+  const target = sets[0]?.target_duration_s;
+  if (target != null && sets.every((s) => s.target_duration_s === target)) return `${sets.length} × ${formatDuration(target)}`;
+  return `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`;
 }
 
 /** "3 × 8–12", "2 × F + RP", "1 × 12–20 + 5 mini-sets". */
