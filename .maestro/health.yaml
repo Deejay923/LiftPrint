@@ -24,7 +24,12 @@ appId: com.dj923.fitnessapp
       android.permission.health.READ_WEIGHT: allow
       android.permission.health.READ_VO2_MAX: allow
       android.permission.health.READ_ACTIVE_CALORIES_BURNED: allow
-- tapOn: "Health"
+# Today's Activity card opens the Health tab.
+- scrollUntilVisible:
+    element:
+      id: "today-health"
+- tapOn:
+    id: "today-health"
 - assertVisible:
     id: "date-label"
 
@@ -111,3 +116,13 @@ appId: com.dj923.fitnessapp
     element:
       id: "health-card-sleep_min"
     direction: UP
+
+# Food has no gear: Profile is in its menu.
+- tapOn: "Food"
+- tapOn:
+    id: "food-menu"
+- tapOn: "Profile & settings"
+- assertVisible: "(?i)daily goals"
+- back
+- assertVisible:
+    id: "food-menu"
