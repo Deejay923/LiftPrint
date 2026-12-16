@@ -1,4 +1,4 @@
-# Fastest way to a fresh, onboarded app: wipe, then accept the default goals.
+# Fastest way to a fresh, onboarded app: wipe, then type the default goals (onboarding starts blank).
 # Use as a flow's first step when the flow doesn't care about the goal numbers.
 # onboarding.yaml is the real onboarding test (it types a body profile and checks
 # the suggested goals); persistence.yaml relies on those numbers, so it runs that instead.
@@ -7,6 +7,34 @@ appId: com.dj923.fitnessapp
 - runFlow: fresh-launch.yaml
 - tapOn: "Next"
 - assertVisible: "Set your goals"
+- scrollUntilVisible:
+    element:
+      id: "goals-kcal"
+- tapOn:
+    id: "goals-kcal"
+- inputText: "2200"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "goals-protein"
+- tapOn:
+    id: "goals-protein"
+- inputText: "150"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "goals-carbs"
+- tapOn:
+    id: "goals-carbs"
+- inputText: "254"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "goals-fat"
+- tapOn:
+    id: "goals-fat"
+- inputText: "65"
+- hideKeyboard
 - scrollUntilVisible:
     element:
       text: "Start"

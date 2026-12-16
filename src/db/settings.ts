@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   heightUnit: 'in',
   kcalGoal: 2200,
   proteinGoal: 150,
-  carbsGoal: 230,
+  carbsGoal: 254,
   fatGoal: 65,
   defaultRestSeconds: 90,
   repMin: 8,

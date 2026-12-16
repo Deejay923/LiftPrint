@@ -9,6 +9,8 @@ tags:
 - tapOn: "Next"
 
 - assertVisible: "Set your goals"
+# Onboarding starts with blank goals.
+- assertNotVisible: "Macros add up to.*"
 - tapOn:
     id: "goals-age"
 - inputText: "34"

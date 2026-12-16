@@ -8,7 +8,7 @@ import { GoalsEditor, proteinMath } from '../GoalsEditor';
 
 async function setup(overrides: Partial<Settings> = {}, healthWeight?: { kg: number; time: string }) {
   const onSubmit = jest.fn();
-  const settings = { ...DEFAULT_SETTINGS, ...overrides };
+  const settings = { ...DEFAULT_SETTINGS, onboarded: true, ...overrides };
   await render(<GoalsEditor settings={settings} submitLabel="Save" onSubmit={onSubmit} healthWeight={healthWeight} />);
   return { onSubmit, settings };
 }
@@ -72,6 +72,32 @@ describe('GoalsEditor', () => {
     expect(screen.getByTestId('goal-suggestion')).toBeOnTheScreen();
     await fireEvent.press(button('Build muscle'));
     expect(screen.queryByTestId('goal-suggestion')).toBeNull();
+  });
+
+  it('starts onboarding with blank goals, and asks for them before saving', async () => {
+    const { onSubmit } = await setup({ onboarded: false });
+    for (const label of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) {
+      expect(field(label).props.value).toBe('');
+    }
+    expect(screen.getByText('Tap Calculate, or type your own.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Macros add up to/)).toBeNull();
+    await fireEvent.press(button('Save'));
+    expect(screen.getByText('Tap Calculate, or type your own goals first.')).toBeOnTheScreen();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('in onboarding, says to calculate again after the details change', async () => {
+    await setup({ onboarded: false, unit: 'kg', heightUnit: 'cm' });
+    await fireEvent.changeText(field('Age'), '30');
+    await fireEvent.changeText(field('Weight (kg)'), '80');
+    await fireEvent.changeText(field('Height (cm)'), '180');
+    expect(screen.queryByTestId('goal-suggestion')).toBeNull();
+    await fireEvent.press(button('Calculate from my details'));
+    await fireEvent.changeText(field('Weight (kg)'), '90');
+    await fireEvent.changeText(field('Age'), '31');
+    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent('Your details changed: tap Calculate again.');
+    await fireEvent.press(button('Calculate from my details'));
+    expect(screen.getByTestId('goal-suggestion')).toHaveTextContent(/^Updated the goals below/);
   });
 
   it('shows profile errors next to the Calculate button, pointing at About you', async () => {

@@ -212,15 +212,19 @@ export function GoalsEditor({
   const { c } = useTheme();
   const { unit, heightUnit } = settings;
   const [draft, setDraft] = useState<Draft>(() => draftFrom(settings.profile, unit));
+  // Onboarding starts blank: the defaults aren't a suggestion for this person, and nothing is
+  // saved before Start, so showing them made reopening look like the numbers had changed.
+  const onboarding = !settings.onboarded;
+  const saved = (n: number) => (onboarding ? '' : String(n));
   const [goals, setGoals] = useState<Record<keyof NutritionGoals, string>>({
-    kcal: String(settings.kcalGoal),
-    protein: String(settings.proteinGoal),
-    carbs: String(settings.carbsGoal),
-    fat: String(settings.fatGoal),
+    kcal: saved(settings.kcalGoal),
+    protein: saved(settings.proteinGoal),
+    carbs: saved(settings.carbsGoal),
+    fat: saved(settings.fatGoal),
   });
   const [error, setError] = useState<string | null>(null);
   // Result of "Calculate from my details", shown between the button and the fields it changes.
-  const [suggestion, setSuggestion] = useState<{ ok: boolean; text: string } | null>(null);
+  const [suggestion, setSuggestion] = useState<{ ok: boolean; text: string; stale?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [pace, setPace] = useState<number | null>(settings.goalPaceKgPerWeek);
   // Experience is also editable in Profile → Workout defaults while this editor is open, so
@@ -253,9 +257,18 @@ export function GoalsEditor({
     if (valid) applySuggestion(valid, row.option.kgPerWeek);
   };
 
+  // Details changed, so the goals below are no longer "updated from your details". Onboarding
+  // says so: the calculated numbers are still in the fields and look current.
+  const outdate = () =>
+    setSuggestion((s) =>
+      onboarding && (s?.ok || s?.stale)
+        ? { ok: false, stale: true, text: 'Your details changed: tap Calculate again.' }
+        : null,
+    );
+
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
-    setSuggestion(null); // details changed, so the goals below are no longer "updated from your details"
+    outdate();
   };
 
   const calculate = () => {
@@ -268,6 +281,7 @@ export function GoalsEditor({
     const protein = parseDecimal(goals.protein);
     const carbs = parseDecimal(goals.carbs);
     const fat = parseDecimal(goals.fat);
+    if (Object.values(goals).every((v) => !v.trim())) return setError('Tap Calculate, or type your own goals first.');
     if (!kcal || kcal < 800 || kcal > 8000) return setError('Calorie goal should be between 800 and 8000.');
     if (protein == null || carbs == null || fat == null) return setError('Fill in all macro goals.');
     const gw = parseDecimal(goalWeight);
@@ -400,7 +414,10 @@ export function GoalsEditor({
           selectedKey={selectedPace?.key ?? null}
           onPick={pickPace}
           goalWeight={goalWeight}
-          onGoalWeight={setGoalWeight}
+          onGoalWeight={(t) => {
+            setGoalWeight(t);
+            outdate(); // the protein suggestion depends on it
+          }}
         />
       ) : draft.goal === 'lose' || draft.goal === 'gain' ? (
         <Card>
@@ -413,7 +430,7 @@ export function GoalsEditor({
       <Card>
         <T variant="title">Daily goals</T>
         <T variant="small" muted>
-          Calculate them from the details above, or type your own.
+          {onboarding ? 'Tap Calculate, or type your own.' : 'Calculate them from the details above, or type your own.'}
         </T>
         <Button
           title="Calculate from my details"
@@ -422,7 +439,7 @@ export function GoalsEditor({
           onPress={calculate}
         />
         {suggestion ? (
-          <T testID="goal-suggestion" variant="small" color={suggestion.ok ? c.success : c.danger}>
+          <T testID="goal-suggestion" variant="small" color={suggestion.ok ? c.success : suggestion.stale ? c.warning : c.danger}>
             {suggestion.text}
           </T>
         ) : null}
@@ -432,9 +449,11 @@ export function GoalsEditor({
           <Field testID="goals-carbs" label="Carbs (g)" keyboardType="number-pad" value={goals.carbs} onChangeText={(v) => setGoals((g) => ({ ...g, carbs: v }))} style={{ flex: 1 }} />
           <Field testID="goals-fat" label="Fat (g)" keyboardType="number-pad" value={goals.fat} onChangeText={(v) => setGoals((g) => ({ ...g, fat: v }))} style={{ flex: 1 }} />
         </Row>
-        <T variant="caption" muted>
-          Macros add up to {Math.round(macroKcal)} kcal.
-        </T>
+        {macroKcal > 0 ? (
+          <T variant="caption" muted>
+            Macros add up to {Math.round(macroKcal)} kcal.
+          </T>
+        ) : null}
       </Card>
 
       {error ? <T color={c.danger}>{error}</T> : null}
