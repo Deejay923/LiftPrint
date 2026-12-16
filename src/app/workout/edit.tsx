@@ -26,6 +26,7 @@ import {
   type SetRow as SetData,
   type WorkoutDraft,
 } from '@/db/workouts';
+import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { toLocalDate } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
 import { newId } from '@/lib/id';
@@ -103,6 +104,7 @@ export default function EditWorkout() {
   const { settings } = useSettings();
   const { id } = useLocalSearchParams<{ id: string }>();
 
+  const scroll = useHoldScroll();
   const [draft, setDraft] = useState<WorkoutDraft | null | undefined>(undefined);
   const [exercises, setExercises] = useState<Record<string, ExerciseRow>>({});
   const [date, setDate] = useState('');
@@ -296,7 +298,10 @@ export default function EditWorkout() {
       {
         label: 'Delete set',
         destructive: true,
-        onPress: () => changeExercise(ex, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== menuSet.id) })),
+        onPress: () => {
+          scroll.hold();
+          changeExercise(ex, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== menuSet.id) }));
+        },
       },
     ];
   };
@@ -313,7 +318,7 @@ export default function EditWorkout() {
           <Button title="Save" onPress={save} loading={saving} testID="edit-save" />
         </Row>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView {...scroll.scrollProps} contentContainerStyle={[styles.content, { minHeight: scroll.minHeight }]} keyboardShouldPersistTaps="handled">
           <Field
             label="Name"
             value={draft.name}
@@ -355,7 +360,10 @@ export default function EditWorkout() {
               onLabelPress={(setId) => setSetMenu({ ex: i, setId })}
               onMenu={() => setExMenu(i)}
               onAddSet={() => changeExercise(i, (x) => ({ ...x, sets: [...x.sets, newSet(x.id, x.sets[x.sets.length - 1])] }))}
-              onRemoveSet={() => changeExercise(i, (x) => ({ ...x, sets: x.sets.slice(0, -1) }))}
+              onRemoveSet={() => {
+                scroll.hold();
+                changeExercise(i, (x) => ({ ...x, sets: x.sets.slice(0, -1) }));
+              }}
             />
           ))}
           <Button title="+ Add exercise" variant="secondary" large onPress={() => router.push('/exercise/picker?for=edit')} testID="edit-add-exercise" />

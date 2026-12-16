@@ -21,6 +21,7 @@ import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
 import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExercise, type DraftSet } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
+import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { hasReps, isCompound } from '@/lib/exercise';
 import { describeSets, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
@@ -42,6 +43,7 @@ export default function RoutineBuilder() {
   const { id, folder: folderParam } = useLocalSearchParams<{ id: string; folder?: string }>();
   const isNew = id === 'new';
 
+  const scroll = useHoldScroll();
   const [loaded, setLoaded] = useState(isNew);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -151,7 +153,10 @@ export default function RoutineBuilder() {
     }
   };
 
-  const setSets = (i: number, sets: DraftSet[]) => change((list) => list.map((it, k) => (k === i ? { ...it, sets } : it)));
+  const setSets = (i: number, sets: DraftSet[]) => {
+    if (sets.length < items[i].sets.length) scroll.hold();
+    change((list) => list.map((it, k) => (k === i ? { ...it, sets } : it)));
+  };
 
   const exMenuOptions = (): SheetOption[] => {
     if (exMenu == null || !items[exMenu]) return [];
@@ -197,7 +202,7 @@ export default function RoutineBuilder() {
         </Row>
 
         {loaded ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView {...scroll.scrollProps} contentContainerStyle={[styles.content, { minHeight: scroll.minHeight }]} keyboardShouldPersistTaps="handled">
             <Field
               label="Name"
               value={name}

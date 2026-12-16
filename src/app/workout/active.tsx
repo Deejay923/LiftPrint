@@ -19,6 +19,7 @@ import { workoutShape } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
 import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
+import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
 import { isCompound, isUnilateral } from '@/lib/exercise';
@@ -55,6 +56,7 @@ export default function ActiveWorkout() {
   const { c } = useTheme();
   const { settings, update } = useSettings();
   const aw = useActiveWorkout();
+  const scroll = useHoldScroll();
   const [setMenuId, setSetMenuId] = useState<string | null>(null);
   const [exMenu, setExMenu] = useState<{ entry: WorkoutExerciseFull; index: number } | null>(null);
   const [workoutMenu, setWorkoutMenu] = useState(false);
@@ -81,6 +83,11 @@ export default function ActiveWorkout() {
     },
     [tipSeen, update],
   );
+
+  const removeSet = (setId: string) => {
+    scroll.hold();
+    return aw.deleteSet(setId);
+  };
 
   if (finishing) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!aw.full) {
@@ -181,7 +188,7 @@ export default function ActiveWorkout() {
             },
       );
     }
-    opts.push({ label: 'Delete set', destructive: true, onPress: () => void aw.deleteSet(set.id) });
+    opts.push({ label: 'Delete set', destructive: true, onPress: () => void removeSet(set.id) });
     return opts;
   };
 
@@ -267,7 +274,7 @@ export default function ActiveWorkout() {
           <Button title="Finish" onPress={finish} testID="finish-workout" />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView {...scroll.scrollProps} contentContainerStyle={[styles.content, { minHeight: scroll.minHeight }]} keyboardShouldPersistTaps="handled">
           {exercises.length === 0 ? (
             <EmptyState title="Add your first exercise" message="Search the library or create your own." />
           ) : null}
@@ -283,7 +290,7 @@ export default function ActiveWorkout() {
               onToggle={aw.toggleSet}
               onLabelPress={onLabelPress}
               onAddSet={aw.addSet}
-              onRemoveSet={aw.deleteSet}
+              onRemoveSet={removeSet}
               showSetTip={index === 0 && !settings.setMenuTipSeen}
               onMenu={() => setExMenu({ entry, index })}
               schemeName={schemes.find((x) => x.id === entry.we.scheme_id)?.name ?? null}
