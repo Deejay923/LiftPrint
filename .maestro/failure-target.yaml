@@ -38,19 +38,12 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "add-selected"
 - assertVisible: "Target"
-# Down to one set, give it a target, and "+ Add set" copies it.
-- tapOn:
-    id: "routine-remove-set"
-- tapOn:
-    id: "routine-remove-set"
+# A target typed on set 1 fills the blank sets below it.
 - tapOn:
     id: "routine-target"
+    index: 0
 - inputText: "100"
 - hideKeyboard
-- tapOn:
-    id: "routine-add-set"
-- tapOn:
-    id: "routine-add-set"
 - assertVisible: "3 × 1:00 · ~.* min"
 - tapOn:
     id: "routine-save"

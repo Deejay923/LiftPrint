@@ -23,6 +23,7 @@ import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExe
 import { listSchemes } from '@/db/schemes';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { hasReps, isCompound } from '@/lib/exercise';
+import { planFromSameKind } from '@/lib/planFlow';
 import { describeSets, describeTimed, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
 import { useSettings } from '@/state/SettingsContext';
@@ -105,16 +106,22 @@ export default function RoutineBuilder() {
         const all = await listSchemes(db);
         const rows = (await Promise.all(sel.ids.map((x) => getExercise(db, x)))).filter((r): r is ExerciseRow => r != null);
         setExercises((m) => ({ ...m, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
-        setItems((list) => [
-          ...list,
-          ...rows.map((r) => {
+        const known = { ...exercises, ...Object.fromEntries(rows.map((r) => [r.id, r])) };
+        setItems((list) => {
+          const next = [...list];
+          for (const r of rows) {
+            // An "Always use" scheme wins; then the last movement of this kind; then the default.
+            const always = all.some((s) => s.id === r.default_scheme_id);
+            const same = always ? null : planFromSameKind(r, next, known);
             const scheme = resolveScheme(r, settings, all);
-            return { key: nextKey(), exercise_id: r.id, notes: null, scheme_id: scheme.id, sets: schemeSets(scheme) };
-          }),
-        ]);
+            const plan = same ?? { scheme_id: scheme.id, sets: schemeSets(scheme) };
+            next.push({ key: nextKey(), exercise_id: r.id, notes: null, ...plan });
+          }
+          return next;
+        });
         setDirty(true);
       })();
-    }, [db, settings, swapExercise]),
+    }, [db, exercises, settings, swapExercise]),
   );
 
   /** Turns the guard off for one deliberate exit (Save, or Discard in the dialog). */

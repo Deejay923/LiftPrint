@@ -2,7 +2,7 @@
  * The planned-sets table (type, reps, to failure, rest; target time and rest for timed exercises) shared by the routine builder and the
  * custom scheme editor. Tap a set's label for its type or to delete it.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SetLabelChip } from '@/components/SetLabelChip';
@@ -10,6 +10,7 @@ import { ActionSheet, type SheetOption } from '@/components/Sheet';
 import { TimeField } from '@/components/TimeField';
 import { Button, Row, T } from '@/components/ui';
 import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
+import { followers, type FlowField } from '@/lib/planFlow';
 import type { SchemeSet } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -20,7 +21,25 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const labels = setLabels(sets);
 
+  /**
+   * The sets following the field being typed in, picked before its first change: typing "300" goes
+   * through 0:30, which must not pick up a set that rests 30 s.
+   */
+  const editing = useRef<{ key: string; followers: number[] } | null>(null);
+  const endEdit = () => {
+    editing.current = null;
+  };
+
   const patch = (j: number, p: Partial<SchemeSet>) => onChange(sets.map((s, k) => (k === j ? { ...s, ...p } : s)));
+
+  /** A typed value: also given to the sets below that matched the old one. */
+  const type = (j: number, field: FlowField, value: number | null) => {
+    const key = `${j}:${field}:${sets.length}`;
+    if (editing.current?.key !== key) editing.current = { key, followers: followers(sets, j, field) };
+    const also = editing.current.followers;
+    // A follower turned into a warm-up since it was picked stays as it is.
+    onChange(sets.map((s, k) => (k === j || (also.includes(k) && s.type !== 'warmup') ? { ...s, [field]: value } : s)));
+  };
 
   const menuOptions = (): SheetOption[] => {
     if (menuFor == null || !sets[menuFor]) return [];
@@ -80,9 +99,9 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
           {reps ? (
             <>
               <Row gap={space.xs} style={{ flex: 2 }}>
-                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_min: v })} label="Min reps" testID="routine-rep-min" />
+                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => type(j, 'rep_min', v)} onDone={endEdit} label="Min reps" testID="routine-rep-min" />
                 <T muted>–</T>
-                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => patch(j, { rep_max: v })} label="Max reps" testID="routine-rep-max" />
+                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => type(j, 'rep_max', v)} onDone={endEdit} label="Max reps" testID="routine-rep-max" />
               </Row>
               <Pressable
                 onPress={() => patch(j, { to_failure: !s.to_failure })}
@@ -98,11 +117,11 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
             </>
           ) : (
             <View style={{ flex: 1.2 }}>
-              <PlanTimeField value={s.target_duration_s ?? null} onCommit={(v) => patch(j, { target_duration_s: v })} label="Target time" testID="routine-target" />
+              <PlanTimeField value={s.target_duration_s ?? null} onCommit={(v) => type(j, 'target_duration_s', v)} onDone={endEdit} label="Target time" testID="routine-target" />
             </View>
           )}
           <View style={{ flex: 1.2 }}>
-            <PlanTimeField value={s.rest_after_s} onCommit={(v) => patch(j, { rest_after_s: v })} label="Rest" testID="routine-rest" />
+            <PlanTimeField value={s.rest_after_s} onCommit={(v) => type(j, 'rest_after_s', v)} onDone={endEdit} label="Rest" testID="routine-rest" />
           </View>
         </View>
       ))}
@@ -118,7 +137,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
       </Row>
       <T variant="caption" muted center>
         Tap a set&apos;s number to change its type or delete that set. W = warm-up, D = drop set, RP = rest-pause, M =
-        myo-reps mini-set.
+        myo-reps mini-set. Typing a new value also changes the sets below that had the old one.
       </T>
       <ActionSheet visible={menuFor != null} title="Set type" options={menuOptions()} onClose={() => setMenuFor(null)} />
     </View>
@@ -133,7 +152,19 @@ const parseReps = (t: string): number | null => {
   return n >= 1 && n <= 50 ? n : null;
 };
 
-function PlanTimeField({ value, onCommit, label, testID }: { value: number | null; onCommit: (v: number | null) => void; label: string; testID: string }) {
+function PlanTimeField({
+  value,
+  onCommit,
+  onDone,
+  label,
+  testID,
+}: {
+  value: number | null;
+  onCommit: (v: number | null) => void;
+  onDone: () => void;
+  label: string;
+  testID: string;
+}) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -141,7 +172,10 @@ function PlanTimeField({ value, onCommit, label, testID }: { value: number | nul
       seconds={value}
       onChangeSeconds={onCommit}
       onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onBlur={() => {
+        setFocused(false);
+        onDone();
+      }}
       accessibilityLabel={label}
       testID={testID}
       placeholder="–"
@@ -157,6 +191,7 @@ function DraftField({
   format,
   parse,
   onCommit,
+  onDone,
   label,
   testID,
 }: {
@@ -164,6 +199,7 @@ function DraftField({
   format: (n: number) => string;
   parse: (t: string) => number | null;
   onCommit: (v: number | null) => void;
+  onDone: () => void;
   label: string;
   testID?: string;
 }) {
@@ -192,6 +228,7 @@ function DraftField({
       onBlur={() => {
         setFocused(false);
         setText(shown);
+        onDone();
       }}
       keyboardType="number-pad"
       selectTextOnFocus
