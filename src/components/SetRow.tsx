@@ -2,11 +2,11 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SetLabelChip } from '@/components/SetLabelChip';
+import { TimeField } from '@/components/TimeField';
 import { T } from '@/components/ui';
 import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
 import { kmhFrom, kmhTo, machineSettings, resistanceLabel, speedUnitFor } from '@/lib/cardio';
-import { formatDuration, parseDuration } from '@/lib/dates';
 import { isUnilateral } from '@/lib/exercise';
 import { describePlates, platesFor } from '@/lib/plates';
 import { copyFromPrevious, formatPrevious, repTarget } from '@/lib/setFormat';
@@ -92,7 +92,6 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   const [reps, setReps] = useFieldText(set.reps == null ? '' : String(set.reps));
   const [left, setLeft] = useFieldText(set.reps_left == null ? '' : String(set.reps_left));
   const [right, setRight] = useFieldText(set.reps_right == null ? '' : String(set.reps_right));
-  const [duration, setDuration] = useFieldText(set.duration_s == null ? '' : formatDuration(set.duration_s), parseDuration);
   const [distance, setDistance] = useFieldText(set.distance_m == null ? '' : formatNumber(metresTo(set.distance_m, du), 2));
   // Two decimals, unrounded speed: a value typed with a second decimal must read back as typed,
   // or useFieldText rewrites the field mid-typing.
@@ -134,7 +133,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
     placeholder: string,
     a11y: string,
     flex = 1,
-    keyboard: 'decimal-pad' | 'number-pad' | 'numbers-and-punctuation' = 'decimal-pad',
+    keyboard: 'decimal-pad' | 'number-pad' = 'decimal-pad',
   ) => (
     <TextInput
       value={value}
@@ -147,15 +146,31 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
       placeholderTextColor={c.textMuted}
       accessibilityLabel={a11y}
       testID={`set-${key}`}
-      style={[
-        styles.input,
-        {
-          flex,
-          color: c.text,
-          backgroundColor: done ? 'transparent' : c.surfaceAlt,
-          borderColor: focused === key ? c.highlight : 'transparent',
-        },
-      ]}
+      style={fieldStyle(key, flex)}
+    />
+  );
+
+  const fieldStyle = (key: FieldKey, flex: number) => [
+    styles.input,
+    {
+      flex,
+      color: c.text,
+      backgroundColor: done ? 'transparent' : c.surfaceAlt,
+      borderColor: focused === key ? c.highlight : 'transparent',
+    },
+  ];
+
+  const timeInput = (flex = 1) => (
+    <TimeField
+      seconds={set.duration_s}
+      onChangeSeconds={(v) => patch({ duration_s: v })}
+      onFocus={() => setFocused('duration')}
+      onBlur={() => setFocused((f) => (f === 'duration' ? null : f))}
+      placeholder="m:ss"
+      placeholderTextColor={c.textMuted}
+      accessibilityLabel="Time"
+      testID="set-duration"
+      style={fieldStyle('duration', flex)}
     />
   );
 
@@ -227,14 +242,14 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         {log === 'weight_duration' ? (
           <>
             {weightField('weight', weight, setWeight, setWeightValue, weightLabel)}
-            {input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1, 'numbers-and-punctuation')}
+            {timeInput()}
           </>
         ) : log === 'duration' ? (
-          input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1.4, 'numbers-and-punctuation')
+          timeInput(1.4)
         ) : log === 'distance_duration' ? (
           <>
             {input('distance', distance, (t) => { setDistance(t); const v = parseDecimal(t); patch({ distance_m: v == null ? null : metresFrom(v, du) }); }, du, `Distance (${du})`)}
-            {input('duration', duration, (t) => { setDuration(t); patch({ duration_s: parseDuration(t) }); }, 'm:ss', 'Time', 1, 'numbers-and-punctuation')}
+            {timeInput()}
           </>
         ) : (
           <>

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, formatClockTime, formatDuration, parseDuration, startOfWeek, toLocalDate } from '../dates';
+import { addDays, daysBetween, formatClockTime, formatDuration, formatTimerDigits, secondsToTimerDigits, startOfWeek, timerDigitsToSeconds, toLocalDate } from '../dates';
 
 describe('dates', () => {
   it('uses the local calendar date, not UTC', () => {
@@ -32,16 +32,25 @@ describe('dates', () => {
   });
 });
 
-describe('parseDuration', () => {
-  it('reads seconds, m:ss and h:mm:ss', () => {
-    expect(parseDuration('90')).toBe(90);
-    expect(parseDuration('1:30')).toBe(90);
-    expect(parseDuration('1:02:05')).toBe(3725);
+describe('timer digits', () => {
+  it.each([
+    ['1', 1, '0:01'],
+    ['13', 13, '0:13'],
+    ['130', 90, '1:30'],
+    ['190', 150, '1:90'],
+    ['9000', 5400, '90:00'],
+    ['10205', 3725, '1:02:05'],
+  ])('%s is %i s, shown %s', (digits, seconds, shown) => {
+    expect(timerDigitsToSeconds(digits)).toBe(seconds);
+    expect(formatTimerDigits(digits)).toBe(shown);
   });
-  it('rejects junk', () => {
-    expect(parseDuration('')).toBeNull();
-    expect(parseDuration('1:x')).toBeNull();
-    expect(parseDuration('1:2:3:4')).toBeNull();
+
+  it('writes seconds back as digits', () => {
+    expect(secondsToTimerDigits(0)).toBe('0');
+    expect(secondsToTimerDigits(45)).toBe('45');
+    expect(secondsToTimerDigits(90)).toBe('130');
+    expect(secondsToTimerDigits(150)).toBe('230');
+    expect(secondsToTimerDigits(3725)).toBe('10205');
   });
 });
 

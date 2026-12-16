@@ -56,13 +56,27 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
-/** Parses "1:30", "90" (seconds) or "1:02:05"; null for empty or invalid input. */
-export function parseDuration(text: string): number | null {
-  const t = text.trim();
-  if (!t) return null;
-  const parts = t.split(':');
-  if (parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
-  return parts.reduce((total, p) => total * 60 + Number(p), 0);
+/**
+ * Timer-style entry: the last two digits are seconds, the two before are minutes, the rest hours.
+ * "190" is 1:90, i.e. 150 s.
+ */
+function timerParts(digits: string): { h: number; m: number; s: number } {
+  return { h: Number(digits.slice(0, -4)), m: Number(digits.slice(-4, -2)), s: Number(digits.slice(-2)) };
+}
+
+export function timerDigitsToSeconds(digits: string): number {
+  const { h, m, s } = timerParts(digits);
+  return h * 3600 + m * 60 + s;
+}
+
+export function secondsToTimerDigits(totalSeconds: number): string {
+  return formatDuration(totalSeconds).replace(/:/g, '').replace(/^0+(?=\d)/, '');
+}
+
+/** What's on screen while typing: "13" → "0:13", "190" → "1:90" (not yet carried over). */
+export function formatTimerDigits(digits: string): string {
+  const { h, m, s } = timerParts(digits);
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
 /** "9:05 AM": a wall-clock time for notifications and banners. */

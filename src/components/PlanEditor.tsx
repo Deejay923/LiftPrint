@@ -7,9 +7,9 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SetLabelChip } from '@/components/SetLabelChip';
 import { ActionSheet, type SheetOption } from '@/components/Sheet';
+import { TimeField } from '@/components/TimeField';
 import { Button, Row, T } from '@/components/ui';
 import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
-import { formatDuration, parseDuration } from '@/lib/dates';
 import type { SchemeSet } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -94,15 +94,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
             </>
           ) : null}
           <View style={{ flex: 1.2 }}>
-            <DraftField
-              value={s.rest_after_s}
-              format={formatDuration}
-              parse={parseDuration}
-              onCommit={(v) => patch(j, { rest_after_s: v })}
-              label="Rest"
-              keyboard="numbers-and-punctuation"
-              testID="routine-rest"
-            />
+            <RestField value={s.rest_after_s} onCommit={(v) => patch(j, { rest_after_s: v })} />
           </View>
         </View>
       ))}
@@ -133,14 +125,31 @@ const parseReps = (t: string): number | null => {
   return n >= 1 && n <= 50 ? n : null;
 };
 
-/** A small numeric field that keeps half-typed text ("1:") and commits when it parses. */
+function RestField({ value, onCommit }: { value: number | null; onCommit: (v: number | null) => void }) {
+  const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <TimeField
+      seconds={value}
+      onChangeSeconds={onCommit}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityLabel="Rest"
+      testID="routine-rest"
+      placeholder="–"
+      placeholderTextColor={c.textMuted}
+      style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused ? c.highlight : 'transparent' }]}
+    />
+  );
+}
+
+/** A small numeric field that keeps half-typed text and commits when it parses. */
 function DraftField({
   value,
   format,
   parse,
   onCommit,
   label,
-  keyboard = 'number-pad',
   testID,
 }: {
   value: number | null;
@@ -148,7 +157,6 @@ function DraftField({
   parse: (t: string) => number | null;
   onCommit: (v: number | null) => void;
   label: string;
-  keyboard?: 'number-pad' | 'numbers-and-punctuation';
   testID?: string;
 }) {
   const { c } = useTheme();
@@ -177,7 +185,7 @@ function DraftField({
         setFocused(false);
         setText(shown);
       }}
-      keyboardType={keyboard}
+      keyboardType="number-pad"
       selectTextOnFocus
       accessibilityLabel={label}
       testID={testID}

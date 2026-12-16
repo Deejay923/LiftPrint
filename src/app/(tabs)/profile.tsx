@@ -9,6 +9,7 @@ import { GoalsEditor } from '@/components/GoalsEditor';
 import { WeeklyGoalsSettings } from '@/components/WeeklyGoalsSettings';
 import { SchemePickerSheet, showSchemeInfo } from '@/components/SchemePickerSheet';
 import { ActionSheet } from '@/components/Sheet';
+import { useTimeInput } from '@/components/TimeField';
 import { Button, Card, Field, ListItem, Row, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { BackupError } from '@/db/backup';
 import { photoBackupSummary, pickAndImportBackup, saveBackupToFolder, shareBackup } from '@/db/backupFile';
@@ -460,7 +461,8 @@ const ANDROID_PACKAGE = 'com.dj923.fitnessapp';
 function WorkoutDefaults() {
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
-  const [rest, setRest] = useState(String(settings.defaultRestSeconds));
+  const [rest, setRest] = useState<number | null>(settings.defaultRestSeconds);
+  const restInput = useTimeInput(rest, setRest);
   const [schemes, setSchemes] = useState<Scheme[]>([]);
   const [picking, setPicking] = useState<'compound' | 'isolation' | null>(null);
   useFocusEffect(
@@ -489,14 +491,13 @@ function WorkoutDefaults() {
   const { c } = useTheme();
 
   const saveRest = () => {
-    const r = Number(rest);
-    if (!Number.isInteger(r) || r < 0 || r > 900) return Dialog.alert('Rest must be 0–900 seconds.');
-    update({ defaultRestSeconds: r });
+    if (rest == null || rest > 900) return Dialog.alert('Rest must be 15:00 or less.');
+    update({ defaultRestSeconds: rest });
   };
 
   return (
     <View style={{ gap: space.md }}>
-      <Field label="Rest timer (seconds)" keyboardType="number-pad" value={rest} onChangeText={setRest} onEndEditing={saveRest} />
+      <Field label="Rest timer (m:ss)" {...restInput} onEndEditing={saveRest} />
       {defaultRow('compound', 'Compound default', 'Big multi-joint lifts: squats, presses, rows.')}
       {defaultRow('isolation', 'Isolation default', 'Everything else. An exercise set to “always use” keeps its own.')}
       <View style={{ gap: space.xs }}>
