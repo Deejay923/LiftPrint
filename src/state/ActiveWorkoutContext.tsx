@@ -164,13 +164,26 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
   /** The exercise the current rest follows, so a rescheduled alert still names it. */
   const restExercise = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The flush running now (or the last one). */
+  const flushing = useRef<Promise<void>>(Promise.resolve());
 
-  const flush = useCallback(async () => {
+  /**
+   * Writes pending edits. Flushes queue behind each other, so when this resolves everything typed
+   * before the call is in the database, including writes an earlier flush was still making.
+   */
+  const flush = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    const writes = [...pending.current.entries()];
-    pending.current.clear();
-    for (const [id, patch] of writes) await repo.updateSet(db, id, patch);
+    const run = flushing.current
+      // A failed flush has already rejected for its own caller; it mustn't block later ones.
+      .catch(() => {})
+      .then(async () => {
+        const writes = [...pending.current.entries()];
+        pending.current.clear();
+        for (const [id, patch] of writes) await repo.updateSet(db, id, patch);
+      });
+    flushing.current = run;
+    return run;
   }, [db]);
 
   const loadPrevious = useCallback(
