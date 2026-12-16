@@ -505,7 +505,9 @@ function WorkoutDefaults() {
   const { c } = useTheme();
 
   const saveRest = () => {
-    if (rest == null || rest > 900) return Dialog.alert('Rest must be 15:00 or less.');
+    // A cleared field puts the saved value back rather than complaining about a blank.
+    if (rest == null) return setRest(settings.defaultRestSeconds);
+    if (rest > 900) return Dialog.alert('Rest must be 15:00 or less.');
     update({ defaultRestSeconds: rest });
   };
 
