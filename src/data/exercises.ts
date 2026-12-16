@@ -7,7 +7,7 @@ import type { LoadType, LogType } from '@/db/types';
  *
  * Content is general guidance, not medical advice.
  */
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 
 export type Muscle =
   | 'chest'
@@ -1731,6 +1731,35 @@ export const SEED_EXERCISES: SeedExercise[] = [
 
   // Back
   {
+    slug: 'machine-pullover',
+    name: 'Pullover (Machine)',
+    primary: 'lats',
+    equipment: 'machine',
+    steps: [
+      'Set the seat so your shoulders line up with the machine\'s pivot.',
+      'Sit with your back against the pad and place your upper arms or elbows on the pads.',
+      'Sweep your arms down in an arc until the bar reaches your stomach.',
+      'Let it rise slowly until you feel a stretch along your sides.',
+    ],
+    cues: ['Drive with your elbows', 'Back stays on the pad', 'Full stretch at the top'],
+    mistakes: ['Pushing with your hands so your arms do the work', 'Arching off the pad', 'Cutting the stretch short'],
+  },
+  {
+    slug: 'cable-rear-delt-fly',
+    name: 'Rear Delt Fly (Cable)',
+    primary: 'rear_delts',
+    secondary: ['upper_back'],
+    equipment: 'cable',
+    steps: [
+      'Set both pulleys at about shoulder height.',
+      'Cross your hands to grab the left cable with your right hand and the right cable with your left, then step back.',
+      'Sweep your arms out and back until they are in line with your body.',
+      'Return slowly until your arms cross in front of you.',
+    ],
+    cues: ['Keep a slight elbow bend', 'Move from the shoulders', 'Light weight, strict form'],
+    mistakes: ['Bending your elbows so it becomes a row', 'Leaning back to move more weight'],
+  },
+  {
     slug: 'machine-lat-pulldown',
     name: 'Lat Pulldown (Machine)',
     primary: 'lats',
@@ -2778,7 +2807,8 @@ export const MOVEMENTS: Movement[] = [
   { name: 'Row', options: [{ label: 'Barbell', slug: 'barbell-row' }, { label: 'Dumbbell', slug: 'dumbbell-row' }, { label: 'Cable', slug: 'seated-cable-row' }, { label: 'T-bar', slug: 't-bar-row' }, { label: 'Chest-supported', slug: 'chest-supported-row' }, { label: 'Machine', slug: 'machine-row' }] },
   { name: 'Overhead press', options: [{ label: 'Barbell', slug: 'overhead-press' }, { label: 'Dumbbell', slug: 'seated-dumbbell-press' }, { label: 'Machine', slug: 'machine-shoulder-press' }, { label: 'Smith machine', slug: 'smith-overhead-press' }] },
   { name: 'Lateral raise', options: [{ label: 'Dumbbell', slug: 'lateral-raise' }, { label: 'Cable', slug: 'cable-lateral-raise' }, { label: 'Machine', slug: 'machine-lateral-raise' }, { label: 'One-arm dumbbell', slug: 'single-arm-lateral-raise' }] },
-  { name: 'Rear delt', options: [{ label: 'Cable', slug: 'face-pull' }, { label: 'Machine', slug: 'reverse-pec-deck' }, { label: 'Dumbbell', slug: 'reverse-dumbbell-fly' }] },
+  { name: 'Rear delt', options: [{ label: 'Cable fly', slug: 'cable-rear-delt-fly' }, { label: 'Machine', slug: 'reverse-pec-deck' }, { label: 'Dumbbell', slug: 'reverse-dumbbell-fly' }, { label: 'Cable (face pull)', slug: 'face-pull' }] },
+  { name: 'Pullover', options: [{ label: 'Machine', slug: 'machine-pullover' }, { label: 'Cable', slug: 'straight-arm-pulldown' }] },
   { name: 'Biceps curl', options: [{ label: 'Barbell', slug: 'barbell-curl' }, { label: 'Dumbbell', slug: 'dumbbell-curl' }, { label: 'Cable', slug: 'cable-curl' }, { label: 'Machine', slug: 'machine-curl' }] },
   { name: 'Preacher curl', options: [{ label: 'EZ bar', slug: 'preacher-curl' }, { label: 'Machine', slug: 'machine-preacher-curl' }, { label: 'One-arm dumbbell', slug: 'dumbbell-preacher-curl' }] },
   { name: 'Triceps extension', options: [{ label: 'Cable (overhead)', slug: 'overhead-cable-extension' }, { label: 'Dumbbell (overhead)', slug: 'dumbbell-overhead-extension' }, { label: 'EZ bar (lying)', slug: 'skull-crusher' }, { label: 'Machine', slug: 'machine-triceps-extension' }] },
