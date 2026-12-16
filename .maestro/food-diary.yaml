@@ -186,7 +186,8 @@ appId: com.dj923.fitnessapp
     duration: 300
 - assertVisible:
     id: "date-label"
-    text: "Yesterday"
+    # Off today the button reads out as "Yesterday. Jump to today".
+    text: "Yesterday.*"
 - assertVisible:
     id: "meal-kcal-breakfast"
     text: "123 kcal"
