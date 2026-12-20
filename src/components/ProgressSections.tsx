@@ -1,11 +1,11 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { BarChart, type Bar } from '@/components/BarChart';
 import { LineChart } from '@/components/LineChart';
 import { PhotoImage } from '@/components/PhotoImage';
+import { BottomSheet } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, Segmented, T } from '@/components/ui';
 import type { Goals } from '@/db/goals';
 import { MUSCLE_LABEL } from '@/data/exercises';
@@ -20,7 +20,7 @@ import { PHOTO_PRIVACY_NOTE, poseLabel } from '@/lib/progressPhotos';
 import { bucketEnd, bucketLabel, dayStatus, MIN_LOGGED_SHARE, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
 import { fromKg, type WeightUnit } from '@/lib/units';
 import { SCALE_NOTE } from '@/lib/weight';
-import { radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 const round1 = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -367,8 +367,6 @@ function DaysSheet({
   goals: Record<string, Goals>;
   field: NutritionField;
 }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const { mode, from, to } = span;
   const { unit } = FIELD[field];
   const start = bucket.key < from ? from : bucket.key;
@@ -377,55 +375,35 @@ function DaysSheet({
   const dates = Array.from({ length: Math.max(0, daysBetween(start, end) + 1) }, (_, i) => addDays(start, i));
   const byDate = new Map(bucket.days.map((d) => [d.date, d]));
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
-        onPress={onClose}
-        accessibilityLabel="Close days list"
-      >
-        <Pressable
-          onPress={() => {}}
-          style={{
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderTopLeftRadius: radius.lg,
-            borderTopRightRadius: radius.lg,
-            maxHeight: '70%',
-            paddingBottom: insets.bottom + space.md,
-          }}
-          testID="progress-days-sheet"
-        >
-          <T variant="small" muted weight="600" style={{ padding: space.lg }}>
-            {bucketTitle(bucket.key, mode)}
-          </T>
-          <ScrollView>
-            {dates.map((d) => {
-              const day = byDate.get(d);
-              const goal = goals[d];
-              const value = day ? fieldValue(day, field) : null;
-              const goalValue = goal ? fieldValue(goal, field) : null;
-              const status = day ? dayStatus(day, goal, to) : null;
-              const note = status === 'today' ? ' · so far' : status === 'partial' ? ' · partly logged' : '';
-              return (
-                <View
-                  key={d}
-                  style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingVertical: space.sm }}
-                >
-                  <T>{formatDateLabel(d, to)}</T>
-                  <T muted={value == null}>
-                    {value == null
-                      ? 'Not logged'
-                      : `${formatField(value, field)}${goalValue != null ? ` / ${formatField(goalValue, field)}` : ''} ${unit}${note}`}
-                  </T>
-                </View>
-              );
-            })}
-          </ScrollView>
-          <Button title="Close" variant="ghost" onPress={onClose} />
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose} closeLabel="Close days list" testID="progress-days-sheet" style={{ maxHeight: '70%' }}>
+      <T variant="small" muted weight="600" style={{ padding: space.lg }}>
+        {bucketTitle(bucket.key, mode)}
+      </T>
+      <ScrollView>
+        {dates.map((d) => {
+          const day = byDate.get(d);
+          const goal = goals[d];
+          const value = day ? fieldValue(day, field) : null;
+          const goalValue = goal ? fieldValue(goal, field) : null;
+          const status = day ? dayStatus(day, goal, to) : null;
+          const note = status === 'today' ? ' · so far' : status === 'partial' ? ' · partly logged' : '';
+          return (
+            <View
+              key={d}
+              style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingVertical: space.sm }}
+            >
+              <T>{formatDateLabel(d, to)}</T>
+              <T muted={value == null}>
+                {value == null
+                  ? 'Not logged'
+                  : `${formatField(value, field)}${goalValue != null ? ` / ${formatField(goalValue, field)}` : ''} ${unit}${note}`}
+              </T>
+            </View>
+          );
+        })}
+      </ScrollView>
+      <Button title="Close" variant="ghost" onPress={onClose} />
+    </BottomSheet>
   );
 }
 

@@ -1,9 +1,7 @@
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { RepRangePicker } from '@/components/RepRangePicker';
+import { BottomSheet } from '@/components/Sheet';
 import { Button, T } from '@/components/ui';
-import { radius, space, useTheme } from '@/theme';
+import { space } from '@/theme';
 
 /**
  * Bottom sheet around RepRangePicker, for one exercise. Used by the routine builder and the
@@ -26,41 +24,29 @@ export function RepRangeSheet({
   onChange: (min: number, max: number) => void;
   onClose: () => void;
 }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      closeLabel="Close rep range"
+      testID="rep-range-sheet"
+      avoidKeyboard
+      bottomPad={space.lg}
+      style={{ padding: space.lg, gap: space.md }}
+    >
+      {/* Mounted only while open, so the picker starts from the current range each time. */}
       {visible ? (
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close rep range">
-            <Pressable
-              testID="rep-range-sheet"
-              style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border, paddingBottom: insets.bottom + space.lg }]}
-              onPress={() => {}}
-            >
-              <T variant="title">{title}</T>
-              {note ? (
-                <T variant="small" muted>
-                  {note}
-                </T>
-              ) : null}
-              <RepRangePicker min={min} max={max} onChange={onChange} />
-              <Button title="Done" onPress={onClose} testID="rep-range-done" />
-            </Pressable>
-          </Pressable>
-        </KeyboardAvoidingView>
+        <>
+          <T variant="title">{title}</T>
+          {note ? (
+            <T variant="small" muted>
+              {note}
+            </T>
+          ) : null}
+          <RepRangePicker min={min} max={max} onChange={onChange} />
+          <Button title="Done" onPress={onClose} testID="rep-range-done" />
+        </>
       ) : null}
-    </Modal>
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: space.lg,
-    gap: space.md,
-  },
-});

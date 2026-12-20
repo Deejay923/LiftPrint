@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
+import { BottomSheet } from '@/components/Sheet';
 import { Button, Row, T } from '@/components/ui';
 import { listSchemes } from '@/db/schemes';
 import { describeSets, SCHEME_DISCLAIMER, timeCostMinutes, type Scheme } from '@/lib/schemes';
@@ -53,7 +53,6 @@ export function SchemePickerSheet({
 }) {
   const db = useSQLiteContext();
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [schemes, setSchemes] = useState<Scheme[]>([]);
   const [always, setAlways] = useState(false);
 
@@ -68,112 +67,97 @@ export function SchemePickerSheet({
   }, [db, visible]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close schemes">
+    <BottomSheet visible={visible} onClose={onClose} closeLabel="Close schemes" testID="scheme-sheet" style={styles.sheet}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="title" style={{ flex: 1 }} numberOfLines={1}>
+          {title}
+        </T>
+        <Button
+          title="Which should I use?"
+          variant="ghost"
+          testID="scheme-guide-link"
+          onPress={() => {
+            onClose();
+            router.push('/scheme/guide');
+          }}
+        />
+      </Row>
+      {alwaysLabel ? (
         <Pressable
-          testID="scheme-sheet"
-          style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border, paddingBottom: insets.bottom + space.md }]}
-          onPress={() => {}}
+          onPress={() => setAlways((a) => !a)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: always }}
+          testID="scheme-always"
+          style={[styles.always, { backgroundColor: c.surfaceAlt }]}
         >
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T variant="title" style={{ flex: 1 }} numberOfLines={1}>
-              {title}
-            </T>
-            <Button
-              title="Which should I use?"
-              variant="ghost"
-              testID="scheme-guide-link"
+          <View style={[styles.box, { borderColor: c.accent, backgroundColor: always ? c.accent : 'transparent' }]}>
+            {always ? (
+              <T variant="caption" weight="700" color={c.accentText}>
+                ✓
+              </T>
+            ) : null}
+          </View>
+          <T variant="small" style={{ flex: 1 }}>
+            {alwaysLabel}
+          </T>
+        </Pressable>
+      ) : null}
+      <ScrollView style={{ maxHeight: 460 }}>
+        {schemes.map((s) => {
+          const selected = s.id === currentId;
+          return (
+            <Pressable
+              key={s.id}
               onPress={() => {
                 onClose();
-                router.push('/scheme/guide');
+                onPick(s, always);
               }}
-            />
-          </Row>
-          {alwaysLabel ? (
-            <Pressable
-              onPress={() => setAlways((a) => !a)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: always }}
-              testID="scheme-always"
-              style={[styles.always, { backgroundColor: c.surfaceAlt }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={s.name}
+              style={({ pressed }) => [
+                styles.option,
+                { borderBottomColor: c.border, backgroundColor: selected ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
+              ]}
             >
-              <View style={[styles.box, { borderColor: c.accent, backgroundColor: always ? c.accent : 'transparent' }]}>
-                {always ? (
-                  <T variant="caption" weight="700" color={c.accentText}>
-                    ✓
+              <View style={{ flex: 1, gap: 2 }}>
+                <T weight={selected ? '700' : '600'}>
+                  {s.name}
+                  {s.builtin ? '' : '  · yours'}
+                </T>
+                <T variant="small" muted numberOfLines={2}>
+                  {s.guide ? s.guide.summary : s.note || describeSets(s.sets)}
+                </T>
+                {s.guide ? (
+                  <T variant="caption" muted numberOfLines={1}>
+                    {s.guide.bestFor}
                   </T>
                 ) : null}
+                <T variant="caption" color={c.accentInk}>
+                  ~{timeCostMinutes(s.sets)} min{s.guide ? ` · ${s.guide.howItFeels}` : ''}
+                </T>
               </View>
-              <T variant="small" style={{ flex: 1 }}>
-                {alwaysLabel}
-              </T>
+              <Pressable
+                onPress={() => showSchemeInfo(s)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`About ${s.name}`}
+                style={styles.info}
+              >
+                <T variant="title" color={c.accentInk}>
+                  ⓘ
+                </T>
+              </Pressable>
             </Pressable>
-          ) : null}
-          <ScrollView style={{ maxHeight: 460 }}>
-            {schemes.map((s) => {
-              const selected = s.id === currentId;
-              return (
-                <Pressable
-                  key={s.id}
-                  onPress={() => {
-                    onClose();
-                    onPick(s, always);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={s.name}
-                  style={({ pressed }) => [
-                    styles.option,
-                    { borderBottomColor: c.border, backgroundColor: selected ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
-                  ]}
-                >
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T weight={selected ? '700' : '600'}>
-                      {s.name}
-                      {s.builtin ? '' : '  · yours'}
-                    </T>
-                    <T variant="small" muted numberOfLines={2}>
-                      {s.guide ? s.guide.summary : s.note || describeSets(s.sets)}
-                    </T>
-                    {s.guide ? (
-                      <T variant="caption" muted numberOfLines={1}>
-                        {s.guide.bestFor}
-                      </T>
-                    ) : null}
-                    <T variant="caption" color={c.accentInk}>
-                      ~{timeCostMinutes(s.sets)} min{s.guide ? ` · ${s.guide.howItFeels}` : ''}
-                    </T>
-                  </View>
-                  <Pressable
-                    onPress={() => showSchemeInfo(s)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`About ${s.name}`}
-                    style={styles.info}
-                  >
-                    <T variant="title" color={c.accentInk}>
-                      ⓘ
-                    </T>
-                  </Pressable>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          );
+        })}
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: space.lg,
-    gap: space.sm,
-  },
+  sheet: { padding: space.lg, gap: space.sm },
   option: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, gap: space.sm },
   info: { minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   always: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.sm, minHeight: touch.min },

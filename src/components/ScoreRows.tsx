@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 
+import { BottomSheet } from '@/components/Sheet';
 import { Button, Row, T } from '@/components/ui';
 import { addDays, parseLocalDate, toLocalDate } from '@/lib/dates';
 import { KCAL_TOLERANCE_PCT, PROTEIN_MIN_PCT, ROW_ID, ROW_LABEL, type RowScore, type ScoreRow } from '@/lib/weeklyScore';
@@ -122,38 +122,16 @@ export function InfoSheet({
   children: ReactNode;
   testID?: string;
 }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
-        onPress={onClose}
-        accessibilityLabel="Close"
-      >
-        <Pressable
-          onPress={() => {}}
-          testID={testID}
-          style={{
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderTopLeftRadius: radius.lg,
-            borderTopRightRadius: radius.lg,
-            maxHeight: '80%',
-            paddingBottom: insets.bottom + space.md,
-          }}
-        >
-          <T variant="small" muted weight="600" style={{ padding: space.lg }}>
-            {title}
-          </T>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.md }}>
-            {children}
-          </ScrollView>
-          <Button title="Close" variant="ghost" onPress={onClose} testID="sheet-close" />
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose} closeLabel="Close" testID={testID} style={{ maxHeight: '80%' }}>
+      <T variant="small" muted weight="600" style={{ padding: space.lg }}>
+        {title}
+      </T>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.md }}>
+        {children}
+      </ScrollView>
+      <Button title="Close" variant="ghost" onPress={onClose} testID="sheet-close" />
+    </BottomSheet>
   );
 }
 

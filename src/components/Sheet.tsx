@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Field, T } from '@/components/ui';
@@ -15,6 +15,63 @@ export interface SheetOption {
   detail?: string;
 }
 
+/**
+ * The frame every bottom sheet shares: a dimmed backdrop that closes it when tapped, and a panel on
+ * the app surface along the bottom, clear of the navigation bar. With no children (e.g. while the
+ * content's data is gone during the closing animation) only the backdrop shows.
+ */
+export function BottomSheet({
+  visible,
+  onClose,
+  closeLabel,
+  testID,
+  animation = 'fade',
+  avoidKeyboard,
+  bottomPad = space.md,
+  style,
+  children,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Screen-reader label for the backdrop, e.g. "Close menu". */
+  closeLabel: string;
+  testID?: string;
+  animation?: 'fade' | 'slide';
+  /** Lifts the sheet above the keyboard (sheets with inputs). */
+  avoidKeyboard?: boolean;
+  /** Space under the content, on top of the navigation bar's inset. */
+  bottomPad?: number;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const backdrop = (
+    <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={closeLabel}>
+      {children ? (
+        <Pressable
+          testID={testID}
+          onPress={() => {}}
+          style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border, paddingBottom: insets.bottom + bottomPad }, style]}
+        >
+          {children}
+        </Pressable>
+      ) : null}
+    </Pressable>
+  );
+  return (
+    <Modal visible={visible} transparent animationType={animation} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      {avoidKeyboard ? (
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          {backdrop}
+        </KeyboardAvoidingView>
+      ) : (
+        backdrop
+      )}
+    </Modal>
+  );
+}
+
 /** A bottom sheet of choices (Android alerts only allow three buttons). */
 export function ActionSheet({
   visible,
@@ -28,48 +85,40 @@ export function ActionSheet({
   onClose: () => void;
 }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
+    <BottomSheet visible={visible} onClose={onClose} closeLabel="Close menu" style={{ paddingTop: space.sm }}>
+      {title ? (
+        <T variant="small" muted weight="600" style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
+          {title}
+        </T>
+      ) : null}
+      {options.map((o) => (
         <Pressable
-          style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border, paddingBottom: insets.bottom + space.md }]}
-          onPress={() => {}}
+          key={o.label}
+          accessibilityRole="button"
+          accessibilityLabel={o.label}
+          accessibilityHint={o.detail}
+          accessibilityState={o.selected === undefined ? undefined : { selected: o.selected }}
+          onPress={() => {
+            onClose();
+            o.onPress();
+          }}
+          style={({ pressed }) => [styles.option, { backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
         >
-          {title ? (
-            <T variant="small" muted weight="600" style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-              {title}
+          <View style={{ flex: 1 }}>
+            <T color={o.destructive ? c.danger : undefined} weight={o.selected ? '700' : '400'}>
+              {o.label}
             </T>
-          ) : null}
-          {options.map((o) => (
-            <Pressable
-              key={o.label}
-              accessibilityRole="button"
-              accessibilityLabel={o.label}
-              accessibilityHint={o.detail}
-              accessibilityState={o.selected === undefined ? undefined : { selected: o.selected }}
-              onPress={() => {
-                onClose();
-                o.onPress();
-              }}
-              style={({ pressed }) => [styles.option, { backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
-            >
-              <View style={{ flex: 1 }}>
-                <T color={o.destructive ? c.danger : undefined} weight={o.selected ? '700' : '400'}>
-                  {o.label}
-                </T>
-                {o.detail ? (
-                  <T variant="caption" muted>
-                    {o.detail}
-                  </T>
-                ) : null}
-              </View>
-              {o.selected ? <T color={c.accentInk}>✓</T> : null}
-            </Pressable>
-          ))}
+            {o.detail ? (
+              <T variant="caption" muted>
+                {o.detail}
+              </T>
+            ) : null}
+          </View>
+          {o.selected ? <T color={c.accentInk}>✓</T> : null}
         </Pressable>
-      </Pressable>
-    </Modal>
+      ))}
+    </BottomSheet>
   );
 }
 
@@ -188,7 +237,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.sm,
   },
   option: { minHeight: touch.large, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center' },
   dialog: {
