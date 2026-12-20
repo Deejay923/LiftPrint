@@ -221,13 +221,17 @@ export async function insertDemoLogs(db: Db): Promise<void> {
       const date = addDays(monday, d);
       const at = `${date}T23:00:00.000Z`;
       await db.runAsync(
-        `INSERT INTO health_days (date, steps, resting_hr, sleep_min, body_fat_pct, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO health_days (date, steps, resting_hr, sleep_min, body_fat_pct, distance_m, lean_mass_kg, body_water_kg, bone_mass_kg, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         date,
         6000 + ((w * 5 + d * 3) % 7) * 700,
         58 - Math.floor(w / 6) + (d % 3),
         400 + ((w + d * 2) % 6) * 12,
         d === 0 ? Math.round((19.5 - w * 0.05) * 10) / 10 : null,
+        4000 + ((w * 5 + d * 3) % 7) * 500,
+        d === 0 ? Math.round((62 + w * 0.05) * 10) / 10 : null,
+        d === 0 ? 45.2 : null,
+        d === 0 ? 3.1 : null,
         at, at,
       );
     }
@@ -237,6 +241,18 @@ export async function insertDemoLogs(db: Db): Promise<void> {
       `INSERT INTO body_measurements (id, date, waist_cm, waist_input, input_unit, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'in', ?, ?)`,
       id('waist', w), monday, inches * 2.54, inches, at, at,
+    );
+  }
+  // Two watch sessions on Thu 26 Nov 2026 (the day the Health flow pages to): a 40-minute walk that
+  // counts toward the weekly score and a 20-minute Sauna that doesn't (under 30 minutes).
+  for (const [sid, type, title, start, end] of [
+    ['walk', 79, null, '2026-11-26T14:00:00.000Z', '2026-11-26T14:40:00.000Z'],
+    ['sauna', 0, 'Sauna', '2026-11-26T16:00:00.000Z', '2026-11-26T16:20:00.000Z'],
+  ] as const) {
+    await db.runAsync(
+      `INSERT INTO watch_sessions (id, date, start_time, end_time, exercise_type, title, source, auto_recorded, created_at, updated_at)
+       VALUES (?, '2026-11-26', ?, ?, ?, ?, 'demo', 0, ?, ?)`,
+      id('watch', sid), start, end, type, title, start, start,
     );
   }
   // migrateDb seeded one goal_history row dated 'today'; move it to the first day (UPDATE leaves

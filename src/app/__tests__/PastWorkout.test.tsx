@@ -33,6 +33,8 @@ const mockRouter = {
 jest.mock('@/lib/id', () => ({
   newId: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID(),
 }));
+jest.mock('react-native-health-connect', () => ({ SdkAvailabilityStatus: {} }));
+jest.mock('@/health/HealthContext', () => ({ useHealthOnFocus: () => ({ granted: [] }) }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('@/state/ActiveWorkoutContext', () => ({ useActiveWorkout: () => ({ startRepeat: jest.fn() }) }));
 jest.mock('expo-router', () => ({

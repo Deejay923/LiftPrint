@@ -11,6 +11,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { HeartChart } from '@/components/HeartChart';
 import { PrLine } from '@/components/PrLine';
 import { ActionSheet } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, T } from '@/components/ui';
@@ -25,6 +26,9 @@ import {
   updateRoutineFromShape,
   type RoutineDiff,
 } from '@/db/routines';
+import { useHealthOnFocus } from '@/health/HealthContext';
+import { useHeartBuckets } from '@/hooks/useHeartBuckets';
+import { exerciseWindows, hrStats } from '@/lib/hrWindows';
 import { restoreRows, snapshotWorkout } from '@/db/undo';
 import { ActiveWorkoutExistsError, deleteWorkout, loadWorkout, type WorkoutFull } from '@/db/workouts';
 import { formatClockTime, formatDateLabel, formatDuration } from '@/lib/dates';
@@ -52,6 +56,7 @@ export default function PastWorkout() {
   const { c } = useTheme();
   const { settings } = useSettings();
   const aw = useActiveWorkout();
+  const health = useHealthOnFocus();
   const { id, summary } = useLocalSearchParams<{ id: string; summary?: string }>();
   const isSummary = summary === '1';
 
@@ -114,6 +119,21 @@ export default function PastWorkout() {
     for (const p of prs) for (const [sid, hits] of p.hits) m.set(sid, hits);
     return m;
   }, [prs]);
+
+  const hrOn = health.granted.includes('HeartRate');
+  const w0 = full ? Date.parse(full.workout.started_at) : null;
+  const w1 = full?.workout.ended_at ? Date.parse(full.workout.ended_at) : null;
+  const buckets = useHeartBuckets(w0, w1, 1, hrOn);
+  const windows = useMemo(
+    () =>
+      full && full.workout.ended_at
+        ? exerciseWindows(
+            full.workout,
+            full.exercises.map((e) => ({ key: e.we.id, sets: e.sets })),
+          )
+        : [],
+    [full],
+  );
 
   if (full === undefined) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (full === null) {
@@ -207,6 +227,14 @@ export default function PastWorkout() {
       },
     ]);
 
+  const whole = buckets && w0 != null && w1 != null ? hrStats(buckets, w0, w1) : null;
+  const windowOf = (weId: string) => windows.find((w) => w.keys.includes(weId));
+  const hrFor = (weId: string) => {
+    const w = windowOf(weId);
+    return w && buckets ? hrStats(buckets, w.start, w.end) : null;
+  };
+  const marks = windows.slice(0, -1).map((w) => w.end);
+
   const stats = [
     `${totals.setCount} ${totals.setCount === 1 ? 'set' : 'sets'}`,
     totals.durationS != null ? formatDuration(totals.durationS) : '',
@@ -248,6 +276,21 @@ export default function PastWorkout() {
             {stats.join(' · ')}
           </T>
         </Card>
+
+        {whole && buckets && w0 != null && w1 != null ? (
+          <Card style={{ gap: space.xs }} testID="workout-heart">
+            <T variant="small" muted weight="600">
+              HEART RATE
+            </T>
+            <T weight="600">
+              ♥ {whole.avg} avg · {whole.peak} peak bpm
+            </T>
+            <HeartChart buckets={buckets} from={w0} to={w1} marks={marks} label={`Heart rate during the workout, average ${whole.avg}, peak ${whole.peak} beats per minute`} />
+            <T variant="caption" muted>
+              From your watch via Health Connect. Dashed lines mark where one exercise ended and the next began.
+            </T>
+          </Card>
+        ) : null}
 
         {prs.length > 0 ? (
           <Card style={{ gap: space.xs, borderColor: c.highlight }}>
@@ -325,6 +368,12 @@ export default function PastWorkout() {
                   {entry.exercise.name} ›
                 </T>
               </Pressable>
+              {hrFor(entry.we.id) ? (
+                <T variant="small" muted testID="exercise-hr">
+                  ♥ {hrFor(entry.we.id)!.avg} avg · {hrFor(entry.we.id)!.peak} peak
+                  {windowOf(entry.we.id)!.keys.length > 1 ? ' (shared with the exercises it was mixed with)' : ''}
+                </T>
+              ) : null}
               {entry.we.notes ? (
                 <T variant="small" muted>
                   📝 {entry.we.notes}

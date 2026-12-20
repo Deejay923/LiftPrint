@@ -23,7 +23,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(cb, [cb]),
 }));
-jest.mock('@/health/HealthContext', () => ({ useHealthOnFocus: () => ({ day: null, updatedAt: null }) }));
+jest.mock('@/health/HealthContext', () => ({ useHealthOnFocus: () => ({ day: null, updatedAt: null, granted: [] }) }));
 
 beforeEach(async () => {
   mockDb = createTestDb();

@@ -20,6 +20,9 @@ appId: com.dj923.fitnessapp
       android.permission.health.READ_WEIGHT: allow
       android.permission.health.READ_VO2_MAX: allow
       android.permission.health.READ_ACTIVE_CALORIES_BURNED: allow
+      android.permission.health.READ_EXERCISE: allow
+      android.permission.health.READ_DISTANCE: allow
+      android.permission.health.READ_LEAN_BODY_MASS: allow
 # Today's Activity card opens the Health tab.
 - scrollUntilVisible:
     element:
@@ -46,6 +49,13 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "health-age-body_fat_pct"
     text: "3 days earlier"
+
+# Watch sessions of the day: the 40-minute walk counts, the 20-minute Sauna doesn't.
+- scrollUntilVisible:
+    element:
+      id: "health-workouts"
+- assertVisible: "Doesn't count \\(under 30 min\\)"
+- assertVisible: "Counts toward your weekly workouts"
 
 # Edit cards lists only what has data; hide Sleep.
 - scrollUntilVisible:

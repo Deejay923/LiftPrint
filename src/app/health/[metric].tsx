@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarChart } from '@/components/BarChart';
 import { DateSwitcher } from '@/components/DateSwitcher';
 import { DaySwipe } from '@/components/DaySwipe';
+import { MetricExtras } from '@/components/MetricExtras';
 import { MetricReadout } from '@/components/MetricReadout';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, Card, Screen, T } from '@/components/ui';
@@ -84,6 +85,7 @@ function Metric({ metric, initialDate }: { metric: HealthMetric; initialDate?: s
               />
             </Card>
           ) : null}
+          <MetricExtras metric={metric} date={date} unit={settings.unit} heartRate={health.granted.includes('HeartRate')} />
         </DaySwipe>
         {metric === 'active_kcal' ? null : (
           <Card>

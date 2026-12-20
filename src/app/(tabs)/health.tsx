@@ -6,6 +6,7 @@ import { DateSwitcher } from '@/components/DateSwitcher';
 import { DaySwipe } from '@/components/DaySwipe';
 import { EditCardsSheet } from '@/components/EditCardsSheet';
 import { MetricReadout } from '@/components/MetricReadout';
+import { WatchWorkoutsCard } from '@/components/WatchWorkoutsCard';
 import { TabTitle } from '@/components/TabTitle';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { firstHealthDate, type HealthHubData } from '@/db/healthHub';
@@ -129,6 +130,9 @@ export default function Health() {
             ) : (
               shown.map((m) => <MetricCard key={m} metric={m} date={date} data={data} live={live} unit={settings.unit} />)
             )}
+            {health.granted.includes('ExerciseSession') ? (
+              <WatchWorkoutsCard date={date} heartRate={health.granted.includes('HeartRate')} updatedAt={health.updatedAt} />
+            ) : null}
             <View style={{ gap: space.sm }}>
               <T variant="caption" muted>
                 {HEALTH_FRESHNESS}

@@ -29504,10 +29504,10 @@
     "vo2max": null,
     "created_at": "2026-08-03T23:00:00.000Z",
     "updated_at": "2026-08-03T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 4000,
+    "lean_mass_kg": 62,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-08-04",
@@ -29519,7 +29519,7 @@
     "vo2max": null,
     "created_at": "2026-08-04T23:00:00.000Z",
     "updated_at": "2026-08-04T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29534,7 +29534,7 @@
     "vo2max": null,
     "created_at": "2026-08-05T23:00:00.000Z",
     "updated_at": "2026-08-05T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29549,7 +29549,7 @@
     "vo2max": null,
     "created_at": "2026-08-06T23:00:00.000Z",
     "updated_at": "2026-08-06T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29564,7 +29564,7 @@
     "vo2max": null,
     "created_at": "2026-08-07T23:00:00.000Z",
     "updated_at": "2026-08-07T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29579,7 +29579,7 @@
     "vo2max": null,
     "created_at": "2026-08-08T23:00:00.000Z",
     "updated_at": "2026-08-08T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29594,7 +29594,7 @@
     "vo2max": null,
     "created_at": "2026-08-09T23:00:00.000Z",
     "updated_at": "2026-08-09T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29609,10 +29609,10 @@
     "vo2max": null,
     "created_at": "2026-08-10T23:00:00.000Z",
     "updated_at": "2026-08-10T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 6500,
+    "lean_mass_kg": 62.1,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-08-11",
@@ -29624,7 +29624,7 @@
     "vo2max": null,
     "created_at": "2026-08-11T23:00:00.000Z",
     "updated_at": "2026-08-11T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29639,7 +29639,7 @@
     "vo2max": null,
     "created_at": "2026-08-12T23:00:00.000Z",
     "updated_at": "2026-08-12T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29654,7 +29654,7 @@
     "vo2max": null,
     "created_at": "2026-08-13T23:00:00.000Z",
     "updated_at": "2026-08-13T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29669,7 +29669,7 @@
     "vo2max": null,
     "created_at": "2026-08-14T23:00:00.000Z",
     "updated_at": "2026-08-14T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29684,7 +29684,7 @@
     "vo2max": null,
     "created_at": "2026-08-15T23:00:00.000Z",
     "updated_at": "2026-08-15T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29699,7 +29699,7 @@
     "vo2max": null,
     "created_at": "2026-08-16T23:00:00.000Z",
     "updated_at": "2026-08-16T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29714,10 +29714,10 @@
     "vo2max": null,
     "created_at": "2026-08-17T23:00:00.000Z",
     "updated_at": "2026-08-17T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 5500,
+    "lean_mass_kg": 62.1,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-08-18",
@@ -29729,7 +29729,7 @@
     "vo2max": null,
     "created_at": "2026-08-18T23:00:00.000Z",
     "updated_at": "2026-08-18T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29744,7 +29744,7 @@
     "vo2max": null,
     "created_at": "2026-08-19T23:00:00.000Z",
     "updated_at": "2026-08-19T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29759,7 +29759,7 @@
     "vo2max": null,
     "created_at": "2026-08-20T23:00:00.000Z",
     "updated_at": "2026-08-20T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29774,7 +29774,7 @@
     "vo2max": null,
     "created_at": "2026-08-21T23:00:00.000Z",
     "updated_at": "2026-08-21T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29789,7 +29789,7 @@
     "vo2max": null,
     "created_at": "2026-08-22T23:00:00.000Z",
     "updated_at": "2026-08-22T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29804,7 +29804,7 @@
     "vo2max": null,
     "created_at": "2026-08-23T23:00:00.000Z",
     "updated_at": "2026-08-23T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29819,10 +29819,10 @@
     "vo2max": null,
     "created_at": "2026-08-24T23:00:00.000Z",
     "updated_at": "2026-08-24T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 4500,
+    "lean_mass_kg": 62.2,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-08-25",
@@ -29834,7 +29834,7 @@
     "vo2max": null,
     "created_at": "2026-08-25T23:00:00.000Z",
     "updated_at": "2026-08-25T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29849,7 +29849,7 @@
     "vo2max": null,
     "created_at": "2026-08-26T23:00:00.000Z",
     "updated_at": "2026-08-26T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29864,7 +29864,7 @@
     "vo2max": null,
     "created_at": "2026-08-27T23:00:00.000Z",
     "updated_at": "2026-08-27T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29879,7 +29879,7 @@
     "vo2max": null,
     "created_at": "2026-08-28T23:00:00.000Z",
     "updated_at": "2026-08-28T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29894,7 +29894,7 @@
     "vo2max": null,
     "created_at": "2026-08-29T23:00:00.000Z",
     "updated_at": "2026-08-29T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29909,7 +29909,7 @@
     "vo2max": null,
     "created_at": "2026-08-30T23:00:00.000Z",
     "updated_at": "2026-08-30T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29924,10 +29924,10 @@
     "vo2max": null,
     "created_at": "2026-08-31T23:00:00.000Z",
     "updated_at": "2026-08-31T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 7000,
+    "lean_mass_kg": 62.2,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-09-01",
@@ -29939,7 +29939,7 @@
     "vo2max": null,
     "created_at": "2026-09-01T23:00:00.000Z",
     "updated_at": "2026-09-01T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29954,7 +29954,7 @@
     "vo2max": null,
     "created_at": "2026-09-02T23:00:00.000Z",
     "updated_at": "2026-09-02T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29969,7 +29969,7 @@
     "vo2max": null,
     "created_at": "2026-09-03T23:00:00.000Z",
     "updated_at": "2026-09-03T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29984,7 +29984,7 @@
     "vo2max": null,
     "created_at": "2026-09-04T23:00:00.000Z",
     "updated_at": "2026-09-04T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -29999,7 +29999,7 @@
     "vo2max": null,
     "created_at": "2026-09-05T23:00:00.000Z",
     "updated_at": "2026-09-05T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30014,7 +30014,7 @@
     "vo2max": null,
     "created_at": "2026-09-06T23:00:00.000Z",
     "updated_at": "2026-09-06T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30029,10 +30029,10 @@
     "vo2max": null,
     "created_at": "2026-09-07T23:00:00.000Z",
     "updated_at": "2026-09-07T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 6000,
+    "lean_mass_kg": 62.3,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-09-08",
@@ -30044,7 +30044,7 @@
     "vo2max": null,
     "created_at": "2026-09-08T23:00:00.000Z",
     "updated_at": "2026-09-08T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30059,7 +30059,7 @@
     "vo2max": null,
     "created_at": "2026-09-09T23:00:00.000Z",
     "updated_at": "2026-09-09T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30074,7 +30074,7 @@
     "vo2max": null,
     "created_at": "2026-09-10T23:00:00.000Z",
     "updated_at": "2026-09-10T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30089,7 +30089,7 @@
     "vo2max": null,
     "created_at": "2026-09-11T23:00:00.000Z",
     "updated_at": "2026-09-11T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30104,7 +30104,7 @@
     "vo2max": null,
     "created_at": "2026-09-12T23:00:00.000Z",
     "updated_at": "2026-09-12T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30119,7 +30119,7 @@
     "vo2max": null,
     "created_at": "2026-09-13T23:00:00.000Z",
     "updated_at": "2026-09-13T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30134,10 +30134,10 @@
     "vo2max": null,
     "created_at": "2026-09-14T23:00:00.000Z",
     "updated_at": "2026-09-14T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 5000,
+    "lean_mass_kg": 62.3,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-09-15",
@@ -30149,7 +30149,7 @@
     "vo2max": null,
     "created_at": "2026-09-15T23:00:00.000Z",
     "updated_at": "2026-09-15T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30164,7 +30164,7 @@
     "vo2max": null,
     "created_at": "2026-09-16T23:00:00.000Z",
     "updated_at": "2026-09-16T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30179,7 +30179,7 @@
     "vo2max": null,
     "created_at": "2026-09-17T23:00:00.000Z",
     "updated_at": "2026-09-17T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30194,7 +30194,7 @@
     "vo2max": null,
     "created_at": "2026-09-18T23:00:00.000Z",
     "updated_at": "2026-09-18T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30209,7 +30209,7 @@
     "vo2max": null,
     "created_at": "2026-09-19T23:00:00.000Z",
     "updated_at": "2026-09-19T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30224,7 +30224,7 @@
     "vo2max": null,
     "created_at": "2026-09-20T23:00:00.000Z",
     "updated_at": "2026-09-20T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30239,10 +30239,10 @@
     "vo2max": null,
     "created_at": "2026-09-21T23:00:00.000Z",
     "updated_at": "2026-09-21T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 4000,
+    "lean_mass_kg": 62.4,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-09-22",
@@ -30254,7 +30254,7 @@
     "vo2max": null,
     "created_at": "2026-09-22T23:00:00.000Z",
     "updated_at": "2026-09-22T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30269,7 +30269,7 @@
     "vo2max": null,
     "created_at": "2026-09-23T23:00:00.000Z",
     "updated_at": "2026-09-23T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30284,7 +30284,7 @@
     "vo2max": null,
     "created_at": "2026-09-24T23:00:00.000Z",
     "updated_at": "2026-09-24T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30299,7 +30299,7 @@
     "vo2max": null,
     "created_at": "2026-09-25T23:00:00.000Z",
     "updated_at": "2026-09-25T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30314,7 +30314,7 @@
     "vo2max": null,
     "created_at": "2026-09-26T23:00:00.000Z",
     "updated_at": "2026-09-26T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30329,7 +30329,7 @@
     "vo2max": null,
     "created_at": "2026-09-27T23:00:00.000Z",
     "updated_at": "2026-09-27T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30344,10 +30344,10 @@
     "vo2max": null,
     "created_at": "2026-09-28T23:00:00.000Z",
     "updated_at": "2026-09-28T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 6500,
+    "lean_mass_kg": 62.4,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-09-29",
@@ -30359,7 +30359,7 @@
     "vo2max": null,
     "created_at": "2026-09-29T23:00:00.000Z",
     "updated_at": "2026-09-29T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30374,7 +30374,7 @@
     "vo2max": null,
     "created_at": "2026-09-30T23:00:00.000Z",
     "updated_at": "2026-09-30T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30389,7 +30389,7 @@
     "vo2max": null,
     "created_at": "2026-10-01T23:00:00.000Z",
     "updated_at": "2026-10-01T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30404,7 +30404,7 @@
     "vo2max": null,
     "created_at": "2026-10-02T23:00:00.000Z",
     "updated_at": "2026-10-02T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30419,7 +30419,7 @@
     "vo2max": null,
     "created_at": "2026-10-03T23:00:00.000Z",
     "updated_at": "2026-10-03T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30434,7 +30434,7 @@
     "vo2max": null,
     "created_at": "2026-10-04T23:00:00.000Z",
     "updated_at": "2026-10-04T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30449,10 +30449,10 @@
     "vo2max": null,
     "created_at": "2026-10-05T23:00:00.000Z",
     "updated_at": "2026-10-05T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 5500,
+    "lean_mass_kg": 62.5,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-10-06",
@@ -30464,7 +30464,7 @@
     "vo2max": null,
     "created_at": "2026-10-06T23:00:00.000Z",
     "updated_at": "2026-10-06T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30479,7 +30479,7 @@
     "vo2max": null,
     "created_at": "2026-10-07T23:00:00.000Z",
     "updated_at": "2026-10-07T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30494,7 +30494,7 @@
     "vo2max": null,
     "created_at": "2026-10-08T23:00:00.000Z",
     "updated_at": "2026-10-08T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30509,7 +30509,7 @@
     "vo2max": null,
     "created_at": "2026-10-09T23:00:00.000Z",
     "updated_at": "2026-10-09T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30524,7 +30524,7 @@
     "vo2max": null,
     "created_at": "2026-10-10T23:00:00.000Z",
     "updated_at": "2026-10-10T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30539,7 +30539,7 @@
     "vo2max": null,
     "created_at": "2026-10-11T23:00:00.000Z",
     "updated_at": "2026-10-11T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30554,10 +30554,10 @@
     "vo2max": null,
     "created_at": "2026-10-12T23:00:00.000Z",
     "updated_at": "2026-10-12T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 4500,
+    "lean_mass_kg": 62.5,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-10-13",
@@ -30569,7 +30569,7 @@
     "vo2max": null,
     "created_at": "2026-10-13T23:00:00.000Z",
     "updated_at": "2026-10-13T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30584,7 +30584,7 @@
     "vo2max": null,
     "created_at": "2026-10-14T23:00:00.000Z",
     "updated_at": "2026-10-14T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30599,7 +30599,7 @@
     "vo2max": null,
     "created_at": "2026-10-15T23:00:00.000Z",
     "updated_at": "2026-10-15T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30614,7 +30614,7 @@
     "vo2max": null,
     "created_at": "2026-10-16T23:00:00.000Z",
     "updated_at": "2026-10-16T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30629,7 +30629,7 @@
     "vo2max": null,
     "created_at": "2026-10-17T23:00:00.000Z",
     "updated_at": "2026-10-17T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30644,7 +30644,7 @@
     "vo2max": null,
     "created_at": "2026-10-18T23:00:00.000Z",
     "updated_at": "2026-10-18T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30659,10 +30659,10 @@
     "vo2max": null,
     "created_at": "2026-10-19T23:00:00.000Z",
     "updated_at": "2026-10-19T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 7000,
+    "lean_mass_kg": 62.6,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-10-20",
@@ -30674,7 +30674,7 @@
     "vo2max": null,
     "created_at": "2026-10-20T23:00:00.000Z",
     "updated_at": "2026-10-20T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30689,7 +30689,7 @@
     "vo2max": null,
     "created_at": "2026-10-21T23:00:00.000Z",
     "updated_at": "2026-10-21T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30704,7 +30704,7 @@
     "vo2max": null,
     "created_at": "2026-10-22T23:00:00.000Z",
     "updated_at": "2026-10-22T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30719,7 +30719,7 @@
     "vo2max": null,
     "created_at": "2026-10-23T23:00:00.000Z",
     "updated_at": "2026-10-23T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30734,7 +30734,7 @@
     "vo2max": null,
     "created_at": "2026-10-24T23:00:00.000Z",
     "updated_at": "2026-10-24T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30749,7 +30749,7 @@
     "vo2max": null,
     "created_at": "2026-10-25T23:00:00.000Z",
     "updated_at": "2026-10-25T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30764,10 +30764,10 @@
     "vo2max": null,
     "created_at": "2026-10-26T23:00:00.000Z",
     "updated_at": "2026-10-26T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 6000,
+    "lean_mass_kg": 62.6,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-10-27",
@@ -30779,7 +30779,7 @@
     "vo2max": null,
     "created_at": "2026-10-27T23:00:00.000Z",
     "updated_at": "2026-10-27T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30794,7 +30794,7 @@
     "vo2max": null,
     "created_at": "2026-10-28T23:00:00.000Z",
     "updated_at": "2026-10-28T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30809,7 +30809,7 @@
     "vo2max": null,
     "created_at": "2026-10-29T23:00:00.000Z",
     "updated_at": "2026-10-29T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30824,7 +30824,7 @@
     "vo2max": null,
     "created_at": "2026-10-30T23:00:00.000Z",
     "updated_at": "2026-10-30T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30839,7 +30839,7 @@
     "vo2max": null,
     "created_at": "2026-10-31T23:00:00.000Z",
     "updated_at": "2026-10-31T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30854,7 +30854,7 @@
     "vo2max": null,
     "created_at": "2026-11-01T23:00:00.000Z",
     "updated_at": "2026-11-01T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30869,10 +30869,10 @@
     "vo2max": null,
     "created_at": "2026-11-02T23:00:00.000Z",
     "updated_at": "2026-11-02T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 5000,
+    "lean_mass_kg": 62.7,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-11-03",
@@ -30884,7 +30884,7 @@
     "vo2max": null,
     "created_at": "2026-11-03T23:00:00.000Z",
     "updated_at": "2026-11-03T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30899,7 +30899,7 @@
     "vo2max": null,
     "created_at": "2026-11-04T23:00:00.000Z",
     "updated_at": "2026-11-04T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30914,7 +30914,7 @@
     "vo2max": null,
     "created_at": "2026-11-05T23:00:00.000Z",
     "updated_at": "2026-11-05T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30929,7 +30929,7 @@
     "vo2max": null,
     "created_at": "2026-11-06T23:00:00.000Z",
     "updated_at": "2026-11-06T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30944,7 +30944,7 @@
     "vo2max": null,
     "created_at": "2026-11-07T23:00:00.000Z",
     "updated_at": "2026-11-07T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30959,7 +30959,7 @@
     "vo2max": null,
     "created_at": "2026-11-08T23:00:00.000Z",
     "updated_at": "2026-11-08T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -30974,10 +30974,10 @@
     "vo2max": null,
     "created_at": "2026-11-09T23:00:00.000Z",
     "updated_at": "2026-11-09T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 4000,
+    "lean_mass_kg": 62.7,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-11-10",
@@ -30989,7 +30989,7 @@
     "vo2max": null,
     "created_at": "2026-11-10T23:00:00.000Z",
     "updated_at": "2026-11-10T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31004,7 +31004,7 @@
     "vo2max": null,
     "created_at": "2026-11-11T23:00:00.000Z",
     "updated_at": "2026-11-11T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31019,7 +31019,7 @@
     "vo2max": null,
     "created_at": "2026-11-12T23:00:00.000Z",
     "updated_at": "2026-11-12T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31034,7 +31034,7 @@
     "vo2max": null,
     "created_at": "2026-11-13T23:00:00.000Z",
     "updated_at": "2026-11-13T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31049,7 +31049,7 @@
     "vo2max": null,
     "created_at": "2026-11-14T23:00:00.000Z",
     "updated_at": "2026-11-14T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31064,7 +31064,7 @@
     "vo2max": null,
     "created_at": "2026-11-15T23:00:00.000Z",
     "updated_at": "2026-11-15T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31079,10 +31079,10 @@
     "vo2max": null,
     "created_at": "2026-11-16T23:00:00.000Z",
     "updated_at": "2026-11-16T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 6500,
+    "lean_mass_kg": 62.8,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-11-17",
@@ -31094,7 +31094,7 @@
     "vo2max": null,
     "created_at": "2026-11-17T23:00:00.000Z",
     "updated_at": "2026-11-17T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31109,7 +31109,7 @@
     "vo2max": null,
     "created_at": "2026-11-18T23:00:00.000Z",
     "updated_at": "2026-11-18T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31124,7 +31124,7 @@
     "vo2max": null,
     "created_at": "2026-11-19T23:00:00.000Z",
     "updated_at": "2026-11-19T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31139,7 +31139,7 @@
     "vo2max": null,
     "created_at": "2026-11-20T23:00:00.000Z",
     "updated_at": "2026-11-20T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31154,7 +31154,7 @@
     "vo2max": null,
     "created_at": "2026-11-21T23:00:00.000Z",
     "updated_at": "2026-11-21T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31169,7 +31169,7 @@
     "vo2max": null,
     "created_at": "2026-11-22T23:00:00.000Z",
     "updated_at": "2026-11-22T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31184,10 +31184,10 @@
     "vo2max": null,
     "created_at": "2026-11-23T23:00:00.000Z",
     "updated_at": "2026-11-23T23:00:00.000Z",
-    "distance_m": null,
-    "lean_mass_kg": null,
-    "body_water_kg": null,
-    "bone_mass_kg": null
+    "distance_m": 5500,
+    "lean_mass_kg": 62.8,
+    "body_water_kg": 45.2,
+    "bone_mass_kg": 3.1
    },
    {
     "date": "2026-11-24",
@@ -31199,7 +31199,7 @@
     "vo2max": null,
     "created_at": "2026-11-24T23:00:00.000Z",
     "updated_at": "2026-11-24T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 7000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31214,7 +31214,7 @@
     "vo2max": null,
     "created_at": "2026-11-25T23:00:00.000Z",
     "updated_at": "2026-11-25T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 5000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31229,7 +31229,7 @@
     "vo2max": null,
     "created_at": "2026-11-26T23:00:00.000Z",
     "updated_at": "2026-11-26T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31244,7 +31244,7 @@
     "vo2max": null,
     "created_at": "2026-11-27T23:00:00.000Z",
     "updated_at": "2026-11-27T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4500,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31259,7 +31259,7 @@
     "vo2max": null,
     "created_at": "2026-11-28T23:00:00.000Z",
     "updated_at": "2026-11-28T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 6000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
@@ -31274,13 +31274,38 @@
     "vo2max": null,
     "created_at": "2026-11-29T23:00:00.000Z",
     "updated_at": "2026-11-29T23:00:00.000Z",
-    "distance_m": null,
+    "distance_m": 4000,
     "lean_mass_kg": null,
     "body_water_kg": null,
     "bone_mass_kg": null
    }
   ],
-  "watch_sessions": [],
+  "watch_sessions": [
+   {
+    "id": "demo-watch-walk",
+    "date": "2026-11-26",
+    "start_time": "2026-11-26T14:00:00.000Z",
+    "end_time": "2026-11-26T14:40:00.000Z",
+    "exercise_type": 79,
+    "title": null,
+    "source": "demo",
+    "auto_recorded": 0,
+    "created_at": "2026-11-26T14:00:00.000Z",
+    "updated_at": "2026-11-26T14:00:00.000Z"
+   },
+   {
+    "id": "demo-watch-sauna",
+    "date": "2026-11-26",
+    "start_time": "2026-11-26T16:00:00.000Z",
+    "end_time": "2026-11-26T16:20:00.000Z",
+    "exercise_type": 0,
+    "title": "Sauna",
+    "source": "demo",
+    "auto_recorded": 0,
+    "created_at": "2026-11-26T16:00:00.000Z",
+    "updated_at": "2026-11-26T16:00:00.000Z"
+   }
+  ],
   "goal_history": [
    {
     "date": "2026-08-03",
