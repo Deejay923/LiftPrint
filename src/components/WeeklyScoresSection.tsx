@@ -62,7 +62,7 @@ export function WeeklyScoresSection({ data }: { data: WeeklyScoreData }) {
         onClose={() => setOpen(null)}
         testID="week-sheet"
       >
-        {open ? <ScoreRows rows={open.rows} weekKey={open.weekKey} /> : null}
+        {open ? <ScoreRows rows={open.rows} weekKey={open.weekKey} watchDates={data.watchDates} /> : null}
       </InfoSheet>
     </Card>
   );

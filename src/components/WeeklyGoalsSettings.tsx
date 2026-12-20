@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { Button, Card, Row, T } from '@/components/ui';
 import { loadProgram } from '@/db/today';
+import { exclusionLabel } from '@/lib/watchSessions';
 import {
   ROW_ID,
   ROW_LABEL,
@@ -89,6 +90,22 @@ export function WeeklyGoalsSettings() {
           </View>
         );
       })}
+      {settings.scoreExcludedSessions.length > 0 ? (
+        <View style={{ gap: space.xs }} testID="weekly-excluded">
+          <T weight="600">Not counted from your watch</T>
+          {settings.scoreExcludedSessions.map((key) => (
+            <Row key={key} style={{ justifyContent: 'space-between' }}>
+              <T style={{ flex: 1 }}>{exclusionLabel(key)}</T>
+              <Button
+                title="Count again"
+                variant="ghost"
+                onPress={() => update({ scoreExcludedSessions: settings.scoreExcludedSessions.filter((k) => k !== key) })}
+                testID="weekly-excluded-undo"
+              />
+            </Row>
+          ))}
+        </View>
+      ) : null}
     </Card>
   );
 }

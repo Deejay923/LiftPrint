@@ -9,9 +9,9 @@ import { useSettings } from '@/state/SettingsContext';
  */
 export function useScoreSettings(): ScoreSettings {
   const { settings: s } = useSettings();
-  const { weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit } = s;
+  const { weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit, scoreExcludedSessions } = s;
   return useMemo(
-    () => ({ weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit }),
-    [weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit],
+    () => ({ weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit, scoreExcludedSessions }),
+    [weekStart, weeklyTargets, kcalGoal, proteinGoal, carbsGoal, fatGoal, profile, goalPaceKgPerWeek, unit, scoreExcludedSessions],
   );
 }

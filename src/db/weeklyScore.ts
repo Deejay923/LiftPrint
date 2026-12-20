@@ -1,5 +1,6 @@
 /** One loader for the weekly score, shared by Today and Progress (stage 7d). Read-only. */
 import { addDays, startOfWeek } from '@/lib/dates';
+import { mergeTrainingDates, watchTrainingDates } from '@/lib/watchSessions';
 import { defaultPaceKg } from '@/lib/tdee';
 import { weightTrend } from '@/lib/weight';
 import {
@@ -17,6 +18,7 @@ import { nutritionDays, trainingDays } from './progress';
 import type { Settings } from './settings';
 import { loadProgram, type Program } from './today';
 import type { Db } from './types';
+import { listWatchSessions } from './watchSessions';
 
 export interface WeeklyScoreData extends WeekScores {
   /** The targets as they apply today (Auto workouts already resolved). */
@@ -25,11 +27,13 @@ export interface WeeklyScoreData extends WeekScores {
   programFolder: string | null;
   /** The weight direction line (H6), null without a profile. */
   direction: string | null;
+  /** Days a watch session counts as a workout (30 min or more), for the week view's watch mark. */
+  watchDates: string[];
 }
 
 export type ScoreSettings = Pick<
   Settings,
-  'weekStart' | 'weeklyTargets' | 'kcalGoal' | 'proteinGoal' | 'carbsGoal' | 'fatGoal' | 'profile' | 'goalPaceKgPerWeek' | 'unit'
+  'weekStart' | 'weeklyTargets' | 'kcalGoal' | 'proteinGoal' | 'carbsGoal' | 'fatGoal' | 'profile' | 'goalPaceKgPerWeek' | 'unit' | 'scoreExcludedSessions'
 >;
 
 /**
@@ -57,14 +61,17 @@ export async function loadWeeklyScore(
   const thisWeek = startOfWeek(today, s.weekStart);
   const from = addDays(thisWeek, -7 * (SCORE_WEEKS - 1));
   const current = { kcal: s.kcalGoal, protein: s.proteinGoal, carbs: s.carbsGoal, fat: s.fatGoal };
-  const [days, goals, training, weighIns, firstDataDay, prog] = await Promise.all([
+  const [days, goals, liftDays, weighIns, firstDataDay, prog, sessions] = await Promise.all([
     nutritionDays(db, from, today),
     goalsForRange(db, from, today, current),
     trainingDays(db, from, today),
     listWeighIns(db, from, today), // 8+ weeks, so it also covers weightTrend's 21 days
     firstScoreDay(db),
     program ?? loadProgram(db),
+    listWatchSessions(db, from, today),
   ]);
+  const watchDates = watchTrainingDates(sessions, s.scoreExcludedSessions);
+  const training = mergeTrainingDates(liftDays, watchDates);
   const targets = resolveTargets(s.weeklyTargets, prog.size);
   const scores = scoreWeeks(
     { days, goals, trainingDates: training, weighInDates: weighIns.map((w) => w.date), firstDataDay },
@@ -79,5 +86,6 @@ export async function loadWeeklyScore(
     targets,
     programFolder: prog.folder,
     direction: weightDirection(weightTrend(weighIns, today), goal, pace),
+    watchDates,
   };
 }

@@ -50,7 +50,18 @@ const FOOD_ROWS: readonly ScoreRow[] = ['kcal', 'protein', 'logging'];
  * week's 7 days with the ones that counted filled. Days still to come (and today, for food, which
  * counts tomorrow) are faded. A row that isn't reached is plain grey, never red.
  */
-export function ScoreRows({ rows, weekKey, today = toLocalDate() }: { rows: readonly RowScore[]; weekKey: string; today?: string }) {
+export function ScoreRows({
+  rows,
+  weekKey,
+  today = toLocalDate(),
+  watchDates = [],
+}: {
+  rows: readonly RowScore[];
+  weekKey: string;
+  today?: string;
+  /** Days a watch session counts as a workout: marked on the Workouts row so a hit goal is explainable. */
+  watchDates?: readonly string[];
+}) {
   const { c } = useTheme();
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekKey, i));
   return (
@@ -97,6 +108,7 @@ export function ScoreRows({ rows, weekKey, today = toLocalDate() }: { rows: read
                 >
                   <T variant="caption" weight="600" color={on ? (r.hit ? c.accentText : c.surface) : c.textMuted}>
                     {DAY_LETTER[parseLocalDate(d).getDay()]}
+                    {on && r.row === 'workouts' && watchDates.includes(d) ? '⌚' : ''}
                   </T>
                 </View>
               );
@@ -141,7 +153,7 @@ export function HowCountedSheet({ visible, onClose }: { visible: boolean; onClos
     ['Calories', `A day counts when you logged it and ate within ${KCAL_TOLERANCE_PCT}% of that day's calorie goal, over or under.`],
     ['Protein', `A day counts when you logged it and reached ${PROTEIN_MIN_PCT}% of that day's protein goal.`],
     ['Logging', `A day counts as logged when it has at least ${Math.round(MIN_LOGGED_SHARE * 100)}% of its calorie goal in the diary. Logging a day you went over still counts here. Off unless you turn it on.`],
-    ['Workouts', 'A day with a finished workout that has at least one completed set. Two sessions in a day count once.'],
+    ['Workouts', 'A day with a finished workout that has at least one completed set, or a 30+ minute workout your watch logged (marked ⌚). Two sessions in a day count once.'],
     ['Weigh-ins', 'A day with a weigh-in, from the app or Health Connect.'],
   ];
   return (

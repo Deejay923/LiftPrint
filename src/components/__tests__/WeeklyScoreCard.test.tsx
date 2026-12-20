@@ -26,6 +26,7 @@ function data(over: Partial<WeeklyScoreData> = {}): WeeklyScoreData {
     targets: { kcal: 4, protein: 4, logging: 5, workouts: 3, weighIns: 2 },
     programFolder: null,
     direction: 'On track',
+    watchDates: [],
     ...over,
   };
 }
