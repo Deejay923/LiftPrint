@@ -583,6 +583,13 @@ const TYPE_LABEL: Record<HealthRecordType, string> = {
   RestingHeartRate: 'Resting heart rate',
   BodyFat: 'Body fat',
   Vo2Max: 'VO2 max',
+  Distance: 'Distance',
+  ExerciseSession: 'Workouts',
+  HeartRate: 'Heart rate',
+  OxygenSaturation: 'Blood oxygen',
+  LeanBodyMass: 'Lean mass',
+  BodyWaterMass: 'Body water',
+  BoneMass: 'Bone mass',
 };
 
 export function HealthConnectSection({ health }: { health: HealthState }) {

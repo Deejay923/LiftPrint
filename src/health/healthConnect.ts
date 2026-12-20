@@ -1,5 +1,5 @@
 /**
- * Read-only Health Connect access: steps, active calories, weight, sleep, resting heart rate, body fat and VO2 max.
+ * Read-only Health Connect access: steps, distance, active calories, weight, sleep, heart rate, workouts, body composition and VO2 max.
  * Health Connect is the source of truth for whether we're connected (granted
  * permissions), so revoking access in Android settings is reflected immediately.
  *
@@ -9,6 +9,7 @@
  */
 import { Platform } from 'react-native';
 import {
+  aggregateGroupByDuration,
   aggregateGroupByPeriod,
   aggregateRecord,
   getGrantedPermissions,
@@ -16,6 +17,7 @@ import {
   initialize,
   openHealthConnectSettings,
   readRecords,
+  RecordingMethod,
   requestPermission,
   SdkAvailabilityStatus,
 } from 'react-native-health-connect';
@@ -23,6 +25,7 @@ import type { RecordResult } from 'react-native-health-connect';
 
 import { parseLocalDate, toLocalDate, addDays } from '@/lib/dates';
 import { logError } from '@/lib/errorLog';
+import type { WatchSessionInput } from '@/db/watchSessions';
 import type { SleepSessionLike } from '@/lib/health';
 
 export type HealthRecordType =
@@ -32,7 +35,14 @@ export type HealthRecordType =
   | 'SleepSession'
   | 'RestingHeartRate'
   | 'BodyFat'
-  | 'Vo2Max';
+  | 'Vo2Max'
+  | 'Distance'
+  | 'ExerciseSession'
+  | 'HeartRate'
+  | 'OxygenSaturation'
+  | 'LeanBodyMass'
+  | 'BodyWaterMass'
+  | 'BoneMass';
 
 export const READ_TYPES: HealthRecordType[] = [
   'Steps',
@@ -42,6 +52,13 @@ export const READ_TYPES: HealthRecordType[] = [
   'RestingHeartRate',
   'BodyFat',
   'Vo2Max',
+  'Distance',
+  'ExerciseSession',
+  'HeartRate',
+  'OxygenSaturation',
+  'LeanBodyMass',
+  'BodyWaterMass',
+  'BoneMass',
 ];
 
 /**
@@ -144,7 +161,7 @@ export async function readLatestWeight(now = new Date()): Promise<LatestWeight |
  * Every record of one type since `since` (at most 20 pages of 500). Null when the first page can't be
  * read. Newest first, so if the cap is ever hit it's the oldest readings that are left out.
  */
-async function readAllRecords<T extends 'Weight' | 'SleepSession' | 'BodyFat' | 'Vo2Max'>(
+async function readAllRecords<T extends 'Weight' | 'SleepSession' | 'BodyFat' | 'Vo2Max' | 'ExerciseSession' | 'LeanBodyMass' | 'BodyWaterMass' | 'BoneMass'>(
   type: T,
   since: Date,
   now: Date,
@@ -192,13 +209,82 @@ export async function readVo2Max(since: Date, now = new Date()): Promise<{ value
   return records && records.map((r) => ({ value: r.vo2MillilitersPerMinuteKilogram, time: r.time }));
 }
 
-export type AggregateType = 'Steps' | 'ActiveCaloriesBurned' | 'RestingHeartRate';
+/** Lean, water and bone mass readings (kg) since `since`. Null when it can't be read. */
+export async function readBodyMass(
+  type: 'LeanBodyMass' | 'BodyWaterMass' | 'BoneMass',
+  since: Date,
+  now = new Date(),
+): Promise<{ value: number; time: string }[] | null> {
+  const records = await readAllRecords(type, since, now);
+  return records && records.map((r) => ({ value: r.mass.inKilograms, time: r.time }));
+}
+
+/** Workouts logged in Health Connect (by a watch or another app) that overlap [since, now]. Null when it can't be read. */
+export async function readExerciseSessions(since: Date, now = new Date()): Promise<WatchSessionInput[] | null> {
+  const records = await readAllRecords('ExerciseSession', since, now);
+  return (
+    records &&
+    records.map((r) => ({
+      id: r.metadata?.id ?? `${r.startTime}|${r.exerciseType}`,
+      startTime: r.startTime,
+      endTime: r.endTime,
+      exerciseType: r.exerciseType,
+      title: r.title?.trim() || null,
+      source: r.metadata?.dataOrigin ?? null,
+      autoRecorded: r.metadata?.recordingMethod === RecordingMethod.RECORDING_METHOD_AUTOMATICALLY_RECORDED,
+    }))
+  );
+}
+
+export interface HeartBucket {
+  /** Start of the bucket (ISO). */
+  time: string;
+  min: number;
+  avg: number;
+  max: number;
+}
+
+/**
+ * Heart rate between two instants in buckets of `minutes`, from Health Connect's own aggregate (min,
+ * average, max per bucket). Never raw samples: a watch writes thousands a day. Empty when there's none.
+ */
+export async function readHeartBuckets(start: Date, end: Date, minutes: number): Promise<HeartBucket[] | null> {
+  const res = await safe(() =>
+    aggregateGroupByDuration({
+      recordType: 'HeartRate',
+      timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
+      timeRangeSlicer: { duration: 'MINUTES', length: minutes },
+    }),
+  );
+  if (!res) return null;
+  const out: HeartBucket[] = [];
+  for (const b of res) {
+    const r = b.result as { BPM_AVG?: number; BPM_MIN?: number; BPM_MAX?: number; MEASUREMENTS_COUNT?: number };
+    if (!r.MEASUREMENTS_COUNT || typeof r.BPM_AVG !== 'number') continue;
+    out.push({ time: String(b.startTime), min: r.BPM_MIN ?? r.BPM_AVG, avg: r.BPM_AVG, max: r.BPM_MAX ?? r.BPM_AVG });
+  }
+  return out;
+}
+
+/** Blood oxygen readings (percent) inside [start, end]. Null when it can't be read. */
+export async function readOxygen(start: Date, end: Date): Promise<{ value: number; time: string }[] | null> {
+  const records = await safe(() =>
+    readRecords('OxygenSaturation', {
+      timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
+      pageSize: 200,
+    }),
+  );
+  return records && records.records.map((r) => ({ value: r.percentage, time: r.time }));
+}
+
+export type AggregateType = 'Steps' | 'ActiveCaloriesBurned' | 'RestingHeartRate' | 'Distance';
 
 /** The value out of one day's aggregate, or null when the day has none (Health Connect answers 0 for "nothing"). */
 function aggregateValue(type: AggregateType, result: any): number | null {
   let v: number | undefined;
   if (type === 'Steps') v = result?.COUNT_TOTAL;
   else if (type === 'ActiveCaloriesBurned') v = result?.ACTIVE_CALORIES_TOTAL?.inKilocalories;
+  else if (type === 'Distance') v = result?.DISTANCE?.inMeters;
   else v = result?.BPM_AVG;
   if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return null;
   return type === 'RestingHeartRate' ? Math.round(v * 10) / 10 : Math.round(v);

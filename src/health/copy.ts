@@ -23,9 +23,13 @@ export const PLAY_STORE_URL = 'market://details?id=com.google.android.apps.healt
 
 const READING_NOTE = 'Readings come now and then, so this shows the latest one on or before the day. With several in a day, the last one counts.';
 
+export const SOURCE_NOTE = 'From Health Connect. Different from another app? Change the source order in Health Connect.';
+
 /** How each number on a metric screen is worked out. */
 export const METRIC_NOTES: Record<HealthMetric, readonly string[]> = {
-  steps: ['The day\'s total from Health Connect, which counts a phone and a watch recording the same walk only once.'],
+  steps: ['The day\'s total from Health Connect, which counts a phone and a watch recording the same walk only once.', SOURCE_NOTE],
+  distance_m: ['The day\'s total distance from Health Connect, which counts a phone and a watch recording the same walk only once.', SOURCE_NOTE],
+  lean_mass_kg: [READING_NOTE, 'Everything that isn\'t fat: muscle, bone and water. Scales estimate it from body fat, so follow the direction over weeks.'],
   sleep_min: ['Each night counts on the day you wake up, and naps that day add to it. Time awake is left out, as your sleep app records it.'],
   resting_hr: ['The day\'s average of the resting heart rate your watch or app reports to Health Connect.'],
   weight: ['Weigh-ins you typed in LiftPrint and ones from Health Connect. Your own entry wins on the same day.', READING_NOTE],

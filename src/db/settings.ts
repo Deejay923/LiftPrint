@@ -65,6 +65,10 @@ export interface Settings {
   profile: BodyProfile | null;
   /** Health metrics the user hid: no card on Health and no chart on Progress. */
   healthHidden: HealthMetric[];
+  /** The "more data available" prompt on the Health tab was answered (allow or not now). */
+  healthMoreAsked: boolean;
+  /** Watch workouts the user doesn't want counted in the weekly score: `title:Sauna` or `type:<n>`. */
+  scoreExcludedSessions: string[];
 }
 
 export type NutritionMode = 'full' | 'kcalProtein';
@@ -107,6 +111,8 @@ export const DEFAULT_SETTINGS: Settings = {
   weeklyTargets: DEFAULT_WEEKLY_TARGETS,
   profile: null,
   healthHidden: [],
+  healthMoreAsked: false,
+  scoreExcludedSessions: [],
 };
 
 const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];

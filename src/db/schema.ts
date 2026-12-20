@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -27,6 +27,7 @@ export const TABLES = [
   'body_weights',
   'body_measurements',
   'health_days',
+  'watch_sessions',
   'goal_history',
   'progress_photos',
 ] as const;
@@ -50,6 +51,7 @@ export const TABLE_KEY: Record<TableName, string> = {
   body_weights: 'date',
   body_measurements: 'date',
   health_days: 'date',
+  watch_sessions: 'id',
   goal_history: 'date',
   progress_photos: 'id',
 };
@@ -469,8 +471,35 @@ const V12_COLUMNS = [
   { table: 'exercises', name: 'track_mode', type: 'TEXT' },
 ] as const;
 
+/**
+ * V13 (health hub pass 2): distance and body composition per local day, and the workouts a watch or
+ * another app logged in Health Connect (id = the Health Connect record id). Heart rate, SpO2 and
+ * sleep stages are never stored: they're read live.
+ */
+const V13_COLUMNS = [
+  { table: 'health_days', name: 'distance_m', type: 'REAL' },
+  { table: 'health_days', name: 'lean_mass_kg', type: 'REAL' },
+  { table: 'health_days', name: 'body_water_kg', type: 'REAL' },
+  { table: 'health_days', name: 'bone_mass_kg', type: 'REAL' },
+] as const;
+
+const V13_TABLES = `
+CREATE TABLE IF NOT EXISTS watch_sessions (
+  id TEXT PRIMARY KEY NOT NULL,
+  date TEXT NOT NULL,
+  start_time TEXT NOT NULL,
+  end_time TEXT NOT NULL,
+  exercise_type INTEGER NOT NULL,
+  title TEXT,
+  source TEXT,
+  auto_recorded INTEGER NOT NULL DEFAULT 0,
+  ${TS}
+);
+CREATE INDEX IF NOT EXISTS idx_watch_sessions_date ON watch_sessions(date);
+`;
+
 /** Tables whose deletes aren't remembered: Health Connect re-imports health_days, the user never deletes them. */
-const NO_TOMBSTONES: readonly TableName[] = ['health_days'];
+const NO_TOMBSTONES: readonly TableName[] = ['health_days', 'watch_sessions'];
 
 /** Same format as nowIso(), so it compares with updated_at as text. */
 const SQL_NOW_ISO = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
@@ -627,7 +656,20 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 12;
   }
-  // Future: if (version < 13) { ... version = 13; }
+  if (version < 13) {
+    await db.withTransactionAsync(async () => {
+      for (const col of V13_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(V13_TABLES);
+      await db.execAsync(`PRAGMA user_version = 13`);
+    });
+    version = 13;
+  }
+  // Future: if (version < 14) { ... version = 14; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

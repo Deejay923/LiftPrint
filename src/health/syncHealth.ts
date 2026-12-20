@@ -1,8 +1,11 @@
 import { importHealthWeights } from '@/db/bodyweight';
-import { upsertHealthDays, type HealthField } from '@/db/health';
+import { upsertHealthDays, type ExtraField, type HealthField } from '@/db/health';
+import { syncWatchSessions } from '@/db/watchSessions';
 import type { Db } from '@/db/types';
 import {
   readBodyFat,
+  readBodyMass,
+  readExerciseSessions,
   readDailyAggregates,
   readSleepSessions,
   readVo2Max,
@@ -25,6 +28,13 @@ const AGGREGATE_FIELD: Record<AggregateType, HealthField> = {
   Steps: 'steps',
   ActiveCaloriesBurned: 'active_kcal',
   RestingHeartRate: 'resting_hr',
+  Distance: 'distance_m',
+};
+
+const BODY_MASS_FIELD: Record<'LeanBodyMass' | 'BodyWaterMass' | 'BoneMass', HealthField | ExtraField> = {
+  LeanBodyMass: 'lean_mass_kg',
+  BodyWaterMass: 'body_water_kg',
+  BoneMass: 'bone_mass_kg',
 };
 
 /** Latest reading per local day, as date → value. */
@@ -50,7 +60,8 @@ export async function syncHealthType(db: Db, type: HealthRecordType, full: boole
     }
     case 'Steps':
     case 'ActiveCaloriesBurned':
-    case 'RestingHeartRate': {
+    case 'RestingHeartRate':
+    case 'Distance': {
       const values = await readDailyAggregates(type, fromDate, today);
       return values && upsertHealthDays(db, AGGREGATE_FIELD[type], values);
     }
@@ -66,6 +77,21 @@ export async function syncHealthType(db: Db, type: HealthRecordType, full: boole
       const readings = await readBodyFat(since, now);
       return readings && upsertHealthDays(db, 'body_fat_pct', dailyLatest(readings));
     }
+    case 'LeanBodyMass':
+    case 'BodyWaterMass':
+    case 'BoneMass': {
+      const readings = await readBodyMass(type, since, now);
+      return readings && upsertHealthDays(db, BODY_MASS_FIELD[type], dailyLatest(readings));
+    }
+    case 'ExerciseSession': {
+      // A session that began the evening before can still reach into `fromDate`; keep only those that start in range.
+      const sessions = await readExerciseSessions(since, now);
+      return sessions && syncWatchSessions(db, fromDate, today, sessions);
+    }
+    // Heart rate and blood oxygen are read live on the screens that show them; nothing is stored.
+    case 'HeartRate':
+    case 'OxygenSaturation':
+      return 0;
     case 'Vo2Max': {
       const readings = await readVo2Max(since, now);
       return readings && upsertHealthDays(db, 'vo2max', dailyLatest(readings));

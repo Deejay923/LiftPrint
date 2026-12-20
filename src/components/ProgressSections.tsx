@@ -18,7 +18,8 @@ import { formatSleep } from '@/lib/health';
 import { formatKcal } from '@/lib/nutrition';
 import { PHOTO_PRIVACY_NOTE, poseLabel } from '@/lib/progressPhotos';
 import { bucketEnd, bucketLabel, dayStatus, MIN_LOGGED_SHARE, type BucketMode, type BucketValue, type MuscleRow, type NutritionBucket } from '@/lib/progressStats';
-import { fromKg, type WeightUnit } from '@/lib/units';
+import { distanceUnitFor, formatNumber, fromKg, metresTo, type WeightUnit } from '@/lib/units';
+import { useSettings } from '@/state/SettingsContext';
 import { SCALE_NOTE } from '@/lib/weight';
 import { space, useTheme } from '@/theme';
 
@@ -166,9 +167,24 @@ const HEALTH_CARDS: Record<HealthField, HealthCardConfig> = {
   sleep_min: { title: 'SLEEP', testID: 'progress-sleep', kind: 'bars', unit: '', fmt: formatSleep, chartValue: (v) => v / 60, per: 'per night' },
   resting_hr: { title: 'RESTING HEART RATE', testID: 'progress-resting-hr', kind: 'line', unit: 'bpm', fmt: (v) => String(Math.round(v)), per: '' },
   body_fat_pct: { title: 'BODY FAT', testID: 'progress-body-fat', kind: 'dots', unit: '%', fmt: round1, per: '' },
+  distance_m: { title: 'DISTANCE', testID: 'progress-distance', kind: 'bars', unit: '', fmt: formatCount, per: 'per day' },
+  lean_mass_kg: { title: 'LEAN MASS', testID: 'progress-lean-mass', kind: 'dots', unit: '', fmt: round1, per: '' },
   vo2max: { title: 'VO2 MAX', testID: 'progress-vo2max', kind: 'line', unit: 'ml/min/kg', fmt: round1, per: '' },
   active_kcal: { title: 'ACTIVE CALORIES', testID: 'progress-active-kcal', kind: 'bars', unit: 'kcal', fmt: formatCount, per: 'per day' },
 };
+
+/** The card's config in the user's units: distance in km or mi, lean mass in kg or lb. */
+function healthCardConfig(field: HealthField, unit: WeightUnit): HealthCardConfig {
+  const base = HEALTH_CARDS[field];
+  if (field === 'distance_m') {
+    const du = distanceUnitFor(unit);
+    return { ...base, unit: du, fmt: (v) => formatNumber(metresTo(v, du), 1), chartValue: (v) => metresTo(v, du) };
+  }
+  if (field === 'lean_mass_kg') {
+    return { ...base, unit, fmt: (v) => round1(fromKg(v, unit)), chartValue: (v) => fromKg(v, unit) };
+  }
+  return base;
+}
 
 /** Shown instead of the cards when no Health data has ever been stored. */
 export function HealthEmptySection() {
@@ -186,7 +202,8 @@ export function HealthEmptySection() {
 
 export function HealthSection({ card }: { card: HealthCardData }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const cfg = HEALTH_CARDS[card.field];
+  const { settings } = useSettings();
+  const cfg = healthCardConfig(card.field, settings.unit);
   const { mode } = card.span;
   const { buckets } = card;
   const waits = TODAY_WAITS.includes(card.field);
@@ -233,7 +250,7 @@ export function HealthSection({ card }: { card: HealthCardData }) {
         />
       ) : (
         <LineChart
-          points={cfg.kind === 'dots' ? card.daily : points}
+          points={cfg.kind === 'dots' ? card.daily.map((p) => ({ ...p, y: toChart(p.y) })) : points}
           line={cfg.kind === 'dots' ? points : undefined}
           formatY={round1}
           formatX={shortDate}

@@ -7,50 +7,56 @@ import type { HealthHubData } from '@/db/healthHub';
 import type { HealthRecordType } from '@/health/healthConnect';
 import { addDays, daysBetween, formatDateLabel, parseLocalDate, toLocalDate } from '@/lib/dates';
 import { formatSleep, healthSummary, type HealthDayValue } from '@/lib/health';
-import { formatNumber, fromKg, type WeightUnit } from '@/lib/units';
+import { distanceUnitFor, formatNumber, fromKg, metresTo, type WeightUnit } from '@/lib/units';
 
 export type HealthMetric = HealthField | 'weight';
 
 /** In card order. Active calories stay last: shown for interest only. */
 export const HEALTH_METRICS: readonly HealthMetric[] = [
   'steps',
+  'distance_m',
   'sleep_min',
   'resting_hr',
   'weight',
   'body_fat_pct',
+  'lean_mass_kg',
   'vo2max',
   'active_kcal',
 ];
 
 export const METRIC_TITLE: Record<HealthMetric, string> = {
   steps: 'Steps',
+  distance_m: 'Distance',
   sleep_min: 'Sleep',
   resting_hr: 'Resting heart rate',
   weight: 'Weight',
   body_fat_pct: 'Body fat',
+  lean_mass_kg: 'Lean mass',
   vo2max: 'VO2 max',
   active_kcal: 'Active calories',
 };
 
 const METRIC_TYPE: Record<HealthMetric, HealthRecordType> = {
   steps: 'Steps',
+  distance_m: 'Distance',
   sleep_min: 'SleepSession',
   resting_hr: 'RestingHeartRate',
   weight: 'Weight',
   body_fat_pct: 'BodyFat',
+  lean_mass_kg: 'LeanBodyMass',
   vo2max: 'Vo2Max',
   active_kcal: 'ActiveCaloriesBurned',
 };
 
 /** Metrics measured now and then, rather than once a day. */
-export type ReadingMetric = 'weight' | 'body_fat_pct' | 'vo2max';
+export type ReadingMetric = 'weight' | 'body_fat_pct' | 'vo2max' | 'lean_mass_kg';
 
 /**
  * Readings (taken now and then) show the latest one on or before the day. The rest are daily values:
  * that day's number or nothing.
  */
 export function isReading(metric: HealthMetric): metric is ReadingMetric {
-  return metric === 'weight' || metric === 'body_fat_pct' || metric === 'vo2max';
+  return metric === 'weight' || metric === 'body_fat_pct' || metric === 'vo2max' || metric === 'lean_mass_kg';
 }
 
 /**
@@ -93,6 +99,12 @@ export function formatMetric(metric: HealthMetric, value: number, unit: WeightUn
   switch (metric) {
     case 'steps':
       return `${Math.round(value).toLocaleString()} steps`;
+    case 'distance_m': {
+      const du = distanceUnitFor(unit);
+      return `${formatNumber(metresTo(value, du), 2)} ${du}`;
+    }
+    case 'lean_mass_kg':
+      return `${formatNumber(fromKg(value, unit), 1)} ${unit}`;
     case 'sleep_min':
       return formatSleep(value);
     case 'resting_hr':

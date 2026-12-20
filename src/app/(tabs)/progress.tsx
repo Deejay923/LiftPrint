@@ -73,7 +73,7 @@ function spanFor(range: TimeRange, today: string, first: string | null): Span {
 const FOCUS_DELAY_MS = 500;
 
 /** Card order on screen. */
-const HEALTH_ORDER: HealthField[] = ['steps', 'sleep_min', 'resting_hr', 'body_fat_pct', 'vo2max', 'active_kcal'];
+const HEALTH_ORDER: HealthField[] = ['steps', 'distance_m', 'sleep_min', 'resting_hr', 'body_fat_pct', 'lean_mass_kg', 'vo2max', 'active_kcal'];
 
 export default function Progress() {
   const db = useSQLiteContext();

@@ -2,9 +2,15 @@ import type { HealthHubData } from '@/db/healthHub';
 
 import { availableMetrics, dayInSentence, formatMetric, metricOnDay, readingAgeLabel, sleepLabel } from '../healthCards';
 
-const none = { steps: null, active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null };
+const none = { steps: null, active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null, distance_m: null, lean_mass_kg: null };
 
 describe('availableMetrics', () => {
+  it('shows distance and lean mass only with access and data', () => {
+    const bounds = { ...none, distance_m: '2026-01-01', lean_mass_kg: '2026-01-01' };
+    expect(availableMetrics(['Steps', 'Distance', 'LeanBodyMass'], bounds, false)).toEqual(['distance_m', 'lean_mass_kg']);
+    expect(availableMetrics(['Distance'], bounds, false)).toEqual(['distance_m']);
+  });
+
   it('needs both access and data, in card order', () => {
     const bounds = { ...none, active_kcal: '2026-01-01', steps: '2026-01-01', vo2max: '2026-01-01' };
     expect(availableMetrics(['Steps', 'ActiveCaloriesBurned', 'SleepSession'], bounds, false)).toEqual(['steps', 'active_kcal']);
@@ -33,7 +39,7 @@ it('words a day for use in a sentence', () => {
 });
 
 describe('metricOnDay', () => {
-  const day = { active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null };
+  const day = { active_kcal: null, resting_hr: null, sleep_min: null, body_fat_pct: null, vo2max: null, distance_m: null, lean_mass_kg: null, body_water_kg: null, bone_mass_kg: null };
   const data: HealthHubData = {
     date: '2026-11-12',
     bounds: none,
@@ -43,7 +49,7 @@ describe('metricOnDay', () => {
       { ...day, date: '2026-11-12', steps: 3000 },
     ],
     weighIns: [],
-    latest: { weight: null, body_fat_pct: { date: '2026-11-09', value: 17.5 }, vo2max: null },
+    latest: { weight: null, body_fat_pct: { date: '2026-11-09', value: 17.5 }, vo2max: null, lean_mass_kg: null },
   };
 
   it('gives a daily value for that day only, with the week average', () => {

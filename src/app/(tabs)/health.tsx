@@ -10,6 +10,7 @@ import { TabTitle } from '@/components/TabTitle';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { firstHealthDate, type HealthHubData } from '@/db/healthHub';
 import { CONNECT_BODY, CONNECT_TITLE, HEALTH_FRESHNESS, NEEDS_UPDATE, PLAY_STORE_URL } from '@/health/copy';
+import { READ_TYPES } from '@/health/healthConnect';
 import { useHealthOnFocus } from '@/health/HealthContext';
 import { useHealthHub } from '@/hooks/useHealthHub';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
@@ -90,6 +91,27 @@ export default function Health() {
         </Card>
       ) : (
         <>
+          {!settings.healthMoreAsked && READ_TYPES.some((t) => !health.granted.includes(t)) ? (
+            <Card testID="health-more">
+              <T weight="600">More data available</T>
+              <T muted>
+                Distance, workouts from your watch, heart rate, blood oxygen and body composition can show here too. Allow them in Health Connect.
+              </T>
+              <Row>
+                <Button
+                  title="Allow"
+                  variant="secondary"
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    void update({ healthMoreAsked: true });
+                    health.connect();
+                  }}
+                  testID="health-more-allow"
+                />
+                <Button title="Not now" variant="ghost" style={{ flex: 1 }} onPress={() => void update({ healthMoreAsked: true })} />
+              </Row>
+            </Card>
+          ) : null}
           <DateSwitcher date={date} onChange={setDate} max={today} />
           <DaySwipe date={date} onChange={setDate} max={today} style={{ gap: space.md }}>
             {known && first != null && date < first ? (

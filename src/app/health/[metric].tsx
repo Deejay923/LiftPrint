@@ -21,7 +21,7 @@ import {
   weekValues,
   type HealthMetric,
 } from '@/lib/healthCards';
-import { formatNumber, fromKg } from '@/lib/units';
+import { distanceUnitFor, formatNumber, fromKg, metresTo } from '@/lib/units';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
@@ -43,7 +43,14 @@ function Metric({ metric, initialDate }: { metric: HealthMetric; initialDate?: s
   const { data, live } = useHealthHub(date, health.day, health.updatedAt);
   const day = data ? metricOnDay(metric, data, live) : null;
   const week = data ? weekValues(metric, data, live) : [];
-  const toChart = (v: number) => (metric === 'sleep_min' ? v / 60 : metric === 'weight' ? fromKg(v, settings.unit) : v);
+  const toChart = (v: number) =>
+    metric === 'sleep_min'
+      ? v / 60
+      : metric === 'weight' || metric === 'lean_mass_kg'
+        ? fromKg(v, settings.unit)
+        : metric === 'distance_m'
+          ? metresTo(v, distanceUnitFor(settings.unit))
+          : v;
   const title = METRIC_TITLE[metric];
 
   return (

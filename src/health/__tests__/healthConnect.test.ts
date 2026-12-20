@@ -54,7 +54,7 @@ describe('grantedReadTypes', () => {
       grantedReadTypes([
         { accessType: 'read', recordType: 'Weight' },
         { accessType: 'write', recordType: 'Steps' },
-        { accessType: 'read', recordType: 'HeartRate' },
+        { accessType: 'read', recordType: 'Hydration' },
         { accessType: 'read', recordType: 'Steps' },
       ]),
     ).toEqual(['Steps', 'Weight']);
@@ -107,6 +107,13 @@ describe('connectHealth', () => {
       'RestingHeartRate',
       'BodyFat',
       'Vo2Max',
+      'Distance',
+      'ExerciseSession',
+      'HeartRate',
+      'OxygenSaturation',
+      'LeanBodyMass',
+      'BodyWaterMass',
+      'BoneMass',
       'ReadHealthDataHistory',
     ]);
   });
