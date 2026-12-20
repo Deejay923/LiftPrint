@@ -209,7 +209,7 @@ export function stalledExercises(candidates: readonly StallCandidate[], today: s
   const out: Stalled[] = [];
   for (const c of candidates) {
     const metric = chartMetrics(c.ex)[0];
-    if (metric === 'duration' || metric === 'distance') continue;
+    if (metric === 'duration' || metric === 'distance' || metric === 'carry') continue;
     const lower = LOWER_IS_BETTER.has(metric);
     const pts: { date: string; v: number }[] = [];
     for (const s of c.sessions) {

@@ -22,10 +22,11 @@
  * session (the baseline) never shows badges, and neither does the first set to qualify for a
  * record (first ever 12-rep set, first e1RM).
  */
-import type { LoadType, LogType } from '@/db/types';
+import type { LoadType, LogType, TrackMode } from '@/db/types';
+import { trackMode } from '@/lib/exercise';
 import { formatDuration } from '@/lib/dates';
 import { countsAsWork, isPerSide, type LoadSet } from '@/lib/load';
-import { formatNumber, kgForDisplay, type WeightUnit } from '@/lib/units';
+import { carryTo, carryUnitFor, formatNumber, kgForDisplay, type WeightUnit } from '@/lib/units';
 
 /** A completed set with the workout it belongs to, as the history query returns it. */
 export interface PrSet extends LoadSet {
@@ -40,6 +41,7 @@ export interface PrSet extends LoadSet {
 export interface PrExercise {
   log_type: LogType;
   load_type: LoadType;
+  track_mode?: TrackMode | null;
 }
 
 export type RecordKind =
@@ -52,6 +54,7 @@ export type RecordKind =
   | 'assist'
   | 'duration'
   | 'distance'
+  | 'carry'
   | 'pace';
 
 export type PrSide = 'L' | 'R' | null;
@@ -116,6 +119,15 @@ export function candidates(ex: PrExercise, set: PrSet): PrRecord[] {
     return out;
   }
   if (ex.log_type === 'weight_duration') {
+    const mode = trackMode(ex);
+    if (mode !== 'duration') {
+      // Measured by distance: the heaviest load carried over a distance, and the longest distance. Time is shown, not ranked.
+      if (set.distance_m != null && set.distance_m > 0) {
+        add('carry', set.distance_m);
+        if (set.weight_kg != null && set.weight_kg > 0) add('heaviest', set.weight_kg);
+      }
+      return out;
+    }
     // A carry or hold counts once it lasted any time: heaviest load, and longest time at any load.
     if (set.duration_s != null && set.duration_s > 0) {
       add('duration', set.duration_s);
@@ -219,7 +231,7 @@ function collapseRepHits(hits: PrHit[]): PrHit[] {
   return [...rest, ...top.values()];
 }
 
-const PRIORITY: RecordKind[] = ['e1rm', 'heaviest', 'added', 'assist', 'rep', 'reps', 'volume', 'distance', 'pace', 'duration'];
+const PRIORITY: RecordKind[] = ['e1rm', 'heaviest', 'added', 'assist', 'rep', 'reps', 'volume', 'carry', 'distance', 'pace', 'duration'];
 function byPriority(a: PrHit, b: PrHit): number {
   return PRIORITY.indexOf(a.record.kind) - PRIORITY.indexOf(b.record.kind) || (a.record.side ?? '').localeCompare(b.record.side ?? '');
 }
@@ -277,6 +289,8 @@ export function formatRecordValue(r: PrRecord, unit: WeightUnit): string {
       return `${r.value} ${r.value === 1 ? 'rep' : 'reps'}`;
     case 'duration':
       return formatDuration(r.value);
+    case 'carry':
+      return `${formatNumber(carryTo(r.value, carryUnitFor(unit)), 1)} ${carryUnitFor(unit)}`;
     case 'distance':
       return unit === 'kg' ? `${formatNumber(r.value / 1000, 2)} km` : `${formatNumber(r.value / 1609.344, 2)} mi`;
     case 'pace': {
@@ -308,6 +322,8 @@ export function recordLabel(r: Pick<PrRecord, 'kind' | 'n' | 'side'>): string {
         return r.n === 1 ? 'least assistance' : `least assistance (${r.n}+ reps)`;
       case 'duration':
         return 'longest';
+      case 'carry':
+        return 'longest carry';
       case 'distance':
         return 'longest distance';
       case 'pace':

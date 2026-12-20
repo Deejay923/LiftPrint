@@ -28,7 +28,7 @@ describe('migration to v9', () => {
     await db.execAsync(`DROP TABLE health_days; DROP TABLE body_measurements; PRAGMA user_version = 8;`);
     await migrateDb(db);
     expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(11);
+    expect(SCHEMA_VERSION).toBe(12);
     expect(await db.getAllAsync(`SELECT * FROM health_days`)).toEqual([]);
     expect(await db.getAllAsync(`SELECT * FROM body_measurements`)).toEqual([]);
     expect(await db.getAllAsync(`SELECT date FROM body_weights`)).toEqual([{ date: '2026-01-01' }]);

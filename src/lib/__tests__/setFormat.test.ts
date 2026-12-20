@@ -29,6 +29,7 @@ const set = (p: Partial<SetRow>): SetRow => ({
   completed: 1,
   completed_at: null,
   hit_failure: null,
+  rpe: null,
   target_duration_s: null,
   ...p,
 });
@@ -116,5 +117,23 @@ describe('went to failure', () => {
     expect(formatLoggedSet(set({ ...logged, hit_failure: 1 }), bench, 'kg')).toBe('100 kg × 6 · F');
     expect(formatPrevious(set({ ...logged, hit_failure: 1 }), bench, 'kg')).toBe('100 × 6 · F');
     for (const hit_failure of [0, null]) expect(formatLoggedSet(set({ ...logged, hit_failure }), bench, 'kg')).toBe('100 kg × 6');
+  });
+});
+
+describe('RPE and carry distance', () => {
+  const carry = { log_type: 'weight_duration' as const, load_type: 'total' as const };
+  it('shows a set rating instead of F', () => {
+    const ex = { log_type: 'weight_reps' as const, load_type: 'total' as const };
+    const s = set({ weight_kg: 100, reps: 5, hit_failure: 0, rpe: 8.5 });
+    expect(formatPrevious(s, ex, 'kg')).toBe('100 × 5 · RPE 8.5');
+    expect(formatPrevious({ ...s, rpe: null, hit_failure: 1 }, ex, 'kg')).toBe('100 × 5 · F');
+  });
+  it('reads a carry by its tracking mode', () => {
+    const s = set({ weight_kg: 32, duration_s: 30, distance_m: 36.576 });
+    expect(formatPrevious(s, carry, 'kg')).toBe('32 · 0:30');
+    expect(formatPrevious(s, { ...carry, track_mode: 'distance' }, 'lb')).toContain('40 yd');
+    expect(formatPrevious(s, { ...carry, track_mode: 'distance' }, 'kg')).not.toContain('0:30');
+    expect(formatLoggedSet(s, { ...carry, track_mode: 'both' }, 'kg')).toContain('36.6 m');
+    expect(formatLoggedSet(s, { ...carry, track_mode: 'both' }, 'kg')).toContain('0:30');
   });
 });

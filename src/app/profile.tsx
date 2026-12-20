@@ -551,6 +551,15 @@ function WorkoutDefaults() {
           <Segmented options={[...ON_OFF]} value={settings.guidedMode ? 'on' : 'off'} onChange={(v) => update({ guidedMode: v === 'on' })} />
         </View>
       </View>
+      <View style={{ gap: space.xs }}>
+        <T weight="600">Rate sets (RPE)</T>
+        <T variant="caption" muted>
+          Long-press F on a set to rate how hard it was, 6 to 10. Tapping F still just marks failure (RPE 10).
+        </T>
+        <View testID="rpe-enabled">
+          <Segmented options={[...ON_OFF]} value={settings.rpeEnabled ? 'on' : 'off'} onChange={(v) => update({ rpeEnabled: v === 'on' })} />
+        </View>
+      </View>
       <SchemePickerSheet
         visible={picking != null}
         title={picking === 'compound' ? 'Compound default' : 'Isolation default'}

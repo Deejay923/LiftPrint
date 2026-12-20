@@ -2,21 +2,25 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SetLabelChip } from '@/components/SetLabelChip';
+import { ActionSheet, type SheetOption } from '@/components/Sheet';
 import { TimeField } from '@/components/TimeField';
 import { T } from '@/components/ui';
 import type { ExerciseRow } from '@/db/exercises';
 import type { SetPatch, SetRow as SetData } from '@/db/workouts';
 import { formatDuration } from '@/lib/dates';
 import { kmhFrom, kmhTo, machineSettings, resistanceLabel, speedUnitFor } from '@/lib/cardio';
-import { hasReps, isUnilateral } from '@/lib/exercise';
+import { hasReps, isUnilateral, trackMode } from '@/lib/exercise';
 import { describePlates, platesFor } from '@/lib/plates';
-import { copyFromPrevious, formatPrevious, repTarget } from '@/lib/setFormat';
+import { copyFromPrevious, formatPrevious, formatRpe, repTarget } from '@/lib/setFormat';
 import {
   displayWeight,
   distanceUnitFor,
   formatNumber,
   makeStoredWeight,
   metresFrom,
+  carryFrom,
+  carryTo,
+  carryUnitFor,
   metresTo,
   parseDecimal,
   WEIGHT_INCREMENT,
@@ -61,20 +65,27 @@ export interface SetRowProps {
   previous?: SetData;
   /** Barbell exercises: the bar and plates in `unit`, for the per-side plate readout. */
   plates?: { bar: number; plates: number[] };
+  /** Settings → Rate sets: long-press F opens the RPE picker. */
+  rpeEnabled?: boolean;
   onPatch: (setId: string, patch: SetPatch) => void;
   onToggle: (setId: string) => void;
   onLabelPress: (setId: string) => void;
 }
 
-export const SetRow = memo(function SetRow({ label, set, exercise, unit, previous, plates, onPatch, onToggle, onLabelPress }: SetRowProps) {
+export const SetRow = memo(function SetRow({ label, set, exercise, unit, previous, plates, rpeEnabled, onPatch, onToggle, onLabelPress }: SetRowProps) {
   const { c } = useTheme();
   const [focused, setFocused] = useState<FieldKey | null>(null);
   const perSide = isUnilateral(exercise);
   const log = exercise.log_type;
   const du = distanceUnitFor(unit);
+  const [rpeOpen, setRpeOpen] = useState(false);
+  const carry = trackMode(exercise);
+  const cu = carryUnitFor(unit);
   const done = Boolean(set.completed);
   const canFail = hasReps(exercise);
   const failed = set.hit_failure === 1;
+  /** Rated below 10: the F cell shows the number instead. */
+  const rated = set.rpe != null && set.rpe < 10;
 
   const weightStr = (() => {
     const w = displayWeight(set, unit);
@@ -94,6 +105,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
   const [left, setLeft] = useFieldText(set.reps_left == null ? '' : String(set.reps_left));
   const [right, setRight] = useFieldText(set.reps_right == null ? '' : String(set.reps_right));
   const [distance, setDistance] = useFieldText(set.distance_m == null ? '' : formatNumber(metresTo(set.distance_m, du), 2));
+  const [carryDist, setCarryDist] = useFieldText(set.distance_m == null ? '' : formatNumber(carryTo(set.distance_m, cu), 1));
   // Two decimals, unrounded speed: a value typed with a second decimal must read back as typed,
   // or useFieldText rewrites the field mid-typing.
   const [incline, setIncline] = useFieldText(set.incline_pct == null ? '' : formatNumber(set.incline_pct, 2));
@@ -262,7 +274,10 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         {log === 'weight_duration' ? (
           <>
             {weightField('weight', weight, setWeight, setWeightValue, weightLabel)}
-            {timeInput()}
+            {carry !== 'duration'
+              ? input('distance', carryDist, (t) => { setCarryDist(t); const v = parseDecimal(t); patch({ distance_m: v == null ? null : carryFrom(v, cu) }); }, cu, `Distance (${cu})`)
+              : null}
+            {carry !== 'distance' ? timeInput() : null}
           </>
         ) : log === 'duration' ? (
           timeInput(1.4)
@@ -287,16 +302,18 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
 
         {canFail && set.type !== 'warmup' ? (
           <Pressable
-            onPress={() => patch({ hit_failure: failed ? 0 : 1 })}
+            onPress={() => patch({ hit_failure: failed ? 0 : 1, ...(rpeEnabled || set.rpe != null ? { rpe: failed ? null : 10 } : {}) })}
+            onLongPress={rpeEnabled ? () => setRpeOpen(true) : undefined}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: failed }}
+            accessibilityState={{ checked: failed || rated }}
             accessibilityLabel={`Set ${label} went to failure`}
+            accessibilityHint={rpeEnabled ? 'Long-press to rate the set' : undefined}
             testID={failed ? 'failure-mark' : 'failure-toggle'}
             hitSlop={{ top: 4, bottom: 4 }}
-            style={[styles.check, { width: COL.fail, backgroundColor: failed ? c.accent : c.surfaceAlt }]}
+            style={[styles.check, { width: COL.fail, backgroundColor: failed || rated ? c.accent : c.surfaceAlt }]}
           >
-            <T weight="700" color={failed ? c.accentText : c.textMuted}>
-              F
+            <T weight="700" color={failed || rated ? c.accentText : c.textMuted}>
+              {rated ? formatRpe(set.rpe!) : 'F'}
             </T>
           </Pressable>
         ) : canFail ? (
@@ -317,6 +334,12 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
         </Pressable>
       </View>
 
+      <ActionSheet
+        visible={rpeOpen}
+        title="How hard was it? 10 = nothing left · 9 = 1 more rep · 8 = 2 more"
+        options={rpeOptions(set.rpe, (v) => patch({ rpe: v, hit_failure: v === 10 ? 1 : 0 }))}
+        onClose={() => setRpeOpen(false)}
+      />
       {showRightWeight ? (
         <View style={[styles.row, { paddingLeft: COL.label + space.xs }]}>
           <T variant="small" muted style={{ flex: 1 }}>
@@ -368,6 +391,18 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
     </View>
   );
 });
+
+const RPE_DETAIL: Record<number, string> = { 10: 'Nothing left', 9: '1 more rep', 8: '2 more reps' };
+
+/** 10 down to 6 in half steps, plus clearing a rating. */
+function rpeOptions(current: number | null, pick: (v: number | null) => void): SheetOption[] {
+  const opts: SheetOption[] = [];
+  for (let v = 10; v >= 6; v -= 0.5) {
+    opts.push({ label: formatRpe(v), detail: RPE_DETAIL[v], selected: current === v, onPress: () => pick(v) });
+  }
+  if (current != null) opts.push({ label: 'Clear rating', destructive: true, onPress: () => pick(null) });
+  return opts;
+}
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min + 4, borderRadius: radius.sm, paddingVertical: 2 },

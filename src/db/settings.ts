@@ -27,6 +27,8 @@ export interface Settings {
   isolationSchemeId: string;
   /** The coaching line above the next set. */
   guidedMode: boolean;
+  /** Long-press F on a set to rate it 6–10 (RPE). Off by default. */
+  rpeEnabled: boolean;
   /** Barbell weight and the plates available, per unit, for the plate calculator and warm-ups. */
   barWeight: Record<WeightUnit, number>;
   plates: Record<WeightUnit, number[]>;
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   compoundSchemeId: DEFAULT_COMPOUND_SCHEME,
   isolationSchemeId: DEFAULT_ISOLATION_SCHEME,
   guidedMode: true,
+  rpeEnabled: false,
   barWeight: DEFAULT_BAR,
   plates: DEFAULT_PLATES,
   dismissedCautions: [],

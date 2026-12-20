@@ -1,8 +1,9 @@
-import type { SetType } from '@/db/types';
+import type { LogType, SetType, TrackMode } from '@/db/types';
 import type { SetPatch, SetRow } from '@/db/workouts';
 import { formatDuration } from '@/lib/dates';
 import { isPerSide } from '@/lib/load';
-import { displayWeight, distanceUnitFor, formatNumber, metresTo, type WeightUnit } from '@/lib/units';
+import { trackMode } from '@/lib/exercise';
+import { carryTo, carryUnitFor, displayWeight, distanceUnitFor, formatNumber, metresTo, type WeightUnit } from '@/lib/units';
 
 import { formatMachine } from './cardio';
 
@@ -38,16 +39,29 @@ function rightWeightText(set: SetRow, unit: WeightUnit): string {
   );
 }
 
-/** " · F" after a set that went to failure; nothing when it didn't, or on sets from before this was logged. */
-const failureMark = (set: Pick<SetRow, 'hit_failure' | 'type'>): string => (set.hit_failure === 1 && set.type !== 'warmup' ? ' · F' : '');
+/** "8" or "8.5": an RPE as shown. */
+export const formatRpe = (rpe: number): string => (Number.isInteger(rpe) ? String(rpe) : rpe.toFixed(1));
+
+/** " · RPE 8" when the set was rated, else " · F" after a set that went to failure; nothing for sets from before this was logged. */
+const failureMark = (set: Pick<SetRow, 'hit_failure' | 'type'> & { rpe?: number | null }): string =>
+  set.type === 'warmup' ? '' : set.rpe != null ? ` · RPE ${formatRpe(set.rpe)}` : set.hit_failure === 1 ? ' · F' : '';
+
+/** A carry's distance and time as the exercise tracks them: "40 yd · 0:30", "40 yd", "0:30". */
+function carryText(set: SetRow, ex: { log_type: LogType; track_mode?: TrackMode | null }, unit: WeightUnit, units: boolean): string[] {
+  const mode = trackMode(ex);
+  const cu = carryUnitFor(unit);
+  const w = weightText(set, unit);
+  const d = mode !== 'duration' && set.distance_m != null ? `${formatNumber(carryTo(set.distance_m, cu), 1)} ${cu}` : '';
+  const t = mode !== 'distance' && set.duration_s != null ? formatDuration(set.duration_s) : '';
+  return [w ? (units ? `${w} ${unit}` : w) : '', d, t].filter(Boolean);
+}
 
 /** Compact "last time" text, e.g. "100 × 5", "+10 × 8", "20 × 10/9 · F", "1:00". */
-export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'>, unit: WeightUnit): string {
+export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 'log_type' | 'load_type'> & { track_mode?: TrackMode | null }, unit: WeightUnit): string {
   if (!set) return '–';
   if (ex.log_type === 'duration') return set.duration_s != null ? formatDuration(set.duration_s) : '–';
   if (ex.log_type === 'weight_duration') {
-    const t = set.duration_s != null ? formatDuration(set.duration_s) : '';
-    return [weightText(set, unit), t].filter(Boolean).join(' · ') || '–';
+    return carryText(set, ex, unit, false).join(' · ') || '–';
   }
   if (ex.log_type === 'distance_duration') {
     const du = distanceUnitFor(unit);
@@ -70,7 +84,7 @@ export function formatPrevious(set: SetRow | undefined, ex: Pick<ExerciseFlags, 
 /** A logged set with units, for reading back: "100 kg × 5", "BW +10 kg × 8", "20 kg assist × 8". */
 export function formatLoggedSet(
   set: SetRow,
-  ex: Pick<ExerciseFlags, 'log_type' | 'load_type'> & { id?: string },
+  ex: Pick<ExerciseFlags, 'log_type' | 'load_type'> & { id?: string; track_mode?: TrackMode | null },
   unit: WeightUnit,
 ): string {
   if (ex.log_type === 'duration' || ex.log_type === 'distance_duration') {
@@ -78,9 +92,7 @@ export function formatLoggedSet(
     return [formatPrevious(set, ex, unit), machine].filter((x) => x && x !== '–').join(' · ') || '–';
   }
   if (ex.log_type === 'weight_duration') {
-    const w = weightText(set, unit);
-    const t = set.duration_s != null ? formatDuration(set.duration_s) : '';
-    return [w ? `${w} ${unit}` : '', t].filter(Boolean).join(' · ') || '–';
+    return carryText(set, ex, unit, true).join(' · ') || '–';
   }
   const w = weightText(set, unit);
   const rw = set.right_weight_kg != null ? rightWeightText(set, unit) : '';

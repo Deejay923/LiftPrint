@@ -20,10 +20,11 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, EmptyState, Field, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
+import { TRACK_MODE_LABEL, type TrackMode } from '@/db/types';
 import { draftFromRoutine, getRoutine, saveRoutine, validateDraft, type DraftExercise, type DraftSet } from '@/db/routines';
 import { listSchemes } from '@/db/schemes';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
-import { hasReps, isCompound } from '@/lib/exercise';
+import { hasReps, isCompound, trackMode } from '@/lib/exercise';
 import { planFromSameKind } from '@/lib/planFlow';
 import { describeSets, describeTimed, resolveScheme, timeCostMinutes, type Scheme } from '@/lib/schemes';
 import { pickerResult } from '@/state/pickerResult';
@@ -62,6 +63,9 @@ export default function RoutineBuilder() {
   const [reordering, setReordering] = useState(false);
   // "Always use" picks, saved with the routine (Cancel → Discard must not leave them behind).
   const defaultSchemes = useRef(new Map<string, string>());
+  // Carry tracking picks (time / distance / both), saved with the routine like the above.
+  const [trackModes, setTrackModes] = useState<Record<string, TrackMode>>({});
+  const [trackFor, setTrackFor] = useState<number | null>(null);
 
   useEffect(() => {
     void listSchemes(db).then(setSchemes);
@@ -160,6 +164,7 @@ export default function RoutineBuilder() {
     try {
       await saveRoutine(db, draft);
       for (const [eid, sid] of defaultSchemes.current) await updateExercisePrefs(db, eid, { default_scheme_id: sid });
+      for (const [eid, mode] of Object.entries(trackModes)) await updateExercisePrefs(db, eid, { track_mode: mode });
       allowLeave();
       router.back();
     } catch (e) {
@@ -186,6 +191,9 @@ export default function RoutineBuilder() {
             { label: 'Set scheme…', onPress: () => setSchemeFor(i) },
             { label: 'Rep range…', onPress: () => setRangeFor(i) },
           ]
+        : []),
+      ...(ex?.log_type === 'weight_duration'
+        ? [{ label: `Track: ${TRACK_MODE_LABEL[trackMode(ex)].toLowerCase()}…`, onPress: () => setTrackFor(i) }]
         : []),
       {
         label: 'Replace exercise',
@@ -349,6 +357,23 @@ export default function RoutineBuilder() {
         title={exMenu != null ? exercises[items[exMenu]?.exercise_id]?.name : undefined}
         options={exMenuOptions()}
         onClose={() => setExMenu(null)}
+      />
+      <ActionSheet
+        visible={trackFor != null}
+        title={trackFor != null ? `Track · ${exercises[items[trackFor]?.exercise_id]?.name ?? ''}` : undefined}
+        options={(Object.keys(TRACK_MODE_LABEL) as TrackMode[]).map((m) => ({
+          label: TRACK_MODE_LABEL[m],
+          detail: m === 'duration' ? 'Weight and time (the default)' : m === 'distance' ? 'Weight and distance, e.g. 40 yd' : 'Distance and time, both logged',
+          selected: trackFor != null && exercises[items[trackFor]?.exercise_id] != null && trackMode(exercises[items[trackFor].exercise_id]) === m,
+          onPress: () => {
+            const eid = trackFor != null ? items[trackFor]?.exercise_id : null;
+            if (!eid) return;
+            setTrackModes((t) => ({ ...t, [eid]: m }));
+            setExercises((o) => ({ ...o, [eid]: { ...o[eid], track_mode: m } }));
+            setDirty(true);
+          },
+        }))}
+        onClose={() => setTrackFor(null)}
       />
       <SchemePickerSheet
         visible={schemeItem != null}

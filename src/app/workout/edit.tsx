@@ -30,7 +30,7 @@ import {
 } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { toLocalDate } from '@/lib/dates';
-import { hasReps, isUnilateral } from '@/lib/exercise';
+import { carryColumns, hasReps, isUnilateral } from '@/lib/exercise';
 import { newId } from '@/lib/id';
 import { isEmptySet, needsBodyweight } from '@/lib/load';
 import { setLabels } from '@/lib/setFormat';
@@ -82,6 +82,7 @@ function newSet(weId: string, last: SetData | undefined): SetData {
     target_rir: null,
     rest_after_s: null,
     hit_failure: 0,
+    rpe: null,
     target_duration_s: null,
     completed: 1,
     completed_at: null,
@@ -93,6 +94,7 @@ function newSet(weId: string, last: SetData | undefined): SetData {
     position: base.position,
     type: addedSetType(last),
     hit_failure: plannedHitFailure(addedSetType(last), last.target_to_failure),
+    rpe: null,
     completed: 1,
     completed_at: null,
   };
@@ -406,6 +408,7 @@ function EditExerciseCard({
   onAddSet: () => void;
   onRemoveSet: () => void;
 }) {
+  const rpeEnabled = useSettings().settings.rpeEnabled;
   if (!exercise) return null;
   const unit = exerciseUnit(entry.sets, [], fallbackUnit);
   const labels = setLabels(entry.sets.map((s) => ({ type: s.type, to_failure: s.target_to_failure, rep_max: s.target_rep_max })));
@@ -414,7 +417,7 @@ function EditExerciseCard({
     exercise.log_type === 'duration'
       ? ['Time']
       : exercise.log_type === 'weight_duration'
-        ? [unit, 'Time']
+        ? [unit, ...carryColumns(exercise, unit)]
       : exercise.log_type === 'distance_duration'
         ? [distanceUnitFor(unit), 'Time']
         : [
@@ -454,7 +457,7 @@ function EditExerciseCard({
         <View style={{ width: COL.check }} />
       </View>
       {entry.sets.map((s, k) => (
-        <SetRow key={s.id} label={labels[k]} set={s} exercise={exercise} unit={unit} onPatch={onPatch} onToggle={onToggle} onLabelPress={onLabelPress} />
+        <SetRow key={s.id} label={labels[k]} set={s} exercise={exercise} unit={unit} rpeEnabled={rpeEnabled} onPatch={onPatch} onToggle={onToggle} onLabelPress={onLabelPress} />
       ))}
       <Row style={{ justifyContent: 'center' }}>
         <Button title="+ Add set" variant="ghost" onPress={onAddSet} testID="edit-add-set" />

@@ -1,6 +1,6 @@
 {
  "app": "fitness-app",
- "schemaVersion": 11,
+ "schemaVersion": 12,
  "exportedAt": "2026-12-01T00:00:00.000Z",
  "tables": {
   "settings": [
@@ -110,7 +110,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:incline-barbell-bench-press",
@@ -134,7 +135,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-bench-press",
@@ -158,7 +160,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:incline-dumbbell-press",
@@ -182,7 +185,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:push-up",
@@ -206,7 +210,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:cable-fly",
@@ -230,7 +235,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:high-to-low-cable-fly",
@@ -254,7 +260,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:low-to-high-cable-fly",
@@ -278,7 +285,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-chest-press",
@@ -302,7 +310,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dips",
@@ -326,7 +335,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:decline-bench-press",
@@ -350,7 +360,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:pec-deck",
@@ -374,7 +385,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-fly",
@@ -398,7 +410,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-bench-press",
@@ -422,7 +435,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:deadlift",
@@ -446,7 +460,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:pull-up",
@@ -470,7 +485,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:chin-up",
@@ -494,7 +510,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:lat-pulldown",
@@ -518,7 +535,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:close-grip-lat-pulldown",
@@ -542,7 +560,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:barbell-row",
@@ -566,7 +585,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-row",
@@ -590,7 +610,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:seated-cable-row",
@@ -614,7 +635,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:t-bar-row",
@@ -638,7 +660,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:face-pull",
@@ -662,7 +685,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:assisted-pull-up",
@@ -686,7 +710,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:straight-arm-pulldown",
@@ -710,7 +735,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:chest-supported-row",
@@ -734,7 +760,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-row",
@@ -758,7 +785,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:plate-loaded-chest-supported-row",
@@ -782,7 +810,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:rack-pull",
@@ -806,7 +835,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:back-extension",
@@ -830,7 +860,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-shrug",
@@ -854,7 +885,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:overhead-press",
@@ -878,7 +910,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:seated-dumbbell-press",
@@ -902,7 +935,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:lateral-raise",
@@ -926,7 +960,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:reverse-pec-deck",
@@ -950,7 +985,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:arnold-press",
@@ -974,7 +1010,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-shoulder-press",
@@ -998,7 +1035,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:cable-lateral-raise",
@@ -1022,7 +1060,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:front-raise",
@@ -1046,7 +1085,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:barbell-curl",
@@ -1070,7 +1110,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-curl",
@@ -1094,7 +1135,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hammer-curl",
@@ -1118,7 +1160,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:tricep-pushdown",
@@ -1142,7 +1185,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:skull-crusher",
@@ -1166,7 +1210,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:overhead-cable-extension",
@@ -1190,7 +1235,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:preacher-curl",
@@ -1214,7 +1260,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:incline-dumbbell-curl",
@@ -1238,7 +1285,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:cable-curl",
@@ -1262,7 +1310,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:concentration-curl",
@@ -1286,7 +1335,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:close-grip-bench-press",
@@ -1310,7 +1360,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-overhead-extension",
@@ -1334,7 +1385,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:bench-dip",
@@ -1358,7 +1410,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:back-squat",
@@ -1382,7 +1435,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:front-squat",
@@ -1406,7 +1460,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:romanian-deadlift",
@@ -1430,7 +1485,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:leg-press",
@@ -1454,7 +1510,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:bulgarian-split-squat",
@@ -1478,7 +1535,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:walking-lunge",
@@ -1502,7 +1560,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:leg-extension",
@@ -1526,7 +1585,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:leg-curl",
@@ -1550,7 +1610,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hip-thrust",
@@ -1574,7 +1635,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:standing-calf-raise",
@@ -1598,7 +1660,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hack-squat",
@@ -1622,7 +1685,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:goblet-squat",
@@ -1646,7 +1710,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-squat",
@@ -1670,7 +1735,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:sumo-deadlift",
@@ -1694,7 +1760,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:trap-bar-deadlift",
@@ -1718,7 +1785,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:good-morning",
@@ -1742,7 +1810,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hip-abduction",
@@ -1766,7 +1835,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hip-adduction",
@@ -1790,7 +1860,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:seated-calf-raise",
@@ -1814,7 +1885,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:step-up",
@@ -1838,7 +1910,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:lying-leg-curl",
@@ -1862,7 +1935,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-arm-cable-row",
@@ -1886,7 +1960,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-arm-lat-pulldown",
@@ -1910,7 +1985,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-arm-lateral-raise",
@@ -1934,7 +2010,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-arm-cable-curl",
@@ -1958,7 +2035,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-arm-pushdown",
@@ -1982,7 +2060,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-leg-extension",
@@ -2006,7 +2085,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-leg-curl",
@@ -2030,7 +2110,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-leg-press",
@@ -2054,7 +2135,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-leg-rdl",
@@ -2078,7 +2160,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:single-leg-calf-raise",
@@ -2102,7 +2185,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-incline-press",
@@ -2126,7 +2210,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-incline-press",
@@ -2150,7 +2235,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-pullover",
@@ -2174,7 +2260,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:cable-rear-delt-fly",
@@ -2198,7 +2285,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-lat-pulldown",
@@ -2222,7 +2310,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:barbell-shrug",
@@ -2246,7 +2335,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-shrug",
@@ -2270,7 +2360,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-shrug",
@@ -2294,7 +2385,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-overhead-press",
@@ -2318,7 +2410,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-lateral-raise",
@@ -2342,7 +2435,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:reverse-dumbbell-fly",
@@ -2366,7 +2460,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-curl",
@@ -2390,7 +2485,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-preacher-curl",
@@ -2414,7 +2510,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-preacher-curl",
@@ -2438,7 +2535,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-triceps-extension",
@@ -2462,7 +2560,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:seated-dip-machine",
@@ -2486,7 +2585,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:assisted-dip",
@@ -2510,7 +2610,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-hip-thrust",
@@ -2534,7 +2635,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-hip-thrust",
@@ -2558,7 +2660,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dumbbell-romanian-deadlift",
@@ -2582,7 +2685,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-romanian-deadlift",
@@ -2606,7 +2710,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-split-squat",
@@ -2630,7 +2735,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:smith-calf-raise",
@@ -2654,7 +2760,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:leg-press-calf-raise",
@@ -2678,7 +2785,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:machine-crunch",
@@ -2702,7 +2810,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:rotary-torso-machine",
@@ -2726,7 +2835,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:farmers-carry",
@@ -2750,7 +2860,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:kettlebell-farmers-carry",
@@ -2774,7 +2885,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:sandbag-carry",
@@ -2798,7 +2910,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:plank",
@@ -2822,7 +2935,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hanging-leg-raise",
@@ -2846,7 +2960,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:cable-crunch",
@@ -2870,7 +2985,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:ab-wheel",
@@ -2894,7 +3010,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:russian-twist",
@@ -2918,7 +3035,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:side-plank",
@@ -2942,7 +3060,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:dead-bug",
@@ -2966,7 +3085,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:treadmill-run",
@@ -2990,7 +3110,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:outdoor-run",
@@ -3014,7 +3135,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:incline-walk",
@@ -3038,7 +3160,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:stationary-bike",
@@ -3062,7 +3185,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:rowing-machine",
@@ -3086,7 +3210,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:stair-climber",
@@ -3110,7 +3235,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:elliptical",
@@ -3134,7 +3260,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:jump-rope",
@@ -3158,7 +3285,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:outdoor-walk",
@@ -3182,7 +3310,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:outdoor-cycle",
@@ -3206,7 +3335,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:swimming",
@@ -3230,7 +3360,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:hiking",
@@ -3254,7 +3385,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:ski-erg",
@@ -3278,7 +3410,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:air-bike",
@@ -3302,7 +3435,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:battle-ropes",
@@ -3326,7 +3460,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:sled-push",
@@ -3350,7 +3485,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:burpees",
@@ -3374,7 +3510,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:mountain-climbers",
@@ -3398,7 +3535,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    },
    {
     "id": "seed:sprint-intervals",
@@ -3422,7 +3560,8 @@
     "setup_note": null,
     "weaker_side": null,
     "default_scheme_id": null,
-    "photo_uri": null
+    "photo_uri": null,
+    "track_mode": null
    }
   ],
   "routines": [
@@ -3565,7 +3704,8 @@
     "speed_kmh": null,
     "resistance": null,
     "hit_failure": null,
-    "target_duration_s": null
+    "target_duration_s": null,
+    "rpe": null
    }
   ],
   "foods": [

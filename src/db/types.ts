@@ -24,6 +24,10 @@ export function parseMeal(value: string | undefined, fallback: MealType = 'snack
 
 /** weight_duration: a load held or carried for a time (farmer's carry). */
 export type LogType = 'weight_reps' | 'bodyweight_reps' | 'duration' | 'distance_duration' | 'weight_duration';
+/** How a weight + time exercise (a carry) is measured; null reads as 'duration'. */
+export type TrackMode = 'duration' | 'distance' | 'both';
+export const TRACK_MODE_LABEL: Record<TrackMode, string> = { duration: 'Time', distance: 'Distance', both: 'Distance + time' };
+
 /**
  * How a set is meant to be done. "To failure" is a target (target_to_failure), not a type.
  * Warm-up sets are excluded from volume, PRs and progression everywhere.

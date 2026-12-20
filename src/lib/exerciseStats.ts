@@ -4,9 +4,10 @@
  * and bodyweight rules are the same as for records.
  */
 import { formatDuration } from '@/lib/dates';
+import { trackMode } from '@/lib/exercise';
 import { countsAsWork, setVolumeKg } from '@/lib/load';
 import { bestsFor, type PrExercise, type PrRecord, type PrSet, type RecordKind } from '@/lib/prs';
-import { formatNumber, kgForDisplay, M_PER_MI, type WeightUnit } from '@/lib/units';
+import { carryTo, carryUnitFor, formatNumber, kgForDisplay, M_PER_MI, type WeightUnit } from '@/lib/units';
 
 export interface Session<S extends PrSet = PrSet> {
   workoutId: string;
@@ -25,7 +26,7 @@ export function groupSessions<S extends PrSet>(history: readonly S[]): Session<S
   return out;
 }
 
-export type ChartMetric = 'e1rm' | 'heaviest' | 'volume' | 'reps' | 'added' | 'assist' | 'duration' | 'distance' | 'pace';
+export type ChartMetric = 'e1rm' | 'heaviest' | 'volume' | 'reps' | 'added' | 'assist' | 'duration' | 'distance' | 'carry' | 'pace';
 
 export const METRIC_LABEL: Record<ChartMetric, string> = {
   e1rm: 'Est. 1RM',
@@ -36,13 +37,14 @@ export const METRIC_LABEL: Record<ChartMetric, string> = {
   assist: 'Assistance',
   duration: 'Time',
   distance: 'Distance',
+  carry: 'Distance',
   pace: 'Pace',
 };
 
 /** What can be charted for this exercise, the default first. */
 export function chartMetrics(ex: PrExercise): ChartMetric[] {
   if (ex.log_type === 'duration') return ['duration'];
-  if (ex.log_type === 'weight_duration') return ['heaviest', 'duration'];
+  if (ex.log_type === 'weight_duration') return trackMode(ex) === 'duration' ? ['heaviest', 'duration'] : ['heaviest', 'carry'];
   if (ex.log_type === 'distance_duration') return ['distance', 'pace'];
   if (ex.load_type === 'assisted') return ['assist'];
   if (ex.log_type === 'bodyweight_reps' || ex.load_type === 'bodyweight_plus') return ['reps', 'added'];
@@ -99,6 +101,8 @@ export function displayMetric(metric: ChartMetric, value: number, unit: WeightUn
     case 'added':
     case 'assist':
       return kgForDisplay(value, unit);
+    case 'carry':
+      return carryTo(value, carryUnitFor(unit));
     case 'distance':
       return unit === 'kg' ? value / 1000 : value / M_PER_MI;
     case 'pace':
@@ -124,6 +128,8 @@ export function formatMetric(metric: ChartMetric, displayValue: number, unit: We
     case 'duration':
     case 'pace':
       return `${formatDuration(Math.round(displayValue))}${metric === 'pace' ? u(unit === 'kg' ? '/km' : '/mi') : ''}`;
+    case 'carry':
+      return `${formatNumber(displayValue, 1)}${u(carryUnitFor(unit))}`;
     case 'distance':
       return `${formatNumber(displayValue, 2)}${u(unit === 'kg' ? 'km' : 'mi')}`;
   }
@@ -134,7 +140,7 @@ export function formatMetric(metric: ChartMetric, displayValue: number, unit: We
  * loaded lifts, most reps for bodyweight, least assistance, longest time or distance.
  */
 export function bestSetOf<S extends PrSet>(ex: PrExercise, sets: readonly S[]): S | null {
-  const order: RecordKind[] = ['e1rm', 'heaviest', 'added', 'reps', 'assist', 'distance', 'duration'];
+  const order: RecordKind[] = ['e1rm', 'heaviest', 'added', 'reps', 'assist', 'carry', 'distance', 'duration'];
   const bests = [...bestsFor(ex, sets).values()];
   for (const kind of order) {
     const pick = bests.filter((r) => r.kind === kind && (kind !== 'assist' || r.n === 1)).sort(byValue(kind))[0];

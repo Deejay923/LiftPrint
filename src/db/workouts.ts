@@ -62,6 +62,8 @@ export interface SetRow {
   hit_failure: number | null;
   /** V11: planned time for a timed exercise. */
   target_duration_s: number | null;
+  /** V12: RPE 6–10 the user rated the set; null = not rated. */
+  rpe: number | null;
   completed: number;
   completed_at: string | null;
 }
@@ -117,6 +119,7 @@ export type SetPatch = Partial<
     | 'resistance'
     | 'rest_after_s'
     | 'hit_failure'
+    | 'rpe'
   >
 >;
 
@@ -138,6 +141,7 @@ const SET_PATCH_COLUMNS = [
   'resistance',
   'rest_after_s',
   'hit_failure',
+  'rpe',
 ] as const;
 
 /** Values copied from the previous set when a set is added (targets and what was typed). */

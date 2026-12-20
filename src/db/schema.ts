@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -459,6 +459,16 @@ const V11_COLUMNS = [
   { table: 'routine_sets', name: 'target_duration_s', type: 'INTEGER' },
 ] as const;
 
+/**
+ * V12: rpe is the rate of perceived exertion (6–10, half steps) the user gave a set; null = not
+ * rated. track_mode is how a weight + time exercise (carries) is measured: null/'duration' =
+ * time, 'distance', or 'both'. It's the user's own choice, so a seed update never touches it.
+ */
+const V12_COLUMNS = [
+  { table: 'sets', name: 'rpe', type: 'REAL' },
+  { table: 'exercises', name: 'track_mode', type: 'TEXT' },
+] as const;
+
 /** Tables whose deletes aren't remembered: Health Connect re-imports health_days, the user never deletes them. */
 const NO_TOMBSTONES: readonly TableName[] = ['health_days'];
 
@@ -605,7 +615,19 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 11;
   }
-  // Future: if (version < 12) { ... version = 12; }
+  if (version < 12) {
+    await db.withTransactionAsync(async () => {
+      for (const col of V12_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(`PRAGMA user_version = 12`);
+    });
+    version = 12;
+  }
+  // Future: if (version < 13) { ... version = 13; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

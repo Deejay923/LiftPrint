@@ -23,7 +23,7 @@ import type { SetRow as SetData, WorkoutExerciseFull } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
 import { formatDuration } from '@/lib/dates';
-import { hasReps, isCompound, isUnilateral } from '@/lib/exercise';
+import { carryColumns, hasReps, isCompound, isUnilateral } from '@/lib/exercise';
 import { isEmptySet } from '@/lib/load';
 import { firstTimeGuidance } from '@/lib/guidance';
 import { photoUri } from '@/lib/photos';
@@ -504,11 +504,12 @@ const ExerciseCard = memo(function ExerciseCard({
   const plateSetup = useMemo(() => (usesPlates ? { bar, plates: plateList } : undefined), [usesPlates, bar, plateList]);
   const hasWeight = ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps' || ex.log_type === 'weight_duration';
   const otherUnit: WeightUnit = unit === 'kg' ? 'lb' : 'kg';
+  const rpeEnabled = useSettings().settings.rpeEnabled;
   const columns =
     ex.log_type === 'duration'
       ? ['Time']
       : ex.log_type === 'weight_duration'
-        ? [unit, 'Time']
+        ? [unit, ...carryColumns(ex, unit)]
       : ex.log_type === 'distance_duration'
         ? [distanceUnitFor(unit), 'Time']
         : [
@@ -646,6 +647,7 @@ const ExerciseCard = memo(function ExerciseCard({
               unit={unit}
               previous={prevAligned[i]}
               plates={plateSetup}
+              rpeEnabled={rpeEnabled}
               onPatch={onPatch}
               onToggle={onToggle}
               onLabelPress={onLabelPress}

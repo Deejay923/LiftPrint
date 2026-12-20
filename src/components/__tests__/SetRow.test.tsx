@@ -27,6 +27,7 @@ const exercise = (p: Partial<ExerciseRow> = {}): ExerciseRow => ({
   weaker_side: null,
   default_scheme_id: null,
   photo_uri: null,
+  track_mode: null,
   ...p,
 });
 
@@ -57,6 +58,7 @@ const set = (p: Partial<SetData> = {}): SetData => ({
   completed: 0,
   completed_at: null,
   hit_failure: null,
+  rpe: null,
   target_duration_s: null,
   ...p,
 });

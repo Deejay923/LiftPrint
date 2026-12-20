@@ -106,6 +106,13 @@ export const CM_PER_IN = 2.54;
 export type DistanceUnit = 'km' | 'mi';
 export const M_PER_MI = 1609.344;
 
+/** A carry's distance is short: metres with kg, yards with lb. */
+export type CarryUnit = 'm' | 'yd';
+export const M_PER_YD = 0.9144;
+export const carryUnitFor = (unit: WeightUnit): CarryUnit => (unit === 'kg' ? 'm' : 'yd');
+export const carryFrom = (value: number, u: CarryUnit): number => (u === 'm' ? value : value * M_PER_YD);
+export const carryTo = (metres: number, u: CarryUnit): number => (u === 'm' ? metres : metres / M_PER_YD);
+
 export function distanceUnitFor(unit: WeightUnit): DistanceUnit {
   return unit === 'kg' ? 'km' : 'mi';
 }

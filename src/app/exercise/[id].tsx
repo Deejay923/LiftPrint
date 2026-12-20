@@ -459,7 +459,7 @@ const RANGES: { label: string; value: TimeRange }[] = [
 ];
 
 /** Main records, in this order; rep PRs go in their own table. */
-const MAIN_KINDS = ['e1rm', 'heaviest', 'volume', 'added', 'reps', 'duration', 'distance', 'pace'] as const;
+const MAIN_KINDS = ['e1rm', 'heaviest', 'volume', 'added', 'reps', 'duration', 'carry', 'distance', 'pace'] as const;
 
 function RecordsTab({
   ex,
