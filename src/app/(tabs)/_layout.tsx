@@ -1,30 +1,30 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { Redirect, Tabs, useSegments } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
+import { Icon, type IconName } from '@/components/Icon';
 import { useSettings } from '@/state/SettingsContext';
 import { fontFamily, useTheme } from '@/theme';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function TabIcon({ name, color, size }: { name: IconName; color: ColorValue; size: number }) {
-  return <Ionicons name={name} color={typeof color === 'string' ? color : undefined} size={size} />;
+function TabIcon({ name, color, size, focused }: { name: IconName; color: ColorValue; size: number; focused: boolean }) {
+  return <Icon name={name} color={typeof color === 'string' ? color : '#000000'} size={size} filled={focused} />;
 }
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Today', icon: 'today-outline' },
-  { name: 'workout', title: 'Workout', icon: 'barbell-outline' },
-  { name: 'food', title: 'Food', icon: 'restaurant-outline' },
-  { name: 'health', title: 'Health', icon: 'pulse-outline' },
-  { name: 'progress', title: 'Progress', icon: 'stats-chart-outline' },
+  { name: 'index', title: 'Today', icon: 'today' },
+  { name: 'workout', title: 'Workout', icon: 'workout' },
+  { name: 'food', title: 'Food', icon: 'food' },
+  { name: 'health', title: 'Health', icon: 'health' },
+  { name: 'progress', title: 'Progress', icon: 'progress' },
 ];
 
 export default function TabLayout() {
   const { settings } = useSettings();
   const { c } = useTheme();
 
-  if (!settings.onboarded) return <Redirect href="/onboarding" />;
+  // The e2e seed link opens on top of the tabs and sets onboarded itself.
+  const seeding = useSegments()[0] === 'e2e';
+
+  if (!settings.onboarded && !seeding) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs
@@ -42,7 +42,7 @@ export default function TabLayout() {
           name={t.name}
           options={{
             title: t.title,
-            tabBarIcon: ({ color, size }) => <TabIcon name={t.icon} color={color} size={size} />,
+            tabBarIcon: ({ color, size, focused }) => <TabIcon name={t.icon} color={color} size={size} focused={focused} />,
           }}
         />
       ))}

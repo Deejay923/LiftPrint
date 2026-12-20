@@ -17,11 +17,12 @@ import { amountLabel, formatKcal, macroLine, scaleEntry, sumNutrients } from '@/
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { foodPickResult } from '@/state/foodPickResult';
 import { useSettings } from '@/state/SettingsContext';
-import { space, useTheme } from '@/theme';
+import { cardSurface, space, useTheme } from '@/theme';
 
 export default function SavedMealEditor() {
   const db = useSQLiteContext();
-  const { c } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const { settings } = useSettings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [name, setName] = useState('');
@@ -131,7 +132,7 @@ export default function SavedMealEditor() {
             <T variant="title">{formatKcal(totals.kcal)} kcal</T>
             <T muted>{macroLine(totals, settings.nutritionMode)}</T>
           </Card>
-          <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: c.surface }}>
+          <View style={[{ borderRadius: 16, overflow: 'hidden' }, cardSurface(theme)]}>
             {items.length === 0 ? (
               <T muted style={{ padding: space.lg }}>
                 No items. Add a food below.

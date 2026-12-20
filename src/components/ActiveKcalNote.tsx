@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { Row, T } from '@/components/ui';
 import { ACTIVE_KCAL_SHORT, ACTIVE_KCAL_WHY } from '@/health/copy';
 import { space, useTheme } from '@/theme';
@@ -26,7 +26,7 @@ export function ActiveKcalNote() {
           <T variant="caption" color={c.accentInk} weight="600">
             {showWhy ? 'Hide' : 'Why?'}
           </T>
-          <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.accentInk} />
+          <Icon name={showWhy ? 'up' : 'down'} size={14} color={c.accentInk} />
         </Row>
       </Pressable>
       {showWhy

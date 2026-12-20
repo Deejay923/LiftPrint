@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { font, fontFamily, radius, space, touch, useTheme } from '@/theme';
+import { cardSurface, font, fontFamily, radius, space, touch, useTheme } from '@/theme';
 
 /* ───────── Layout ───────── */
 
@@ -66,9 +66,9 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const { c } = useTheme();
+  const theme = useTheme();
   return (
-    <View testID={testID} style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, style]}>
+    <View testID={testID} style={[styles.card, cardSurface(theme), style]}>
       {children}
     </View>
   );
@@ -88,7 +88,7 @@ export function Row({
 
 /* ───────── Text ───────── */
 
-type TextVariant = 'display' | 'heading' | 'title' | 'body' | 'small' | 'caption';
+type TextVariant = 'number' | 'display' | 'heading' | 'title' | 'body' | 'small' | 'caption';
 
 export function T({
   children,
@@ -100,6 +100,7 @@ export function T({
   numberOfLines,
   center,
   num,
+  fit,
   testID,
 }: {
   children: ReactNode;
@@ -112,20 +113,25 @@ export function T({
   center?: boolean;
   /** Tabular digits, so numbers line up and don't jiggle as they change. */
   num?: boolean;
+  /** One line that shrinks to fit (big numbers at large system font sizes). */
+  fit?: boolean;
   testID?: string;
 }) {
   const { c } = useTheme();
   const defaultWeight: TextStyle['fontWeight'] =
-    variant === 'display' || variant === 'heading' ? '700' : variant === 'title' ? '600' : '400';
+    variant === 'number' || variant === 'display' || variant === 'heading' ? '700' : variant === 'title' ? '600' : '400';
   return (
     <Text
       testID={testID}
-      numberOfLines={numberOfLines}
+      numberOfLines={fit ? 1 : numberOfLines}
+      adjustsFontSizeToFit={fit}
+      minimumFontScale={fit ? 0.6 : undefined}
       style={[
         {
           fontFamily,
           fontSize: font[variant],
-          fontVariant: num ? ['tabular-nums'] : undefined,
+          // Always an array: switching from an array to undefined makes React Native diff it to null and crash.
+          fontVariant: num || variant === 'number' ? ['tabular-nums'] : [],
           color: color ?? (muted ? c.textMuted : c.text),
           fontWeight: weight ?? defaultWeight,
           textAlign: center ? 'center' : undefined,
@@ -254,7 +260,7 @@ export function Field({
         }}
         style={[
           styles.input,
-          { backgroundColor: c.surface, borderColor: error ? c.danger : focused ? c.highlight : c.border, color: c.text },
+          { backgroundColor: c.surface, borderColor: error ? c.danger : focused ? c.highlight : c.borderStrong, color: c.text },
         ]}
       />
       {error ? (
@@ -367,7 +373,7 @@ export function EmptyState({ title, message, action }: { title: string; message?
 
 const styles = StyleSheet.create({
   screenContent: { padding: space.lg, paddingBottom: space.xxl * 2, gap: space.md },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
+  card: { borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   button: {
     borderRadius: radius.md,
     paddingHorizontal: space.lg,

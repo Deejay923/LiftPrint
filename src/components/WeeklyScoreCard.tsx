@@ -27,7 +27,7 @@ export function WeeklyScoreCard({ data }: { data: WeeklyScoreData }) {
         <View style={{ gap: space.sm }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T weight="600">This week</T>
-            <T weight="600" testID="week-score-total">
+            <T variant="title" weight="700" num testID="week-score-total">
               {scoreText(week.hitCount, week.total)} goals
             </T>
           </Row>

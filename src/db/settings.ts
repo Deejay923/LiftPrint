@@ -42,6 +42,8 @@ export interface Settings {
   restAlert: RestAlert;
   /** System follows the phone; light/dark force one palette. */
   appearance: Appearance;
+  /** Which palette dark mode uses. Black is the original; Navy is opt-in. */
+  darkStyle: DarkStyle;
   /** How long the user has been lifting; null = not answered. Tailors wording, never calories. */
   experience: Experience | null;
   /** Signed kg/week for lose/gain (null = the default pace). */
@@ -67,6 +69,7 @@ export type NutritionMode = 'full' | 'kcalProtein';
 
 export type RestAlert = 'sound' | 'vibrate' | 'off';
 export type Appearance = 'system' | 'light' | 'dark';
+export type DarkStyle = 'navy' | 'black';
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
@@ -90,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   workoutNotification: true,
   restAlert: 'sound',
   appearance: 'system',
+  darkStyle: 'black',
   experience: null,
   goalPaceKgPerWeek: null,
   goalWeightKg: null,

@@ -28,6 +28,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "fflate": "^0.8.4",
+    "phosphor-react-native": "^3.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -60,6 +61,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "e2e": "node scripts/push-test-backups.mjs && maestro test .maestro",
+    "e2e:queue": "node scripts/e2e-queue.mjs",
     "e2e:parallel": "node scripts/push-test-backups.mjs emulator-5554 && node scripts/push-test-backups.mjs emulator-5556 && maestro test --device emulator-5554,emulator-5556 --shard-split 2 .maestro"
   },
   "jest": {
@@ -70,6 +72,10 @@
     "setupFiles": [
       "react-native-gesture-handler/jestSetup.js",
       "<rootDir>/jest.setup.ts"
+    ],
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|phosphor-react-native))",
+      "/node_modules/react-native-reanimated/plugin/"
     ],
     "testTimeout": 15000
   },

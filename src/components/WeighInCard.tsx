@@ -65,7 +65,7 @@ export function WeighInCard({
         <Button title="History" variant="ghost" onPress={() => router.push('/weight')} testID="weighin-history" />
       </Row>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="title" testID="weighin-today">
+        <T variant={shown ? 'display' : 'title'} fit num style={{ flexShrink: 1 }} testID="weighin-today">
           {shown ?? 'Not logged today'}
         </T>
         <Button

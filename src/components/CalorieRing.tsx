@@ -25,7 +25,7 @@ export function ringState(eaten: number, goal: number): RingState {
 }
 
 /** The Today calorie ring: kcal left (or over, in the attention colour) in the middle. */
-export function CalorieRing({ eaten, goal, size = 132 }: { eaten: number; goal: number; size?: number }) {
+export function CalorieRing({ eaten, goal, size = 148 }: { eaten: number; goal: number; size?: number }) {
   const { c } = useTheme();
   const s = ringState(eaten, goal);
   const stroke = 12;
@@ -55,7 +55,7 @@ export function CalorieRing({ eaten, goal, size = 132 }: { eaten: number; goal: 
           />
         ) : null}
       </Svg>
-      <T variant="heading" color={s.over ? c.warning : c.text} testID="ring-amount">
+      <T variant="number" fit style={{ maxWidth: size - 40 }} color={s.over ? c.warning : c.text} testID="ring-amount">
         {formatKcal(s.amount)}
       </T>
       <T variant="caption" muted testID="ring-caption">

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,6 +6,7 @@ import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
+import { Icon } from '@/components/Icon';
 import { EquipmentChip } from '@/components/EquipmentChip';
 import { PrLine } from '@/components/PrLine';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
@@ -272,7 +272,7 @@ export default function ActiveWorkout() {
             </T>
           </Pressable>
           <Pressable onPress={() => run(aw.startRest(), 'start the rest timer')} accessibilityRole="button" accessibilityLabel="Start rest timer" testID="start-rest" style={styles.iconBtn}>
-            <Ionicons name="timer-outline" size={22} color={c.text} />
+            <Icon name="timer" size={22} color={c.text} />
           </Pressable>
           <Pressable onPress={() => setWorkoutMenu(true)} accessibilityRole="button" accessibilityLabel="Workout options" style={styles.iconBtn}>
             <T variant="title">⋯</T>

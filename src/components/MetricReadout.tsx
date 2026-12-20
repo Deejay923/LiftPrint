@@ -18,7 +18,7 @@ export function MetricReadout({
   metric: HealthMetric;
   day: MetricOnDay | null;
   unit: WeightUnit;
-  size: 'heading' | 'display';
+  size: 'heading' | 'display' | 'number';
   valueTestID: string;
   ageTestID?: string;
 }) {
@@ -32,7 +32,7 @@ export function MetricReadout({
         </T>
       ) : (
         // Active calories are for interest only, so they never look like a headline number.
-        <T variant={size} muted={metric === 'active_kcal'} testID={valueTestID}>
+        <T variant={size} fit num muted={metric === 'active_kcal'} testID={valueTestID}>
           {formatMetric(metric, day.value, unit)}
         </T>
       )}

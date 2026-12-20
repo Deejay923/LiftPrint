@@ -53,7 +53,7 @@ export function RestBar({
         <T variant="caption" muted>
           Rest
         </T>
-        <T variant="title" weight="700" testID="rest-remaining">
+        <T variant="heading" num testID="rest-remaining">
           {formatDuration(left)}
         </T>
         {notificationsOff ? (

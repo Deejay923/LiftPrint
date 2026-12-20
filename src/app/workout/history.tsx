@@ -11,7 +11,7 @@ import { listWorkouts, workoutCountsByMonth, type WorkoutCursor, type WorkoutLis
 import { parseLocalDate } from '@/lib/dates';
 import { historyEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
-import { space, useTheme } from '@/theme';
+import { cardSurface, space, useTheme } from '@/theme';
 
 const PAGE = 20;
 
@@ -22,7 +22,8 @@ function monthLabel(key: string): string {
 
 export default function History() {
   const db = useSQLiteContext();
-  const { c } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const { settings } = useSettings();
   const [items, setItems] = useState<WorkoutListItem[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -100,7 +101,7 @@ export default function History() {
             </T>
           )}
           renderItem={({ item }) => (
-            <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={[styles.card, cardSurface(theme)]}>
               <WorkoutListRow item={item} unit={settings.unit} />
             </View>
           )}
@@ -116,5 +117,5 @@ const styles = StyleSheet.create({
   iconBtn: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.md, gap: space.sm, paddingBottom: space.xxl * 2 },
   month: { marginTop: space.md, marginBottom: space.xs },
-  card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { borderRadius: 16, overflow: 'hidden' },
 });

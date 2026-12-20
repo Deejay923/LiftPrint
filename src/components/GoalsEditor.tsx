@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { formatHealthWeight } from '@/components/HealthCard';
 import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
 /** Check-circle on toggles that can be combined, so they read as multi-select. */
 function CheckIcon({ on }: { on: boolean }) {
   const { c } = useTheme();
-  return <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={on ? c.accentText : c.textMuted} />;
+  return <Icon name={on ? 'check' : 'circle'} filled={on} size={20} color={on ? c.accentText : c.textMuted} />;
 }
 
 /** Builds a profile from the draft, or returns an error message. */
@@ -435,7 +435,7 @@ export function GoalsEditor({
         <Button
           title="Calculate from my details"
           variant="secondary"
-          icon={<Ionicons name="calculator-outline" size={18} color={c.text} />}
+          icon={<Icon name="calculator" size={18} color={c.text} />}
           onPress={calculate}
         />
         {suggestion ? (

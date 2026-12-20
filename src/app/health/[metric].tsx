@@ -59,7 +59,7 @@ function Metric({ metric, initialDate }: { metric: HealthMetric; initialDate?: s
                 {sleepLabel(date)}
               </T>
             ) : null}
-            <MetricReadout metric={metric} day={day} unit={settings.unit} size="display" valueTestID="metric-value" />
+            <MetricReadout metric={metric} day={day} unit={settings.unit} size="number" valueTestID="metric-value" />
           </Card>
           {data ? (
             <Card testID="metric-week">

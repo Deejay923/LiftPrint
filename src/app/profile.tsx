@@ -254,6 +254,22 @@ export default function Profile() {
           <T variant="caption" muted>
             System follows your phone&apos;s dark mode setting.
           </T>
+          <T weight="600" style={{ marginTop: space.sm }}>
+            Dark style
+          </T>
+          <View testID="dark-style">
+            <Segmented
+              options={[
+                { label: 'Black', value: 'black' },
+                { label: 'Navy', value: 'navy' },
+              ]}
+              value={settings.darkStyle}
+              onChange={(darkStyle) => update({ darkStyle })}
+            />
+          </View>
+          <T variant="caption" muted>
+            Used whenever dark mode is on. Black saves battery on OLED screens; Navy is softer.
+          </T>
         </Card>
 
         <SectionTitle>Health Connect</SectionTitle>

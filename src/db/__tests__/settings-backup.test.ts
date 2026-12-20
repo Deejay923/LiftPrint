@@ -46,6 +46,13 @@ describe('settings edge cases', () => {
     expect(s.onboarded).toBe(true);
   });
 
+  it('defaults the dark style to black and round-trips navy', async () => {
+    const db = await freshDb();
+    expect((await loadSettings(db)).darkStyle).toBe('black');
+    await saveSettings(db, { darkStyle: 'navy' });
+    expect((await loadSettings(db)).darkStyle).toBe('navy');
+  });
+
   it('overwrites a setting on repeated saves', async () => {
     const db = await freshDb();
     await saveSettings(db, { unit: 'kg' });

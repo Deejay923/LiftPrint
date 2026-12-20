@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { Row, T } from '@/components/ui';
 import { touch, useTheme } from '@/theme';
 
@@ -18,7 +18,7 @@ export function TabTitle({ title }: { title: string }) {
         onPress={() => router.push('/profile')}
         style={{ minWidth: touch.min, minHeight: touch.min, alignItems: 'flex-end', justifyContent: 'center' }}
       >
-        <Ionicons name="settings-outline" size={24} color={c.textMuted} />
+        <Icon name="settings" size={24} color={c.textMuted} />
       </Pressable>
     </Row>
   );
