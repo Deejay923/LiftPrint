@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 
 import { formatTimerDigits, secondsToTimerDigits, timerDigitsToSeconds } from '@/lib/dates';
+import { fontFamily } from '@/theme';
 
 const MAX_DIGITS = 6;
 
@@ -67,6 +68,7 @@ export function TimeField({
   return (
     <TextInput
       {...props}
+      style={[{ fontFamily }, props.style]}
       {...time}
       onFocus={(e) => {
         time.onFocus();

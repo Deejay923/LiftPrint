@@ -13,7 +13,7 @@ import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 import { followers, type FlowField } from '@/lib/planFlow';
 import type { SchemeSet } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
-import { radius, space, touch, useTheme } from '@/theme';
+import { fontFamily, radius, space, touch, useTheme } from '@/theme';
 
 /** reps = false for timed exercises (plank, cardio, carries): sets, target time and rest are planned. */
 export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }: { sets: S[]; onChange: (sets: S[]) => void; reps?: boolean }) {
@@ -246,5 +246,5 @@ const styles = StyleSheet.create({
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderLeftWidth: 3, borderLeftColor: 'transparent' },
   failCol: { width: 56, textAlign: 'center' },
   chip: { minHeight: touch.min, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: touch.min, borderRadius: radius.sm, borderWidth: 1.5, textAlign: 'center', fontSize: 16, fontWeight: '600', paddingHorizontal: 4 },
+  input: { minHeight: touch.min, borderRadius: radius.sm, borderWidth: 1.5, textAlign: 'center', fontFamily, fontVariant: ['tabular-nums'], fontSize: 16, fontWeight: '600', paddingHorizontal: 4 },
 });

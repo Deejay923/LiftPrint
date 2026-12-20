@@ -4,7 +4,7 @@ import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { T } from '@/components/ui';
 import { linearScale, niceAxis } from '@/lib/chart';
-import { space, useTheme } from '@/theme';
+import { fontFamily, space, useTheme } from '@/theme';
 
 export interface Bar {
   key: string;
@@ -123,7 +123,7 @@ function VerticalBars({
           <Line key={`g${t}`} x1={LEFT} x2={width - RIGHT} y1={sy(t)} y2={sy(t)} stroke={c.border} strokeWidth={1} />
         ))}
         {axis.ticks.map((t) => (
-          <SvgText key={`t${t}`} x={LEFT - 6} y={sy(t) + 4} fontSize={11} fill={c.textMuted} textAnchor="end">
+          <SvgText fontFamily={fontFamily} key={`t${t}`} x={LEFT - 6} y={sy(t) + 4} fontSize={11} fill={c.textMuted} textAnchor="end">
             {formatY(t)}
           </SvgText>
         ))}
@@ -150,11 +150,11 @@ function VerticalBars({
           const half = Math.max(barW / 2 + 2, 4);
           return <Line key={`r${b.key}`} x1={cx - half} x2={cx + half} y1={sy(r)} y2={sy(r)} stroke={c.textMuted} strokeWidth={2} />;
         })}
-        <SvgText x={LEFT} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="start">
+        <SvgText fontFamily={fontFamily} x={LEFT} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="start">
           {bars[0].label}
         </SvgText>
         {bars.length > 1 ? (
-          <SvgText x={width - RIGHT} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="end">
+          <SvgText fontFamily={fontFamily} x={width - RIGHT} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="end">
             {bars[bars.length - 1].label}
           </SvgText>
         ) : null}

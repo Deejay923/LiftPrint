@@ -110,6 +110,8 @@ export const font = {
 } as const;
 
 /** Minimum touch target; the gym screens use the larger value. */
+/** The one app font (bundled via the expo-font plugin in app.json). Weights 400/500/600/700. */
+export const fontFamily = 'Rubik';
 export const touch = { min: 44, large: 56 } as const;
 
 export interface Theme {

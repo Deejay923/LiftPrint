@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
 import { useSettings } from '@/state/SettingsContext';
-import { useTheme } from '@/theme';
+import { fontFamily, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -32,6 +32,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: c.accentInk,
         tabBarInactiveTintColor: c.textMuted,
+        tabBarLabelStyle: { fontFamily, fontWeight: '500' },
         tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border },
       }}
     >

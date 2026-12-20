@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { T } from '@/components/ui';
 import { fitsAxis, linearScale, linePath, niceAxis, type Point } from '@/lib/chart';
-import { space, useTheme } from '@/theme';
+import { fontFamily, space, useTheme } from '@/theme';
 
 /**
  * A small line chart on react-native-svg: round y ticks, first/last date on the x axis, and the
@@ -76,22 +76,22 @@ export function LineChart({
             <Line key={`g${t}`} x1={left} x2={width - right} y1={sy(t)} y2={sy(t)} stroke={c.border} strokeWidth={1} />
           ))}
           {axis.ticks.map((t) => (
-            <SvgText key={`t${t}`} x={left - 6} y={sy(t) + 4} fontSize={11} fill={c.textMuted} textAnchor="end">
+            <SvgText fontFamily={fontFamily} key={`t${t}`} x={left - 6} y={sy(t) + 4} fontSize={11} fill={c.textMuted} textAnchor="end">
               {formatY(t)}
             </SvgText>
           ))}
-          <SvgText x={left} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="start">
+          <SvgText fontFamily={fontFamily} x={left} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="start">
             {formatX(x0)}
           </SvgText>
           {x1 !== x0 ? (
-            <SvgText x={width - right} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="end">
+            <SvgText fontFamily={fontFamily} x={width - right} y={height - 6} fontSize={11} fill={c.textMuted} textAnchor="end">
               {formatX(x1)}
             </SvgText>
           ) : null}
           {showRef && refLine ? (
             <>
               <Line x1={left} x2={width - right} y1={sy(refLine.y)} y2={sy(refLine.y)} stroke={c.textMuted} strokeWidth={1.5} strokeDasharray="6,4" />
-              <SvgText x={width - right} y={sy(refLine.y) - 4} fontSize={11} fill={c.textMuted} textAnchor="end">
+              <SvgText fontFamily={fontFamily} x={width - right} y={sy(refLine.y) - 4} fontSize={11} fill={c.textMuted} textAnchor="end">
                 {refLine.label}
               </SvgText>
             </>
@@ -103,7 +103,7 @@ export function LineChart({
                 <Circle key={i} cx={p.x} cy={p.y} r={i === screen.length - 1 ? 5 : 3} fill={i === screen.length - 1 ? c.highlight : c.accent} />
               ))}
           {smooth ? <Circle cx={last.x} cy={last.y} r={5} fill={c.highlight} /> : null}
-          <SvgText
+          <SvgText fontFamily={fontFamily}
             x={Math.min(last.x, width - right)}
             y={Math.max(top + 10, last.y - 10)}
             fontSize={12}

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { radius, touch, useTheme } from '@/theme';
+import { fontFamily, radius, touch, useTheme } from '@/theme';
 
 /**
  * A set's label ("1", "W", "D", "RP", "M") drawn as a dropdown chip the height of the fields
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   /** Same size and weight as the numbers in the fields next to it. */
-  label: { fontSize: 17, fontWeight: '700' },
-  caret: { fontSize: 12, marginTop: 2 },
+  label: { fontFamily, fontSize: 17, fontWeight: '700' },
+  caret: { fontFamily, fontSize: 12, marginTop: 2 },
 });

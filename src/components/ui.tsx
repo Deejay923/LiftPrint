@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { font, radius, space, touch, useTheme } from '@/theme';
+import { font, fontFamily, radius, space, touch, useTheme } from '@/theme';
 
 /* ───────── Layout ───────── */
 
@@ -99,6 +99,7 @@ export function T({
   style,
   numberOfLines,
   center,
+  num,
   testID,
 }: {
   children: ReactNode;
@@ -109,6 +110,8 @@ export function T({
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   center?: boolean;
+  /** Tabular digits, so numbers line up and don't jiggle as they change. */
+  num?: boolean;
   testID?: string;
 }) {
   const { c } = useTheme();
@@ -120,7 +123,9 @@ export function T({
       numberOfLines={numberOfLines}
       style={[
         {
+          fontFamily,
           fontSize: font[variant],
+          fontVariant: num ? ['tabular-nums'] : undefined,
           color: color ?? (muted ? c.textMuted : c.text),
           fontWeight: weight ?? defaultWeight,
           textAlign: center ? 'center' : undefined,
@@ -374,6 +379,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
+    fontFamily,
     fontSize: font.body,
   },
   segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 3, gap: 3 },

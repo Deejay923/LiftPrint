@@ -22,7 +22,7 @@ import {
   WEIGHT_INCREMENT,
   type WeightUnit,
 } from '@/lib/units';
-import { radius, space, touch, useTheme } from '@/theme';
+import { fontFamily, radius, space, touch, useTheme } from '@/theme';
 
 type FieldKey = 'weight' | 'rightWeight' | 'reps' | 'left' | 'right' | 'duration' | 'distance' | 'incline' | 'speed' | 'resistance';
 
@@ -377,6 +377,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 1.5,
     textAlign: 'center',
+    fontFamily,
+    fontVariant: ['tabular-nums'],
     fontSize: 17,
     fontWeight: '600',
     paddingHorizontal: 4,

@@ -20,7 +20,7 @@ import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
 import { SettingsProvider } from '@/state/SettingsContext';
 import { UndoProvider } from '@/state/UndoContext';
-import { space, useTheme } from '@/theme';
+import { fontFamily, space, useTheme } from '@/theme';
 
 export const DB_NAME = 'fitness.db';
 
@@ -49,6 +49,7 @@ export default function RootLayout() {
                     screenOptions={{
                       headerStyle: { backgroundColor: c.bg },
                       headerTintColor: c.text,
+                      headerTitleStyle: { fontFamily, fontWeight: '600' },
                       headerShadowVisible: false,
                       contentStyle: { backgroundColor: c.bg },
                     }}
