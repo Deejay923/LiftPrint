@@ -1,0 +1,9 @@
+# A fresh app with the DEMO history (17 weeks of workouts, weigh-ins and food). Lands on Today.
+# Source: src/test/demoData.ts.
+appId: com.dj923.fitnessapp
+---
+- runFlow: fresh-launch.yaml
+- runFlow:
+    file: load-state.yaml
+    env:
+      STATE: demo

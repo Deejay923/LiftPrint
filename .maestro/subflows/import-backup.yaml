@@ -2,7 +2,7 @@
 # Usage:  - runFlow:
 #             file: subflows/import-backup.yaml
 #             env:
-#               BACKUP: liftprint-SEED-backup.json
+#               BACKUP: liftprint-DEMO-backup.json
 # Needs an onboarded app (it starts from the Today tab) and the fixtures pushed:  node scripts/push-test-backups.mjs
 # (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
 appId: com.dj923.fitnessapp

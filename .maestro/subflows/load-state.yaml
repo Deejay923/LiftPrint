@@ -1,0 +1,14 @@
+# Loads a known app state through the test-only deep link (emulators only; src/app/e2e.tsx).
+# Usage:  - runFlow:
+#             file: subflows/load-state.yaml
+#             env:
+#               STATE: seed        # onboarded | seed | demo
+# Works from any screen of an installed app with no workout in progress (it replaces all data,
+# then lands on Today). If loading fails the link stays on its own screen with the error (id e2e-error).
+appId: com.dj923.fitnessapp
+---
+- openLink: fitnessapp://e2e?state=${STATE}
+- extendedWaitUntil:
+    visible:
+      id: "calorie-ring"
+    timeout: 30000

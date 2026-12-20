@@ -4,8 +4,8 @@
 # log-workout, routine and food-diary. Source: src/test/seedData.ts. Lands on Today.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: quick-start.yaml
+- runFlow: fresh-launch.yaml
 - runFlow:
-    file: import-backup.yaml
+    file: load-state.yaml
     env:
-      BACKUP: liftprint-SEED-backup.json
+      STATE: seed

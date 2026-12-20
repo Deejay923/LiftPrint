@@ -5,6 +5,8 @@
 # Needs the fixtures on the emulator first:  node scripts/push-test-backups.mjs
 # (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
 # Fixture source: src/test/demoData.ts, checked by src/test/__tests__/demoData.test.ts.
+# The one flow that imports through the real UI with Replace (others load state with
+# subflows/load-state.yaml), so keep it on import-backup.yaml.
 appId: com.dj923.fitnessapp
 ---
 - runFlow: subflows/quick-start.yaml

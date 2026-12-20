@@ -43,6 +43,18 @@ appId: com.dj923.fitnessapp
 - inputText: "00000017"
 - tapOn:
     id: "barcode-lookup"
+# A miss opens the form by itself. If the live lookup errors instead (no network, USDA down or
+# busy), the screen shows the error with "Add it myself" under the keyboard, which opens the same form.
+- extendedWaitUntil:
+    visible: ".*(answer|reach|too long|busy|limited|Too many).*|Name"
+    timeout: 30000
+- runFlow:
+    when:
+      notVisible:
+        id: "custom-name"
+    commands:
+      - hideKeyboard
+      - tapOn: "Add it myself"
 - extendedWaitUntil:
     visible:
       id: "custom-name"

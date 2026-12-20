@@ -7,11 +7,7 @@
 # (npm run e2e does it). EMULATOR ONLY: Replace wipes everything on the device.
 appId: com.dj923.fitnessapp
 ---
-- runFlow: subflows/quick-start.yaml
-- runFlow:
-    file: subflows/import-backup.yaml
-    env:
-      BACKUP: liftprint-DEMO-backup.json
+- runFlow: subflows/demo.yaml
 # The cards need read access; an emulator has no Health Connect data to add to the fixture's.
 - stopApp
 - launchApp:

@@ -1,7 +1,8 @@
 /**
- * Copies the Maestro backup fixtures (.maestro/fixtures/: DEMO history, the SEED starting
- * state) into the emulator's Download folder, where subflows/import-backup.yaml picks them in the
- * system file picker.
+ * Copies the backup fixtures that flows pick in the system file picker (.maestro/fixtures/) into
+ * the emulator's Download folder: DEMO for history-demo.yaml (the real Replace import) and PHOTOS
+ * for photos.yaml (Merge). Other flows load state with the test-only deep link
+ * (subflows/load-state.yaml), so SEED isn't pushed.
  *
  * Usage: node scripts/push-test-backups.mjs [serial]   (default: $ANDROID_SERIAL or emulator-5554)
  *
@@ -12,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const FILES = ['liftprint-DEMO-backup.json', 'liftprint-SEED-backup.json', 'liftprint-PHOTOS-backup.zip'];
+const FILES = ['liftprint-DEMO-backup.json', 'liftprint-PHOTOS-backup.zip'];
 const dir = join(import.meta.dirname, '..', '.maestro', 'fixtures');
 const serial = process.argv[2] ?? process.env.ANDROID_SERIAL ?? 'emulator-5554';
 

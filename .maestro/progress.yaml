@@ -24,9 +24,9 @@ appId: com.dj923.fitnessapp
 - assertVisible: "Steps, sleep and more can show here"
 
 - runFlow:
-    file: subflows/import-backup.yaml
+    file: subflows/load-state.yaml
     env:
-      BACKUP: liftprint-DEMO-backup.json
+      STATE: demo
 - tapOn: "Progress"
 - scrollUntilVisible:
     element:
@@ -36,8 +36,11 @@ appId: com.dj923.fitnessapp
     id: "range-all"
 - assertVisible:
     id: "progress-weight"
-- assertVisible:
-    id: "line-chart"
+- scrollUntilVisible:
+    element:
+      id: "line-chart"
+    speed: 80
+    timeout: 45000
 - scrollUntilVisible:
     element:
       id: "progress-kcal-chart"
