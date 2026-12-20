@@ -140,6 +140,10 @@ export default function Workout() {
         <Button title="+ New routine" variant="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/routine/[id]', params: { id: 'new' } })} testID="new-routine" />
         <Button title="Starter programs" variant="secondary" style={{ flex: 1 }} onPress={() => router.push('/routine/programs')} testID="starter-programs" />
       </Row>
+      <Row>
+        <Button title="Share routines" variant="ghost" style={{ flex: 1 }} onPress={() => router.push('/routine/share')} testID="share-routines" />
+        <Button title="Import" variant="ghost" style={{ flex: 1 }} onPress={() => router.push('/import')} testID="import-routines" />
+      </Row>
       <Button title="📖 Exercises: how-tos and your records" variant="ghost" onPress={() => router.push('/exercise/library')} testID="exercise-library" />
       {routines && routines.length === 0 ? (
         <Card>

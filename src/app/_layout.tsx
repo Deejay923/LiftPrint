@@ -56,6 +56,8 @@ export default function RootLayout() {
                   >
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="e2e" options={{ headerShown: false }} />
+                    <Stack.Screen name="import" options={{ headerShown: false }} />
+                    <Stack.Screen name="routine/share" options={{ headerShown: false }} />
                     <Stack.Screen name="profile" options={{ headerShown: false }} />
                     <Stack.Screen name="health/[metric]" options={{ headerShown: false }} />
                     <Stack.Screen name="health-probe" options={{ headerShown: false }} />

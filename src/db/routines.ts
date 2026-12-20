@@ -222,7 +222,8 @@ async function nextPosition(db: Db, folder: string | null): Promise<number> {
 }
 
 /** Writes the routine row and replaces its exercises and sets. No transaction of its own. */
-async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<string> {
+/** Writes a routine; callers wrap it in a transaction (saveRoutine, or an import of several). */
+export async function writeRoutine(db: Db, draft: RoutineDraft, now: string): Promise<string> {
   const name = draft.name.trim();
   const notes = draft.notes?.trim() || null;
   let id = draft.id;
