@@ -102,6 +102,20 @@ describe('scoreWeek workouts and weigh-ins', () => {
     );
     expect(row(s, 'workouts')!.count).toBe(2);
     expect(row(s, 'weighIns')!.count).toBe(1); // a future date can't count yet
+    expect(row(s, 'workouts')!.days).toEqual([MON, today]); // once each, oldest first
+    expect(row(s, 'weighIns')!.days).toEqual([today]);
+  });
+
+  it('lists the food days that counted, per row', () => {
+    const s = scoreWeek(
+      input({ days: [day('2026-12-08', 3000), day(MON, 2000, 50)] }),
+      MON,
+      TODAY,
+      T,
+    );
+    expect(row(s, 'logging')!.days).toEqual([MON, '2026-12-08']);
+    expect(row(s, 'kcal')!.days).toEqual([MON]); // 3000 is over by 50%
+    expect(row(s, 'protein')!.days).toEqual(['2026-12-08']); // 50 g is short
   });
 
   it('hits at the target and not before', () => {

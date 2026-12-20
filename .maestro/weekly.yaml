@@ -11,9 +11,9 @@ appId: com.dj923.fitnessapp
       id: "week-score"
 - assertVisible:
     id: "week-score-total"
-    text: "0 of 4"
+    text: "0 of 4 goals"
 
-# 1. A weigh-in counts the moment it is saved: Progress, this week's goals.
+# 1. A weigh-in counts the moment it is saved: Progress, this week's goals, with today's day filled.
 - scrollUntilVisible:
     element:
       id: "weighin-log"
@@ -30,10 +30,15 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "week-count-weighins"
     text: "1/.*"
+# Today's day is filled on the Weigh-ins row; no food was logged, so Calories has no day filled.
+- assertVisible:
+    id: "week-day-weighins-.*-hit"
+- assertNotVisible:
+    id: "week-day-kcal-.*-hit"
 - tapOn:
     id: "sheet-close"
 
-# 2. Turn the Weigh-ins goal off: its dot goes and the score is "of 3".
+# 2. Turn the Weigh-ins goal off: its chip goes and the score is "of 3 goals".
 - runFlow: subflows/open-profile.yaml
 - scrollUntilVisible:
     element:
@@ -52,6 +57,6 @@ appId: com.dj923.fitnessapp
       id: "week-score"
 - assertVisible:
     id: "week-score-total"
-    text: ".* of 3"
+    text: ".* of 3 goals"
 - assertNotVisible:
     id: "week-dot-weighins.*"

@@ -2,9 +2,9 @@ import { type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Bar } from '@/components/FoodTotalsCard';
 import { Button, Row, T } from '@/components/ui';
-import { KCAL_TOLERANCE_PCT, PROTEIN_MIN_PCT, ROW_ID, ROW_LABEL, type RowScore } from '@/lib/weeklyScore';
+import { addDays, parseLocalDate, toLocalDate } from '@/lib/dates';
+import { KCAL_TOLERANCE_PCT, PROTEIN_MIN_PCT, ROW_ID, ROW_LABEL, type RowScore, type ScoreRow } from '@/lib/weeklyScore';
 import { MIN_LOGGED_SHARE } from '@/lib/progressStats';
 import { radius, space, useTheme } from '@/theme';
 
@@ -41,12 +41,18 @@ export function rowsLabel(rows: readonly RowScore[]): string {
   return rows.map((r) => `${ROW_LABEL[r.row]} ${r.hit ? 'done' : `${r.count} of ${r.target}`}`).join(', ');
 }
 
+const DAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const FOOD_ROWS: readonly ScoreRow[] = ['kcal', 'protein', 'logging'];
+
 /**
- * The weekly rows (plan H1, H8): label, count / target, a thin bar and a tick once the target is
- * reached. A row that isn't reached is plain grey, never red.
+ * The weekly rows (plan H1, H8): label, count / target, a tick once the target is reached, and the
+ * week's 7 days with the ones that counted filled. Days still to come (and today, for food, which
+ * counts tomorrow) are faded. A row that isn't reached is plain grey, never red.
  */
-export function ScoreRows({ rows }: { rows: readonly RowScore[] }) {
+export function ScoreRows({ rows, weekKey, today = toLocalDate() }: { rows: readonly RowScore[]; weekKey: string; today?: string }) {
   const { c } = useTheme();
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekKey, i));
   return (
     <View style={{ gap: space.md }}>
       {rows.map((r) => (
@@ -55,7 +61,9 @@ export function ScoreRows({ rows }: { rows: readonly RowScore[] }) {
           style={{ gap: 4 }}
           testID={`week-row-${ROW_ID[r.row]}`}
           accessible
-          accessibilityLabel={`${ROW_LABEL[r.row]}: ${r.count} of ${r.target}${r.hit ? ', done' : ''}`}
+          accessibilityLabel={`${ROW_LABEL[r.row]}: ${r.count} of ${r.target}${r.hit ? ', done' : ''}${
+            r.days.length ? `. ${r.days.map((d) => DAY_NAME[parseLocalDate(d).getDay()]).join(', ')}` : ''
+          }`}
         >
           <Row style={{ justifyContent: 'space-between' }}>
             <T variant="small" weight="600">
@@ -70,7 +78,30 @@ export function ScoreRows({ rows }: { rows: readonly RowScore[] }) {
               </T>
             </Row>
           </Row>
-          <Bar value={r.count} goal={r.target} color={r.hit ? c.accent : c.textMuted} />
+          <Row gap={4}>
+            {week.map((d) => {
+              const on = r.days.includes(d);
+              const pending = d > today || (d === today && FOOD_ROWS.includes(r.row));
+              return (
+                <View
+                  key={d}
+                  testID={`week-day-${ROW_ID[r.row]}-${d}${on ? '-hit' : ''}`}
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    paddingVertical: 2,
+                    borderRadius: radius.sm,
+                    backgroundColor: on ? (r.hit ? c.accent : c.textMuted) : c.surfaceAlt,
+                    opacity: pending ? 0.4 : 1,
+                  }}
+                >
+                  <T variant="caption" weight="600" color={on ? (r.hit ? c.accentText : c.surface) : c.textMuted}>
+                    {DAY_LETTER[parseLocalDate(d).getDay()]}
+                  </T>
+                </View>
+              );
+            })}
+          </Row>
         </View>
       ))}
     </View>

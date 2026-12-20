@@ -6,7 +6,14 @@ import { WeighInCard } from '../WeighInCard';
 import { WeeklyScoreCard } from '../WeeklyScoreCard';
 import { WeeklyScoresSection } from '../WeeklyScoresSection';
 
-const row = (r: string, count: number, target: number) => ({ row: r, count, target, hit: count >= target });
+// Counted days from Monday 2026-12-14 on.
+const row = (r: string, count: number, target: number) => ({
+  row: r,
+  count,
+  target,
+  hit: count >= target,
+  days: ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].slice(0, count),
+});
 
 function data(over: Partial<WeeklyScoreData> = {}): WeeklyScoreData {
   const rows = [row('kcal', 4, 4), row('protein', 2, 4), row('logging', 5, 5), row('workouts', 1, 3), row('weighIns', 0, 2)];
@@ -24,11 +31,12 @@ function data(over: Partial<WeeklyScoreData> = {}): WeeklyScoreData {
 }
 
 describe('WeeklyScoreCard', () => {
-  it('is one line: the score and a dot per row, filled when hit', async () => {
+  it('says "goals" and names each one: a tick when hit, else its count', async () => {
     await render(<WeeklyScoreCard data={data()} />);
-    expect(screen.getByTestId('week-score-total')).toHaveTextContent('2 of 5');
-    expect(screen.getByTestId('week-dot-kcal-hit')).toBeTruthy();
-    expect(screen.getByTestId('week-dot-weighins')).toBeTruthy();
+    expect(screen.getByTestId('week-score-total')).toHaveTextContent('2 of 5 goals');
+    expect(screen.getByTestId('week-dot-kcal-hit')).toHaveTextContent('✓ Calories');
+    expect(screen.getByTestId('week-dot-workouts')).toHaveTextContent('Workouts 1/3');
+    expect(screen.getByTestId('week-dot-weighins')).toHaveTextContent('Weigh-ins 0/2');
     expect(screen.queryByTestId('week-count-kcal')).toBeNull(); // the rows are on Progress
     expect(screen.getByLabelText(/This week, 2 of 5 goals hit: Calories done, Protein 2 of 4/)).toBeTruthy();
   });
@@ -37,7 +45,7 @@ describe('WeeklyScoreCard', () => {
     const w = data();
     w.weeks[0] = { ...w.weeks[0], rows: w.weeks[0].rows.slice(0, 4), total: 4, hitCount: 2 };
     await render(<WeeklyScoreCard data={w} />);
-    expect(screen.getByTestId('week-score-total')).toHaveTextContent('2 of 4');
+    expect(screen.getByTestId('week-score-total')).toHaveTextContent('2 of 4 goals');
     expect(screen.queryByTestId('week-dot-weighins')).toBeNull();
   });
 });
@@ -51,6 +59,17 @@ describe('WeeklyScoresSection', () => {
     await fireEvent.press(screen.getByTestId('week-2026-12-07'));
     expect(screen.getByTestId('week-sheet')).toBeTruthy();
     expect(screen.getByTestId('week-count-protein')).toHaveTextContent('2/4');
+  });
+
+  it("shows each goal's 7 days with the ones that counted filled", async () => {
+    await render(<WeeklyScoresSection data={data()} />);
+    await fireEvent.press(screen.getByTestId('week-2026-12-14'));
+    expect(screen.getByTestId('week-day-protein-2026-12-14-hit')).toHaveTextContent('M');
+    expect(screen.getByTestId('week-day-protein-2026-12-15-hit')).toHaveTextContent('T');
+    expect(screen.getByTestId('week-day-protein-2026-12-16')).toHaveTextContent('W');
+    expect(screen.getByTestId('week-day-protein-2026-12-20')).toHaveTextContent('S');
+    expect(screen.queryAllByTestId(/^week-day-protein-/)).toHaveLength(7);
+    expect(screen.getByLabelText(/^Protein: 2 of 4\. Monday, Tuesday$/)).toBeTruthy();
   });
 
   it('opens the "how it is counted" sheet', async () => {

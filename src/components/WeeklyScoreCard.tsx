@@ -1,16 +1,19 @@
 import { router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { ScoreDots, rowsLabel, scoreText } from '@/components/ScoreRows';
+import { rowsLabel, scoreText } from '@/components/ScoreRows';
 import { Card, Row, T } from '@/components/ui';
 import type { WeeklyScoreData } from '@/db/weeklyScore';
-import { space } from '@/theme';
+import { ROW_ID, ROW_LABEL } from '@/lib/weeklyScore';
+import { radius, space, useTheme } from '@/theme';
 
 /**
- * Today's one-line "This week · 2 of 4 ●●○○" (plan H9). The rows, past weeks and "How it's
- * counted" are on Progress, which a tap opens.
+ * Today's "This week · 2 of 4 goals" (plan H9), with each goal named underneath: a tick once hit,
+ * else its count ("Calories 2/4"), so the score can't be read as a workout count. Past weeks and
+ * "How it's counted" are on Progress, which a tap opens.
  */
 export function WeeklyScoreCard({ data }: { data: WeeklyScoreData }) {
+  const { c } = useTheme();
   const week = data.weeks[0];
   if (!week) return null;
   return (
@@ -21,15 +24,32 @@ export function WeeklyScoreCard({ data }: { data: WeeklyScoreData }) {
       testID="week-score"
     >
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T weight="600">This week</T>
-          <Row gap={space.sm}>
-            <ScoreDots rows={week.rows} />
+        <View style={{ gap: space.sm }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T weight="600">This week</T>
             <T weight="600" testID="week-score-total">
-              {scoreText(week.hitCount, week.total)}
+              {scoreText(week.hitCount, week.total)} goals
             </T>
           </Row>
-        </Row>
+          <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+            {week.rows.map((r) => (
+              <View
+                key={r.row}
+                testID={`week-dot-${ROW_ID[r.row]}${r.hit ? '-hit' : ''}`}
+                style={{
+                  paddingHorizontal: space.sm,
+                  paddingVertical: 2,
+                  borderRadius: radius.pill,
+                  backgroundColor: r.hit ? c.accent : c.surfaceAlt,
+                }}
+              >
+                <T variant="small" weight="600" color={r.hit ? c.accentText : c.textMuted}>
+                  {r.hit ? `✓ ${ROW_LABEL[r.row]}` : `${ROW_LABEL[r.row]} ${r.count}/${r.target}`}
+                </T>
+              </View>
+            ))}
+          </Row>
+        </View>
       </Card>
     </Pressable>
   );

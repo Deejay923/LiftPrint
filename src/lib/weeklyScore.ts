@@ -115,6 +115,8 @@ export interface RowScore {
   count: number;
   target: number;
   hit: boolean;
+  /** The dates in the week that counted, oldest first (count = days.length). */
+  days: string[];
 }
 
 export interface WeekScore {
@@ -142,18 +144,20 @@ export function scoreWeek(
   const t = weekTargets(targets, weekKey, input.firstDataDay);
   const logged = loggedDays(input, weekKey, end, today);
   const distinct = (dates: readonly string[]) =>
-    new Set(dates.filter((d) => d >= weekKey && d <= end && d <= today)).size;
+    [...new Set(dates.filter((d) => d >= weekKey && d <= end && d <= today))].sort();
+  const foodDays = (keep: (d: NutritionDay) => boolean) =>
+    distinct(logged.filter(keep).map((d) => d.date));
 
-  const counts: Record<ScoreRow, number> = {
-    logging: logged.length,
-    kcal: logged.filter((d) => {
+  const days: Record<ScoreRow, string[]> = {
+    logging: foodDays(() => true),
+    kcal: foodDays((d) => {
       const g = input.goals[d.date];
       return g != null && Math.abs(d.kcal - g.kcal) * 100 <= g.kcal * KCAL_TOLERANCE_PCT;
-    }).length,
-    protein: logged.filter((d) => {
+    }),
+    protein: foodDays((d) => {
       const g = input.goals[d.date];
       return g != null && d.protein * 100 >= g.protein * PROTEIN_MIN_PCT;
-    }).length,
+    }),
     workouts: distinct(input.trainingDates),
     weighIns: distinct(input.weighInDates),
   };
@@ -161,7 +165,8 @@ export function scoreWeek(
   const rows: RowScore[] = [];
   for (const row of SCORE_ROWS) {
     if (t[row] <= 0) continue;
-    rows.push({ row, count: counts[row], target: t[row], hit: counts[row] >= t[row] });
+    const count = days[row].length;
+    rows.push({ row, count, target: t[row], hit: count >= t[row], days: days[row] });
   }
   return { weekKey, rows, hitCount: rows.filter((r) => r.hit).length, total: rows.length };
 }
