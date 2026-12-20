@@ -2,7 +2,7 @@
  * The planned-sets table (type, reps, to failure, rest; target time and rest for timed exercises) shared by the routine builder and the
  * custom scheme editor. Tap a set's label for its type or to delete it.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SetLabelChip } from '@/components/SetLabelChip';
@@ -30,6 +30,28 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
     editing.current = null;
   };
 
+  /** Fields the app just filled in (rest-pause defaults), outlined for a moment so the change isn't a surprise. */
+  const [flash, setFlash] = useState<string[]>([]);
+  useEffect(() => {
+    if (!flash.length) return;
+    const t = setTimeout(() => setFlash([]), 1800);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  /** Changing a set TO rest-pause: its reps become 1–5 and the set above rests 30 s (the "2 + rest-pause" scheme). Only then. */
+  const pickType = (j: number, t: S['type']) => {
+    if (t !== 'rest_pause' || sets[j].type === 'rest_pause') return patch(j, { type: t });
+    const keys: string[] = [];
+    if (reps) keys.push(`${j}:reps`);
+    if (j > 0) keys.push(`${j - 1}:rest`);
+    onChange(
+      sets.map((s, k) =>
+        k === j ? { ...s, type: t, ...(reps ? { rep_min: 1, rep_max: 5 } : {}) } : k === j - 1 ? { ...s, rest_after_s: 30 } : s,
+      ),
+    );
+    setFlash(keys);
+  };
+
   const patch = (j: number, p: Partial<SchemeSet>) => onChange(sets.map((s, k) => (k === j ? { ...s, ...p } : s)));
 
   /** A typed value: also given to the sets below that matched the old one. */
@@ -48,7 +70,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
       label: SET_TYPE_LABEL[t],
       detail: SET_TYPE_HELP[t],
       selected: sets[j].type === t,
-      onPress: () => patch(j, { type: t }),
+      onPress: () => pickType(j, t),
     }));
     if (sets.length > 1) {
       opts.push({ label: 'Delete set', destructive: true, onPress: () => onChange(sets.filter((_, k) => k !== j)) });
@@ -99,9 +121,9 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
           {reps ? (
             <>
               <Row gap={space.xs} style={{ flex: 2 }}>
-                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_min', v)} onDone={endEdit} label="Min reps" testID="routine-rep-min" />
+                <DraftField value={s.rep_min} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_min', v)} onDone={endEdit} label="Min reps" testID="routine-rep-min" flash={flash.includes(`${j}:reps`)} />
                 <T muted>–</T>
-                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_max', v)} onDone={endEdit} label="Max reps" testID="routine-rep-max" />
+                <DraftField value={s.rep_max} format={String} parse={parseReps} onCommit={(v) => typeInto(j, 'rep_max', v)} onDone={endEdit} label="Max reps" testID="routine-rep-max" flash={flash.includes(`${j}:reps`)} />
               </Row>
               <Pressable
                 onPress={() => patch(j, { to_failure: !s.to_failure })}
@@ -121,7 +143,7 @@ export function PlanEditor<S extends SchemeSet>({ sets, onChange, reps = true }:
             </View>
           )}
           <View style={{ flex: 1.2 }}>
-            <PlanTimeField value={s.rest_after_s} onCommit={(v) => typeInto(j, 'rest_after_s', v)} onDone={endEdit} label="Rest" testID="routine-rest" />
+            <PlanTimeField value={s.rest_after_s} onCommit={(v) => typeInto(j, 'rest_after_s', v)} onDone={endEdit} label="Rest" testID="routine-rest" flash={flash.includes(`${j}:rest`)} />
           </View>
         </View>
       ))}
@@ -158,12 +180,14 @@ function PlanTimeField({
   onDone,
   label,
   testID,
+  flash,
 }: {
   value: number | null;
   onCommit: (v: number | null) => void;
   onDone: () => void;
   label: string;
   testID: string;
+  flash?: boolean;
 }) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -180,7 +204,7 @@ function PlanTimeField({
       testID={testID}
       placeholder="–"
       placeholderTextColor={c.textMuted}
-      style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused ? c.highlight : 'transparent' }]}
+      style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused || flash ? c.highlight : 'transparent' }]}
     />
   );
 }
@@ -194,6 +218,7 @@ function DraftField({
   onDone,
   label,
   testID,
+  flash,
 }: {
   value: number | null;
   format: (n: number) => string;
@@ -202,6 +227,7 @@ function DraftField({
   onDone: () => void;
   label: string;
   testID?: string;
+  flash?: boolean;
 }) {
   const { c } = useTheme();
   const shown = value == null ? '' : format(value);
@@ -236,7 +262,7 @@ function DraftField({
       testID={testID}
       placeholder="–"
       placeholderTextColor={c.textMuted}
-      style={[styles.input, { flex: 1, color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused ? c.highlight : 'transparent' }]}
+      style={[styles.input, { flex: 1, color: c.text, backgroundColor: c.surfaceAlt, borderColor: focused || flash ? c.highlight : 'transparent' }]}
     />
   );
 }

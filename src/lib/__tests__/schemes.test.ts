@@ -6,6 +6,7 @@ import {
   FAILURE_CAUTION_SLUGS,
   failureWindow,
   guidedLine,
+  timedKind,
   resolveScheme,
   rirText,
   SCHEME_IDS,
@@ -160,5 +161,28 @@ describe('timed plans', () => {
 
   it('uses the target time for the estimate', () => {
     expect(timeCostMinutes([{ rest_after_s: 60, target_duration_s: 1800 }])).toBe(31);
+  });
+});
+
+describe('guidedLine on timed exercises', () => {
+  const t = (over: Partial<GuidedSet> = {}) => g({ target_rep_min: null, target_rep_max: null, target_rir: null, ...over });
+  it('names the target time, never reps', () => {
+    expect(guidedLine([t({ target_duration_s: 45 }), t({ target_duration_s: 45 }), t({ target_duration_s: 45 })], null, 'grip')).toBe('Set 1 of 3: aim for 0:45.');
+  });
+  it('says what to go until when there is no target', () => {
+    expect(guidedLine([t(), t(), t()], null, 'grip')).toBe('Set 1 of 3: go until your grip is about to give.');
+    expect(guidedLine([t(), t()], null, 'form')).toBe('Set 1 of 2: go until your form slips.');
+    expect(guidedLine([t()], null, 'form')).toBe('Set 1: go until your form slips.');
+  });
+  it('drops the rep parts of warm-up, drop and rest-pause lines', () => {
+    for (const type of ['warmup', 'drop', 'rest_pause'] as const) {
+      expect(guidedLine([t({ type, target_rep_min: 5, target_rep_max: 5, target_rir: 2 })], null, 'form')).not.toMatch(/rep|left|failure/i);
+    }
+  });
+  it('tells carries from other timed moves by slug, and skips rep exercises', () => {
+    expect(timedKind({ log_type: 'weight_duration', slug: 'farmers-carry' })).toBe('grip');
+    expect(timedKind({ log_type: 'duration', slug: 'plank' })).toBe('form');
+    expect(timedKind({ log_type: 'distance_duration', slug: 'treadmill' })).toBe('form');
+    expect(timedKind({ log_type: 'weight_reps', slug: 'back-squat' })).toBeNull();
   });
 });

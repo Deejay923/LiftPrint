@@ -32,4 +32,14 @@ describe('carryWeight', () => {
     expect(carryWeight([set('a'), set('b')], 'a', { reps: 5 })).toEqual([]);
     expect(ids([set('a', { type: 'warmup' }), set('b')])).toEqual([]);
   });
+
+  it('also fills rest-pause sets below, and carries from one', () => {
+    expect(ids([set('a'), set('b', { type: 'rest_pause' })])).toEqual(['b']);
+    expect(ids([set('a', { type: 'rest_pause' }), set('b', { type: 'rest_pause' })])).toEqual(['b']);
+  });
+
+  it('stops at a drop set and never fills or starts from one', () => {
+    expect(ids([set('a'), set('b'), set('d', { type: 'drop' }), set('c')])).toEqual(['b']);
+    expect(ids([set('a', { type: 'drop' }), set('b')])).toEqual([]);
+  });
 });

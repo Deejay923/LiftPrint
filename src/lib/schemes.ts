@@ -4,7 +4,7 @@
  * copies its sets into the workout or routine, so editing a scheme later changes nothing already
  * planned. Everything here is pure; src/db/schemes.ts does the reading and writing.
  */
-import type { SetType } from '@/db/types';
+import type { LogType, SetType } from '@/db/types';
 import type { PlannedSet } from '@/db/workouts';
 import { formatDuration } from '@/lib/dates';
 import { isCompound, isUnilateral, type ExerciseFlags } from '@/lib/exercise';
@@ -253,6 +253,30 @@ export interface GuidedSet {
   target_to_failure: number | boolean;
   target_rir: number | null;
   completed: number | boolean;
+  /** Planned time on a timed exercise. */
+  target_duration_s?: number | null;
+}
+
+/** How a timed exercise (no reps) is coached: carries are held until the grip goes, anything else until form slips. */
+export type TimedKind = 'grip' | 'form';
+
+/** null for exercises logged in reps; carries are told apart by slug ("farmers-carry", "sandbag-carry"). */
+export function timedKind(ex: { log_type: LogType; slug?: string | null }): TimedKind | null {
+  if (ex.log_type === 'weight_reps' || ex.log_type === 'bodyweight_reps') return null;
+  return ex.slug?.endsWith('-carry') ? 'grip' : 'form';
+}
+
+/** The coaching line for a timed exercise: a target time, or "until" something, never reps or RIR. */
+function timedLine(sets: readonly GuidedSet[], i: number, kind: TimedKind): string {
+  const s = sets[i];
+  if (s.type === 'warmup') return 'Warm-up: go easy to groove the movement. Don\'t tire yourself.';
+  if (s.type === 'drop') return 'Drop set: lighten the load about 20–25% and go straight away.';
+  if (s.type === 'rest_pause') return 'Rest-pause: same load, short rest, go again.';
+  const workSets = sets.filter((x) => x.type === 'working');
+  const n = workSets.indexOf(s) + 1;
+  const of = workSets.length > 1 ? `Set ${n} of ${workSets.length}` : 'Set 1';
+  if (s.target_duration_s) return `${of}: aim for ${formatDuration(s.target_duration_s)}.`;
+  return `${of}: go until ${kind === 'grip' ? 'your grip is about to give' : 'your form slips'}.`;
 }
 
 /** "stop with 1–2 left" for rir 2; "stop with 1 left" for rir 1. */
@@ -279,9 +303,10 @@ function failurePlan(sets: readonly GuidedSet[]): string {
  * The coaching line above the next set to do, or null when every set is ticked. Reads only the
  * sets themselves, so it works the same for schemes, routines and hand-built plans.
  */
-export function guidedLine(sets: readonly GuidedSet[], window?: FailureWindow | null): string | null {
+export function guidedLine(sets: readonly GuidedSet[], window?: FailureWindow | null, timed?: TimedKind | null): string | null {
   const i = sets.findIndex((s) => !s.completed);
   if (i < 0) return null;
+  if (timed) return timedLine(sets, i, timed);
   const s = sets[i];
   const r = range({ rep_min: s.target_rep_min, rep_max: s.target_rep_max });
   if (s.type === 'warmup') {

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Field, T } from '@/components/ui';
 import { MUSCLE_GROUP, type MuscleGroup } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
-import { matchesSearch } from '@/lib/search';
+import { matchesExercise } from '@/lib/exerciseSearch';
 import { radius, space, useTheme } from '@/theme';
 
 /** Search and muscle-group filters, shared by the picker and the Exercises library. */
@@ -30,7 +30,7 @@ export function useExerciseFilter(all: readonly ExerciseRow[]) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
   const shown = useMemo(
-    () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesSearch(e.name, query))),
+    () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesExercise(e.name, e.primary_muscle, query))),
     [all, group, query],
   );
   return { query, setQuery, group, setGroup, shown };

@@ -30,7 +30,7 @@ import { photoUri } from '@/lib/photos';
 import { alignPrevious } from '@/lib/previous';
 import { bumpedWeight, failureFeedback, isFirstFailure, progressionFor } from '@/lib/progression';
 import { describeHit, type PrHit } from '@/lib/prs';
-import { describeSets, FAILURE_CAUTION_SLUGS, failureWindow, guidedLine, type Scheme } from '@/lib/schemes';
+import { describeSets, FAILURE_CAUTION_SLUGS, failureWindow, guidedLine, timedKind, type Scheme } from '@/lib/schemes';
 import { setLabels } from '@/lib/setFormat';
 import {
   displayWeight,
@@ -481,7 +481,7 @@ const ExerciseCard = memo(function ExerciseCard({
   const perSide = isUnilateral(ex);
   const window = failureWindow(ex);
   const hint = progressionFor(ex, previous, firstRange(entry), unit, window);
-  const guide = guided ? guidedLine(entry.sets, window) : null;
+  const guide = guided ? guidedLine(entry.sets, window, timedKind(ex)) : null;
   const anyFailure = entry.sets.some((s) => s.target_to_failure && !s.completed);
   const nothingDone = !entry.sets.some((s) => s.completed);
   // Never logged: say how to find a starting weight (no made-up numbers). It stays until the first
