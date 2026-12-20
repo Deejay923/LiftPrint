@@ -13,6 +13,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
+
+// Green PASS / red FAIL in a terminal; plain text when piped to a file.
+const tty = process.stdout.isTTY && !process.env.NO_COLOR;
+const paint = (code) => (text) => (tty ? `\x1b[${code}m${text}\x1b[0m` : text);
+const green = paint(32);
+const red = paint(31);
+const dim = paint(2);
 const flowDir = join(root, '.maestro');
 const logDir = join(tmpdir(), 'liftprint-e2e');
 mkdirSync(logDir, { recursive: true });
@@ -51,8 +58,8 @@ function run(device, flow) {
       const name = flow.replace(/\.yaml$/, '');
       writeFileSync(join(logDir, `${name}.log`), out);
       const ok = code === 0;
-      console.log(`${ok ? 'PASS' : 'FAIL'}  ${name.padEnd(18)} ${String(secs).padStart(4)}s  ${device}`);
-      if (!ok) console.log(out.split('\n').filter((l) => l.trim()).slice(-8).map((l) => `      ${l}`).join('\n'));
+      console.log(`${ok ? green('PASS') : red('FAIL')}  ${name.padEnd(18)} ${String(secs).padStart(4)}s  ${device}`);
+      if (!ok) console.log(dim(out.split('\n').filter((l) => l.trim()).slice(-8).map((l) => `      ${l}`).join('\n')));
       results.push({ name, ok, secs, device });
       resolve();
     });
@@ -67,6 +74,6 @@ const t0 = Date.now();
 await Promise.all(devices.map(worker));
 
 const failed = results.filter((r) => !r.ok);
-console.log(`\n${results.length - failed.length} passed, ${failed.length} failed in ${Math.round((Date.now() - t0) / 60000)} min.`);
-if (failed.length) console.log(`Failed: ${failed.map((r) => r.name).join(', ')}`);
+console.log(`\n${green(`${results.length - failed.length} passed`)}, ${(failed.length ? red : green)(`${failed.length} failed`)} in ${Math.round((Date.now() - t0) / 60000)} min.`);
+if (failed.length) console.log(red(`Failed: ${failed.map((r) => r.name).join(', ')}`));
 process.exit(failed.length ? 1 : 0);
