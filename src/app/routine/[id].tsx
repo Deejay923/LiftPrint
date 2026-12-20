@@ -16,6 +16,7 @@ import { PlanEditor } from '@/components/PlanEditor';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
 import { SchemePickerSheet } from '@/components/SchemePickerSheet';
 import { ActionSheet, PromptSheet, type SheetOption } from '@/components/Sheet';
+import { Icon } from '@/components/Icon';
 import { Button, Card, EmptyState, Field, Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
@@ -58,6 +59,7 @@ export default function RoutineBuilder() {
   const [rangeFor, setRangeFor] = useState<number | null>(null);
   const [noteFor, setNoteFor] = useState<number | null>(null);
   const [schemeFor, setSchemeFor] = useState<number | null>(null);
+  const [reordering, setReordering] = useState(false);
   // "Always use" picks, saved with the routine (Cancel → Discard must not leave them behind).
   const defaultSchemes = useRef(new Map<string, string>());
 
@@ -243,7 +245,41 @@ export default function RoutineBuilder() {
             ) : null}
 
             {items.length === 0 ? <EmptyState title="No exercises yet" message="Add the exercises this routine runs through." /> : null}
-            {items.map((it, i) => {
+            {reordering ? (
+              <Card style={{ gap: space.xs }}>
+                {items.map((it, i) => {
+                  const name = exercises[it.exercise_id]?.name ?? 'Exercise';
+                  return (
+                    <Row key={it.key} style={{ justifyContent: 'space-between' }}>
+                      <T style={{ flex: 1 }} numberOfLines={1}>
+                        {i + 1}. {name}
+                      </T>
+                      <Pressable
+                        onPress={() => change((l) => swap(l, i, i - 1))}
+                        disabled={i === 0}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Move ${name} up`}
+                        testID="routine-move-up"
+                        style={[styles.iconBtn, i === 0 && { opacity: 0.3 }]}
+                      >
+                        <Icon name="up" color={c.text} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => change((l) => swap(l, i, i + 1))}
+                        disabled={i === items.length - 1}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Move ${name} down`}
+                        testID="routine-move-down"
+                        style={[styles.iconBtn, i === items.length - 1 && { opacity: 0.3 }]}
+                      >
+                        <Icon name="down" color={c.text} />
+                      </Pressable>
+                    </Row>
+                  );
+                })}
+              </Card>
+            ) : null}
+            {reordering ? null : items.map((it, i) => {
               const exercise = exercises[it.exercise_id];
               const title = exercise?.name ?? 'Exercise';
               return (
@@ -289,6 +325,14 @@ export default function RoutineBuilder() {
                 </Card>
               );
             })}
+            {items.length > 1 ? (
+              <Button
+                title={reordering ? 'Done reordering' : 'Reorder exercises'}
+                variant={reordering ? 'primary' : 'ghost'}
+                onPress={() => setReordering((r) => !r)}
+                testID="routine-reorder"
+              />
+            ) : null}
             <Button
               title="+ Add exercise"
               variant="secondary"

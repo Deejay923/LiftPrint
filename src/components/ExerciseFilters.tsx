@@ -5,6 +5,7 @@ import { Field, T } from '@/components/ui';
 import { MUSCLE_GROUP, type MuscleGroup } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
 import { matchesExercise } from '@/lib/exerciseSearch';
+import { movementRows } from '@/lib/movementRows';
 import { radius, space, useTheme } from '@/theme';
 
 /** Search and muscle-group filters, shared by the picker and the Exercises library. */
@@ -33,7 +34,36 @@ export function useExerciseFilter(all: readonly ExerciseRow[]) {
     () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesExercise(e.name, e.primary_muscle, query))),
     [all, group, query],
   );
-  return { query, setQuery, group, setGroup, shown };
+  // Movements ("Row · 7 ways") open in place; a search lists every match flat.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleMovement = (name: string) =>
+    setOpened((o) => {
+      const next = new Set(o);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  const rows = useMemo(() => movementRows(shown, opened, !query.trim()), [shown, opened, query]);
+  return { query, setQuery, group, setGroup, shown, rows, toggleMovement };
+}
+
+/** A movement's row: its name and how many ways; tap to show or hide them. */
+export function MovementHeader({ name, count, open, onPress }: { name: string; count: number; open: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${name}, ${count} ways`}
+      testID="movement-row"
+      style={({ pressed }) => [styles.movement, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
+    >
+      <T weight="600" style={{ flex: 1 }}>
+        {name} · {count} ways
+      </T>
+      <T muted>{open ? '▴' : '▾'}</T>
+    </Pressable>
+  );
 }
 
 export function ExerciseFilterBar({
@@ -83,5 +113,6 @@ export function PreviewButton({ name, onPress }: { name: string; onPress: () => 
 
 const styles = StyleSheet.create({
   chip: { borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, justifyContent: 'center' },
+  movement: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   preview: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

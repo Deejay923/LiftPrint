@@ -1,6 +1,6 @@
 /**
- * Custom scheme editor (`id` = 'new' or a custom scheme id). Built-ins are read-only: Profile
- * duplicates one first. Saving never changes workouts or routines already planned from it.
+ * Scheme editor (`id` = 'new', a custom scheme id or a built-in's). A built-in keeps its name and
+ * guide; its sets can be changed and reset to default. Saving never changes workouts or routines already planned from it.
  */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -11,8 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dialog } from '@/components/Dialog';
 import { PlanEditor } from '@/components/PlanEditor';
 import { Button, Card, Field, Row, T } from '@/components/ui';
-import { getScheme, saveScheme, validateScheme } from '@/db/schemes';
-import { describeSets, timeCostMinutes, type SchemeSet } from '@/lib/schemes';
+import { getScheme, resetBuiltinScheme, saveScheme, validateScheme } from '@/db/schemes';
+import { BUILTIN_SCHEMES, describeSets, timeCostMinutes, type SchemeSet } from '@/lib/schemes';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
@@ -28,6 +28,8 @@ export default function SchemeEditor() {
     Array.from({ length: 3 }, () => ({ type: 'working', rep_min: 8, rep_max: 12, to_failure: false, rir: null, rest_after_s: settings.defaultRestSeconds })),
   );
   const [saving, setSaving] = useState(false);
+  const builtin = BUILTIN_SCHEMES.find((b) => b.id === id);
+  const [edited, setEdited] = useState(false);
 
   useEffect(() => {
     if (isNew) return;
@@ -36,6 +38,7 @@ export default function SchemeEditor() {
       setName(s.name);
       setNote(s.note ?? '');
       setSets(s.sets);
+      setEdited(Boolean(s.edited));
     });
   }, [db, id, isNew]);
 
@@ -65,14 +68,14 @@ export default function SchemeEditor() {
           <Button title="Save" onPress={save} loading={saving} testID="scheme-save" />
         </Row>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. 5 × 5" testID="scheme-name" />
-          <Field
+          <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. 5 × 5" testID="scheme-name" editable={!builtin} />
+          {builtin ? null : <Field
             label="Your note (optional)"
             value={note}
             onChangeText={setNote}
             placeholder="When you use it, how it should feel"
             multiline
-          />
+          />}
           <Card style={{ gap: space.xs }}>
             <T variant="small" muted testID="scheme-time">
               {describeSets(sets)} · about {timeCostMinutes(sets)} min per exercise
@@ -82,6 +85,17 @@ export default function SchemeEditor() {
           <T variant="caption" muted>
             Changing a scheme only affects exercises you add or switch to it from now on.
           </T>
+          {builtin && edited ? (
+            <Button
+              title="Reset to default"
+              variant="secondary"
+              testID="scheme-reset"
+              onPress={async () => {
+                await resetBuiltinScheme(db, id);
+                router.back();
+              }}
+            />
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

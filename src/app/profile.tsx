@@ -749,7 +749,7 @@ function SetSchemes() {
       {schemes.map((s) => (
         <ListItem
           key={s.id}
-          title={s.builtin ? s.name : `${s.name} · yours`}
+          title={s.builtin ? (s.edited ? `${s.name} · edited` : s.name) : `${s.name} · yours`}
           subtitle={`${describeSets(s.sets)} · ~${timeCostMinutes(s.sets)} min`}
           onPress={() => setMenu(s)}
         />
@@ -762,7 +762,7 @@ function SetSchemes() {
           menu
             ? [
                 { label: 'About this scheme', onPress: () => showSchemeInfo(menu) },
-                ...(menu.builtin ? [] : [{ label: 'Edit', onPress: () => router.push(`/scheme/${menu.id}`) }]),
+                { label: menu.builtin ? 'Edit sets' : 'Edit', onPress: () => router.push(`/scheme/${menu.id}`) },
                 { label: 'Duplicate', onPress: () => run(() => duplicateScheme(db, menu.id)) },
                 ...(menu.builtin ? [] : [{ label: 'Delete', destructive: true, onPress: () => confirmDelete(menu) }]),
               ]

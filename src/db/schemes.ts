@@ -21,6 +21,9 @@ interface SchemeRow {
 /** Built-in rows carry a fixed timestamp: their content is the code's, so backups stay identical. */
 const BUILTIN_TS = '2026-12-13T00:00:00.000Z';
 
+/** A built-in row whose description is this holds the user's edited sets; otherwise the code's sets apply. */
+export const EDITED = 'edited';
+
 /** Upserts the built-in rows. Cheap and idempotent: runs on every launch and after an import. */
 export async function ensureBuiltinSchemes(db: Db): Promise<void> {
   const now = BUILTIN_TS;
@@ -29,8 +32,9 @@ export async function ensureBuiltinSchemes(db: Db): Promise<void> {
     await db.runAsync(
       `INSERT INTO set_schemes (id, name, description, sets, is_builtin, position, created_at, updated_at)
        VALUES (?, ?, NULL, ?, 1, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET name = excluded.name, sets = excluded.sets, is_builtin = 1, position = excluded.position,
-         updated_at = excluded.updated_at`,
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, is_builtin = 1, position = excluded.position,
+         sets = CASE WHEN set_schemes.description = '${EDITED}' THEN set_schemes.sets ELSE excluded.sets END,
+         updated_at = CASE WHEN set_schemes.description = '${EDITED}' THEN set_schemes.updated_at ELSE excluded.updated_at END`,
       s.id,
       s.name,
       JSON.stringify(s.sets),
@@ -61,14 +65,23 @@ export async function listCustomSchemes(db: Db): Promise<Scheme[]> {
   return rows.map(fromRow);
 }
 
+/** The built-ins with the user's edits applied (`edited` set on those). */
+async function listBuiltins(db: Db): Promise<Scheme[]> {
+  const rows = await db.getAllAsync<SchemeRow>(`SELECT * FROM set_schemes WHERE is_builtin = 1 AND description = ?`, EDITED);
+  return BUILTIN_SCHEMES.map((b) => {
+    const row = rows.find((r) => r.id === b.id);
+    const sets = row ? parseSets(row.sets) : [];
+    return row && sets.length ? { ...b, sets, edited: true } : b;
+  });
+}
+
 /** Built-ins first (in their fixed order), then the user's own. */
 export async function listSchemes(db: Db): Promise<Scheme[]> {
-  return [...BUILTIN_SCHEMES, ...(await listCustomSchemes(db))];
+  return [...(await listBuiltins(db)), ...(await listCustomSchemes(db))];
 }
 
 export async function getScheme(db: Db, id: string): Promise<Scheme | null> {
-  const builtin = BUILTIN_SCHEMES.find((s) => s.id === id);
-  if (builtin) return builtin;
+  if (BUILTIN_SCHEMES.some((s) => s.id === id)) return (await listBuiltins(db)).find((s) => s.id === id) ?? null;
   const row = await db.getFirstAsync<SchemeRow>(`SELECT * FROM set_schemes WHERE id = ? AND is_builtin = 0`, id);
   return row ? fromRow(row) : null;
 }
@@ -97,9 +110,14 @@ export function validateScheme(d: SchemeDraft): string | null {
 export async function saveScheme(db: Db, d: SchemeDraft): Promise<string> {
   const problem = validateScheme(d);
   if (problem) throw new SchemeValidationError(problem);
-  if (d.id && BUILTIN_SCHEMES.some((s) => s.id === d.id)) throw new SchemeValidationError('Built-in schemes can’t be edited. Duplicate it instead.');
   const now = nowIso();
   const sets = JSON.stringify(d.sets.map(cleanSet));
+  if (d.id && BUILTIN_SCHEMES.some((s) => s.id === d.id)) {
+    // A built-in keeps its name and guide; only its sets change.
+    await ensureBuiltinSchemes(db);
+    await db.runAsync(`UPDATE set_schemes SET sets = ?, description = ?, updated_at = ? WHERE id = ? AND is_builtin = 1`, sets, EDITED, now, d.id);
+    return d.id;
+  }
   if (d.id) {
     await db.runAsync(
       `UPDATE set_schemes SET name = ?, description = ?, sets = ?, updated_at = ? WHERE id = ? AND is_builtin = 0`,
@@ -149,4 +167,12 @@ export async function duplicateScheme(db: Db, id: string): Promise<string | null
   const s = await getScheme(db, id);
   if (!s) return null;
   return saveScheme(db, { id: null, name: `${s.name} (copy)`, note: s.note ?? s.guide?.summary ?? null, sets: s.sets });
+}
+
+
+/** Puts a built-in back to the sets it ships with. */
+export async function resetBuiltinScheme(db: Db, id: string): Promise<void> {
+  const b = BUILTIN_SCHEMES.find((s) => s.id === id);
+  if (!b) return;
+  await db.runAsync(`UPDATE set_schemes SET sets = ?, description = NULL, updated_at = ? WHERE id = ? AND is_builtin = 1`, JSON.stringify(b.sets), BUILTIN_TS, id);
 }

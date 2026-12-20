@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ExerciseFilterBar, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
+import { ExerciseFilterBar, MovementHeader, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
 import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { Row, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
@@ -48,8 +48,8 @@ export default function ExerciseLibrary() {
           <ExerciseFilterBar {...filter} />
         </View>
         <FlatList
-          data={filter.shown}
-          keyExtractor={(e) => e.id}
+          data={filter.rows}
+          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.name}` : r.exercise.id)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 }}
           ListEmptyComponent={
@@ -57,12 +57,15 @@ export default function ExerciseLibrary() {
               No match for “{filter.query}”.
             </T>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item: row }) => {
+            if (row.kind === 'movement') return <MovementHeader name={row.name} count={row.ways.length} open={row.open} onPress={() => filter.toggleMovement(row.name)} />;
+            const item = row.exercise;
+            return (
             <Pressable
               onPress={() => open(item.id)}
               accessibilityRole="button"
               accessibilityLabel={item.name}
-              style={({ pressed }) => [styles.item, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
+              style={({ pressed }) => [styles.item, row.way ? { paddingLeft: space.xl } : null, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
             >
               <View style={{ flex: 1 }}>
                 <T weight="500">{item.name}</T>
@@ -74,7 +77,8 @@ export default function ExerciseLibrary() {
               </View>
               <PreviewButton name={item.name} onPress={() => setPreview(item)} />
             </Pressable>
-          )}
+            );
+          }}
         />
       </KeyboardAvoidingView>
       <ExercisePreviewSheet

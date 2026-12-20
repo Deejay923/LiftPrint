@@ -40,6 +40,8 @@ export interface Scheme {
   guide?: SchemeGuide;
   /** The user's own note on a custom scheme, shown where a built-in's guide text would be. */
   note?: string | null;
+  /** A built-in whose sets the user changed (Reset to default undoes it). */
+  edited?: boolean;
 }
 
 export const SCHEME_IDS = {

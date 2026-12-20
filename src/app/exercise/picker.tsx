@@ -5,7 +5,7 @@ import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
-import { ExerciseFilterBar, FilterChip as Chip, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
+import { ExerciseFilterBar, FilterChip as Chip, MovementHeader, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
 import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
@@ -29,7 +29,7 @@ export default function ExercisePicker() {
   const { for: target, replace, similar } = useLocalSearchParams<{ for?: string; replace?: string; similar?: string }>();
   const [all, setAll] = useState<ExerciseRow[]>([]);
   const filter = useExerciseFilter(all);
-  const { query, setQuery, group, shown } = filter;
+  const { query, setQuery, group } = filter;
   const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<ExerciseRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -101,7 +101,7 @@ export default function ExercisePicker() {
     }
   };
 
-  const renderRow = (item: ExerciseRow) => {
+  const renderRow = (item: ExerciseRow, way?: string) => {
     const order = selected.indexOf(item.id);
     return (
       <Pressable
@@ -111,6 +111,7 @@ export default function ExercisePicker() {
         accessibilityLabel={item.name}
         style={({ pressed }) => [
           styles.item,
+          way ? { paddingLeft: space.xl } : null,
           { borderBottomColor: c.border, backgroundColor: order >= 0 ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
         ]}
       >
@@ -149,8 +150,8 @@ export default function ExercisePicker() {
         </View>
 
         <FlatList
-          data={shown}
-          keyExtractor={(e) => e.id}
+          data={filter.rows}
+          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.name}` : r.exercise.id)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 3 }}
           ListEmptyComponent={
@@ -176,7 +177,13 @@ export default function ExercisePicker() {
               </View>
             ) : undefined
           }
-          renderItem={({ item }) => renderRow(item)}
+          renderItem={({ item: row }) =>
+            row.kind === 'movement' ? (
+              <MovementHeader name={row.name} count={row.ways.length} open={row.open} onPress={() => filter.toggleMovement(row.name)} />
+            ) : (
+              renderRow(row.exercise, row.way)
+            )
+          }
         />
 
         {selected.length > 0 ? (

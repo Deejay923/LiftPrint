@@ -9,7 +9,7 @@ import { exportBackup, importBackup } from '../backup';
 import { getExercise, updateExercisePrefs } from '../exercises';
 import { deleteFolder, getRoutine, routineDiff, saveRoutine, startFromRoutine, updateRoutineFromShape, workoutShape } from '../routines';
 import { migrateDb } from '../schema';
-import { deleteScheme, duplicateScheme, getScheme, listSchemes, saveScheme, SchemeValidationError } from '../schemes';
+import { deleteScheme, duplicateScheme, ensureBuiltinSchemes, getScheme, listSchemes, resetBuiltinScheme, saveScheme } from '../schemes';
 import {
   addExercise,
   addWarmups,
@@ -57,7 +57,15 @@ describe('scheme storage', () => {
     expect((await getScheme(d, id))!.name).toBe('5 × 5');
     await saveScheme(d, { id, name: '5 × 5', note: null, sets: [...sets, ...sets] });
     expect((await getScheme(d, id))!.sets).toHaveLength(2);
-    await expect(saveScheme(d, { id: SCHEME_IDS.straight, name: 'x', note: null, sets })).rejects.toThrow(SchemeValidationError);
+    // A built-in's sets can be edited, survive a relaunch, and reset to the shipped ones.
+    await saveScheme(d, { id: SCHEME_IDS.straight, name: 'x', note: null, sets });
+    expect((await getScheme(d, SCHEME_IDS.straight))!).toMatchObject({ name: 'Straight sets', edited: true });
+    expect((await getScheme(d, SCHEME_IDS.straight))!.sets).toHaveLength(1);
+    await ensureBuiltinSchemes(d);
+    expect((await getScheme(d, SCHEME_IDS.straight))!.sets).toHaveLength(1);
+    await resetBuiltinScheme(d, SCHEME_IDS.straight);
+    expect((await getScheme(d, SCHEME_IDS.straight))!.edited).toBeUndefined();
+    expect((await getScheme(d, SCHEME_IDS.straight))!.sets).toHaveLength(3);
     await expect(saveScheme(d, { id: null, name: '', note: null, sets })).rejects.toThrow('Give the scheme a name.');
 
     const copy = (await duplicateScheme(d, SCHEME_IDS.myo))!;

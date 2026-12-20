@@ -130,8 +130,8 @@ export async function importBackup(
       const fks = await db.getAllAsync<{ table: string; from: string; on_delete: string }>(`PRAGMA foreign_key_list(${table})`);
       const key = TABLE_KEY[table];
       for (const original of rows) {
-        // Built-in schemes come from the app's code (ensureBuiltinSchemes), never from a file.
-        if (table === 'set_schemes' && Number(original.is_builtin) === 1) continue;
+        // Built-in schemes come from the app's code (ensureBuiltinSchemes); only the user's edits to their sets travel in a file.
+        if (table === 'set_schemes' && Number(original.is_builtin) === 1 && original.description !== 'edited') continue;
         const row = { ...original };
         const deletedAt = local.get(`${table}\u0000${String(row[key])}`);
         if (deletedAt && deletedAt >= String(row.updated_at ?? '')) {
