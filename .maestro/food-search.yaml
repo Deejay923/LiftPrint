@@ -26,7 +26,8 @@ appId: com.dj923.fitnessapp
 - assertVisible:
     id: "unit-chips"
 - assertVisible: "Zebra bar"
-- tapOn: "Back"
+- tapOn:
+    id: "screen-back"
 
 # 3. A bad check digit is refused; a valid unknown one ends at the custom form with the barcode in it.
 - tapOn:
@@ -68,7 +69,8 @@ appId: com.dj923.fitnessapp
 
 # 4. Generic foods come from the bundled USDA database, so they work with no network at all.
 - setAirplaneMode: enabled
-- tapOn: "Back"
+- tapOn:
+    id: "screen-back"
 - tapOn:
     id: "food-search"
 - eraseText: 20
@@ -110,7 +112,8 @@ appId: com.dj923.fitnessapp
 - inputText: "molten"
 - tapOn:
     id: "menu-add-Molten Chocolate Cake"
-- tapOn: "Back"
+- tapOn:
+    id: "screen-back"
 - tapOn: "Close"
 - assertVisible:
     id: "entry-Molten Chocolate Cake"
