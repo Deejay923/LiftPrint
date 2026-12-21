@@ -60,14 +60,18 @@ appId: com.dj923.fitnessapp
     id: "exercise-search"
 - inputText: "lat pulldown"
 - hideKeyboard
+# A movement row: the chooser picks the way, and "Open" goes to its page.
 - tapOn:
-    id: "exercise-preview"
-    index: 0
-- assertVisible:
-    id: "preview-sheet"
+    id: "movement-row"
+- tapOn:
+    id: "way-chip-equipment-cable"
+- tapOn:
+    id: "way-chip-arms-both-arms"
+- tapOn:
+    id: "way-chip-grip-wide"
 - assertVisible: "Lat Pulldown \\(Cable\\)"
 - tapOn:
-    id: "preview-full-page"
+    id: "way-chooser-action"
 - assertVisible:
     id: "exercise-title"
     text: "Lat Pulldown \\(Cable\\)"

@@ -10,7 +10,7 @@ import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
-import { EquipmentChip } from '@/components/EquipmentChip';
+import { WayChip } from '@/components/WayChip';
 import { ExerciseAnimation } from '@/components/ExerciseAnimation';
 import { LineChart } from '@/components/LineChart';
 import { ActionSheet, PromptSheet } from '@/components/Sheet';
@@ -253,7 +253,7 @@ function About({
           {MUSCLE_LABEL[ex.primary_muscle] ?? ex.primary_muscle}
           {secondary.length ? ` · also ${secondary.map((m) => MUSCLE_LABEL[m] ?? m).join(', ').toLowerCase()}` : ''}
         </T>
-        <EquipmentChip exerciseId={ex.id} onChange={(eid) => router.replace({ pathname: '/exercise/[id]', params: { id: eid } })} />
+        <WayChip exerciseId={ex.id} onChange={(eid) => router.replace({ pathname: '/exercise/[id]', params: { id: eid } })} />
         <T variant="small" muted>
           {EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment}
           {weighted ? ` · ${LOAD_LABEL[ex.load_type]}` : ''}

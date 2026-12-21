@@ -4,11 +4,12 @@ import {
   MUSCLE_GROUP,
   MUSCLE_LABEL,
   STANDALONE_SLUGS,
-  equipmentChoice,
   seedAliases,
   SEED_EXERCISES,
   seedExerciseId,
   seedFlags,
+  variantIds,
+  wayOf,
   type Muscle,
 } from '../exercises';
 
@@ -190,8 +191,9 @@ describe('built-in exercise library', () => {
   });
 
   it('offers a way chip only where there is more than one way', () => {
-    expect(equipmentChoice(seedExerciseId('front-squat'))).toBeNull();
-    expect(equipmentChoice(seedExerciseId('back-squat'))?.options.length).toBe(3);
+    expect(variantIds(seedExerciseId('front-squat'))).toEqual([]);
+    expect(variantIds(seedExerciseId('back-squat'))).toHaveLength(2);
+    expect(wayOf(seedExerciseId('back-squat'))?.movement.options).toHaveLength(3);
   });
 
   it('places the daily-lift seeds in their movements', () => {

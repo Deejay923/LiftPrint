@@ -21,7 +21,8 @@ appId: com.dj923.fitnessapp
     id: "routine-add-exercise"
 - tapOn:
     id: "exercise-search"
-- inputText: "bench barbell"
+# "flat" names the axis value: one way matches, so the exercise is listed on its own.
+- inputText: "flat bench barbell"
 - tapOn: "Bench Press \\(Barbell\\)"
 - tapOn:
     id: "add-selected"
@@ -34,7 +35,16 @@ appId: com.dj923.fitnessapp
 - tapOn:
     id: "exercise-search"
 - inputText: "lateral raise dumbbell"
-- tapOn: "Lateral Raise \\(Dumbbell\\)"
+# Three dumbbell ways match, so the movement row opens the chooser.
+- tapOn:
+    id: "movement-row"
+- tapOn:
+    id: "way-chip-arms-both-arms"
+- tapOn:
+    id: "way-chip-style-standing"
+- assertVisible: "Lateral Raise \\(Dumbbell\\)"
+- tapOn:
+    id: "way-chooser-action"
 - tapOn:
     id: "add-selected"
 - scrollUntilVisible:

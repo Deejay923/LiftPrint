@@ -89,14 +89,17 @@ export async function updateExercisePrefs(db: Db, id: string, prefs: ExercisePre
 }
 
 /**
- * Exercise id → when it was last done (ms), finished workouts only. One grouped query on the
- * indexed join, run each time the picker opens; the search turns it into per-movement last-used.
+ * Exercise id → when it was last used (ms): the latest workout start in which the exercise has at
+ * least one completed set (an exercise added and skipped isn't "used"). One grouped query; load it
+ * once per screen focus, the search turns it into per-movement last-used.
  */
-export async function lastDoneByExercise(db: Db): Promise<Map<string, number>> {
+export async function loadLastDone(db: Db): Promise<Map<string, number>> {
   const rows = await db.getAllAsync<{ exercise_id: string; at: string }>(
     `SELECT we.exercise_id, MAX(w.started_at) AS at
-     FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id
-     WHERE w.status = 'done' GROUP BY we.exercise_id`,
+     FROM sets s
+     JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     JOIN workouts w ON w.id = we.workout_id
+     WHERE s.completed = 1 GROUP BY we.exercise_id`,
   );
   return new Map(rows.map((r) => [r.exercise_id, Date.parse(r.at)]));
 }

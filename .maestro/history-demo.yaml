@@ -45,7 +45,7 @@ appId: com.dj923.fitnessapp
     id: "exercise-library"
 - tapOn:
     id: "exercise-search"
-- inputText: "bench press"
+- inputText: "flat bench barbell"
 - hideKeyboard
 - tapOn: "Bench Press \\(Barbell\\)"
 - assertVisible:

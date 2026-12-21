@@ -18,6 +18,7 @@ import { listSchemes } from '@/db/schemes';
 import type { WorkoutExerciseFull } from '@/db/workouts';
 import { useHoldScroll } from '@/hooks/useHoldScroll';
 import { useNow } from '@/hooks/useNow';
+import { useSiblingHints } from '@/hooks/useSiblingHints';
 import { formatDuration } from '@/lib/dates';
 import { hasBar, isUnilateral } from '@/lib/exercise';
 import { isEmptySet } from '@/lib/load';
@@ -53,6 +54,11 @@ export default function ActiveWorkout() {
   /** Between Finish and the summary screen: hides the "no workout" state for that moment. */
   const [finishing, setFinishing] = useState(false);
   const now = useNow(1000, aw.full != null);
+  // Until previous has loaded for an exercise, don't call it history-less (no hint flash).
+  const siblingHints = useSiblingHints(
+    (aw.full?.exercises ?? []).map((e) => ({ exercise: e.exercise, hasOwnHistory: aw.previous[e.exercise.id] === undefined || aw.previous[e.exercise.id].length > 0 })),
+    settings.unit,
+  );
 
   // Names for the scheme labels; refreshed when the picker closes (a scheme may have been added).
   useEffect(() => {
@@ -283,6 +289,7 @@ export default function ActiveWorkout() {
               onMenu={() => setExMenu({ entry, index })}
               schemeName={schemes.find((x) => x.id === entry.we.scheme_id)?.name ?? null}
               onScheme={() => setSchemeFor(entry)}
+              siblingHint={siblingHints[entry.exercise.id] ?? null}
               onEquipment={(id) => run(aw.replaceExercise(entry.we.id, id), 'change the equipment')}
               onWarmups={() => addWarmups(entry)}
               guided={settings.guidedMode}

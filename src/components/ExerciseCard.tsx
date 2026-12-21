@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { EquipmentChip } from '@/components/EquipmentChip';
+import { WayChip } from '@/components/WayChip';
 import { PrLine } from '@/components/PrLine';
 import { COL, SetRow, STRIPE } from '@/components/SetRow';
 import { Button, Card, Row, T } from '@/components/ui';
@@ -45,6 +45,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   onUnitChange,
   schemeName,
   onScheme,
+  siblingHint,
   onEquipment,
   onWarmups,
   guided,
@@ -69,6 +70,8 @@ export const ExerciseCard = memo(function ExerciseCard({
   onMenu: () => void;
   schemeName: string | null;
   onScheme: () => void;
+  /** "Last on wide grip: 60 kg × 8": plain text, only for an exercise with no history of its own. */
+  siblingHint?: string | null;
   onEquipment: (exerciseId: string) => void;
   onWarmups: () => void;
   guided: boolean;
@@ -142,7 +145,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             {perSide ? ' · each side' : ''}
           </T>
           <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-            <EquipmentChip exerciseId={ex.id} onChange={onEquipment} />
+            <WayChip exerciseId={ex.id} onChange={onEquipment} />
             {hasWeight ? (
               <Pressable onPress={onScheme} accessibilityRole="button" accessibilityLabel="Change scheme" testID="scheme-label" hitSlop={6}>
                 <T variant="small" muted>
@@ -164,6 +167,11 @@ export const ExerciseCard = memo(function ExerciseCard({
       </Row>
       {hint ? (
         <ProgressionHint hint={hint} entry={entry} prevAligned={prevAligned} onPatch={onPatch} />
+      ) : null}
+      {siblingHint && previous.length === 0 ? (
+        <T variant="small" muted testID="sibling-hint">
+          {siblingHint}
+        </T>
       ) : null}
       {firstTime ? (
         <T variant="small" muted testID="first-time-guidance">

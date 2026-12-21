@@ -23,8 +23,11 @@ appId: com.dj923.fitnessapp
 - assertVisible: "Set W options"
 # Equipment dropdown: same movement, sets kept.
 - tapOn:
-    id: "equipment-chip"
-- tapOn: "Dumbbell"
+    id: "way-chip"
+- tapOn:
+    id: "way-chip-equipment-dumbbell"
+- tapOn:
+    id: "way-chooser-action"
 - assertVisible: "Bench Press \\(Dumbbell\\)"
 - assertVisible: "Set W options"
 # Replace: the picker opens with similar movements on top.

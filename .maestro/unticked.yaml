@@ -13,7 +13,8 @@ appId: com.dj923.fitnessapp
     id: "add-exercise"
 - tapOn:
     id: "exercise-search"
-- inputText: "bench barbell"
+# "flat" names the axis value: one way matches, so the exercise is listed on its own.
+- inputText: "flat bench barbell"
 - tapOn: "Bench Press \\(Barbell\\)"
 - tapOn:
     id: "add-selected"

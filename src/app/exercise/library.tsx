@@ -2,18 +2,19 @@
  * Every exercise, searchable and filtered by muscle group (opened from the Workout tab).
  * Tapping a row opens its page; ▶ gives a quick preview.
  */
-import { router, Stack } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ExerciseFilterBar, MovementHeader, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
+import { ExerciseFilterBar, MovementListRow, PreviewButton, useExerciseFilter, type MovementRow } from '@/components/ExerciseFilters';
 import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { Row, T } from '@/components/ui';
+import { WayChooser } from '@/components/WayChooser';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '@/data/exercises';
 import { figureFor } from '@/data/figures';
-import { listExercises, type ExerciseRow } from '@/db/exercises';
+import { listExercises, loadLastDone, type ExerciseRow } from '@/db/exercises';
 import { radius, space, touch, useTheme } from '@/theme';
 
 export default function ExerciseLibrary() {
@@ -21,11 +22,19 @@ export default function ExerciseLibrary() {
   const { c } = useTheme();
   const [all, setAll] = useState<ExerciseRow[]>([]);
   const [preview, setPreview] = useState<ExerciseRow | null>(null);
-  const filter = useExerciseFilter(all);
+  const [lastDone, setLastDone] = useState<ReadonlyMap<string, number>>(new Map());
+  const [chooser, setChooser] = useState<MovementRow | null>(null);
+  const filter = useExerciseFilter(all, lastDone);
 
   useEffect(() => {
     void listExercises(db).then(setAll);
   }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadLastDone(db).then(setLastDone);
+    }, [db]),
+  );
 
   const open = (id: string) => router.push({ pathname: '/exercise/[id]', params: { id } });
 
@@ -42,7 +51,7 @@ export default function ExerciseLibrary() {
               Exercises
             </T>
             <T variant="small" muted>
-              {filter.shown.length}
+              {filter.count}
             </T>
           </Row>
           <ExerciseFilterBar {...filter} />
@@ -58,14 +67,14 @@ export default function ExerciseLibrary() {
             </T>
           }
           renderItem={({ item: row }) => {
-            if (row.kind === 'movement') return <MovementHeader name={row.name} count={row.ways.length} open={row.open} onPress={() => filter.toggleMovement(row.name)} />;
+            if (row.kind === 'movement') return <MovementListRow row={row} onOpen={() => setChooser(row)} />;
             const item = row.exercise;
             return (
             <Pressable
               onPress={() => open(item.id)}
               accessibilityRole="button"
               accessibilityLabel={item.name}
-              style={({ pressed }) => [styles.item, row.way ? { paddingLeft: space.xl } : null, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
+              style={({ pressed }) => [styles.item, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
             >
               <View style={{ flex: 1 }}>
                 <T weight="500">{item.name}</T>
@@ -81,6 +90,15 @@ export default function ExerciseLibrary() {
           }}
         />
       </KeyboardAvoidingView>
+      <WayChooser
+        visible={chooser != null}
+        wayIds={chooser?.ways.map((w) => w.id) ?? []}
+        preset={chooser?.preset}
+        lastDone={lastDone}
+        actionLabel="Open"
+        onChoose={open}
+        onClose={() => setChooser(null)}
+      />
       <ExercisePreviewSheet
         exercise={preview}
         onOpenPage={() => {

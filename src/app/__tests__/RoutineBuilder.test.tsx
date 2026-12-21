@@ -118,13 +118,14 @@ describe('Routine builder', () => {
     expect(screen.queryByText('Set scheme…')).toBeNull();
   });
 
-  it('switches equipment in one tap and keeps the sets', async () => {
+  it('switches the way in the chooser and keeps the sets', async () => {
     pickerResult.set('routine', [BENCH]);
     await setup();
     await screen.findByText('Bench Press (Barbell)');
     await fireEvent.press(screen.getAllByTestId('routine-remove-set')[0]);
-    await fireEvent.press(button(/Equipment: Barbell/));
-    await fireEvent.press(button('Dumbbell'));
+    await fireEvent.press(screen.getByTestId('way-chip'));
+    await fireEvent.press(await screen.findByTestId('way-chip-equipment-dumbbell'));
+    await fireEvent.press(screen.getByTestId('way-chooser-action'));
     expect(await screen.findByText(DB_BENCH_NAME)).toBeOnTheScreen();
     expect(screen.queryByText('Bench Press (Barbell)')).toBeNull();
     expect(screen.getAllByTestId('routine-set-row')).toHaveLength(3);

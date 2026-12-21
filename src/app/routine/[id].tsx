@@ -11,7 +11,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
-import { EquipmentChip } from '@/components/EquipmentChip';
+import { WayChip } from '@/components/WayChip';
 import { PlanEditor } from '@/components/PlanEditor';
 import { RepRangeSheet } from '@/components/RepRangeSheet';
 import { SchemePickerSheet } from '@/components/SchemePickerSheet';
@@ -305,7 +305,7 @@ export default function RoutineBuilder() {
                         </T>
                       ) : null}
                       <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-                        <EquipmentChip exerciseId={it.exercise_id} onChange={(eid) => void swapExercise(it.key, eid)} />
+                        <WayChip exerciseId={it.exercise_id} onChange={(eid) => void swapExercise(it.key, eid)} />
                         {exercise && !hasReps(exercise) ? (
                           <T variant="small" muted>
                             {describeTimed(it.sets)} · ~{timeCostMinutes(it.sets)} min

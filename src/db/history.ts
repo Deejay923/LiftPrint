@@ -40,6 +40,14 @@ export async function exerciseHistory(
   );
 }
 
+/** The sets of the latest finished workout that has completed sets of this exercise (null if none). */
+export async function lastSession(db: Db, exerciseId: string): Promise<{ startedAt: string; sets: HistorySet[] } | null> {
+  const all = await exerciseHistory(db, exerciseId);
+  if (!all.length) return null;
+  const last = all[all.length - 1];
+  return { startedAt: last.started_at, sets: all.filter((s) => s.workout_id === last.workout_id) };
+}
+
 /** Names and dates of some workouts, by id (for an exercise's history list). */
 export async function workoutNames(db: Db, ids: string[]): Promise<Map<string, { name: string; local_date: string }>> {
   const out = new Map<string, { name: string; local_date: string }>();

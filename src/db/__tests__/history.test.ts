@@ -5,7 +5,7 @@ import { seedExerciseId } from '@/data/exercises';
 import { createTestDb } from '@/test/nodeDb';
 
 import { exerciseHistory, listWorkouts, prCountsFor, workoutCountsByMonth, workoutPrs } from '../history';
-import { lastDoneByExercise } from '../exercises';
+import { loadLastDone } from '../exercises';
 import { startFromWorkout } from '../routines';
 import { migrateDb } from '../schema';
 import {
@@ -269,13 +269,24 @@ describe('startFromWorkout (Repeat)', () => {
   });
 });
 
-describe('lastDoneByExercise', () => {
-  it('maps each exercise to the start of its latest finished workout', async () => {
+describe('loadLastDone', () => {
+  it('maps each exercise to the start of its latest workout with a completed set', async () => {
     const db = await freshDb();
     await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
     await logged(db, '2026-03-08T10:00:00Z', [[105, 5]]);
-    const m = await lastDoneByExercise(db);
+    const m = await loadLastDone(db);
     expect(m.get(BENCH)).toBe(Date.parse('2026-03-08T10:00:00Z'));
     expect(m.size).toBe(1);
+  });
+
+  it('ignores an exercise that was added but never completed', async () => {
+    const db = await freshDb();
+    await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
+    const w = await startWorkout(db, { now: new Date('2026-03-08T10:00:00Z') });
+    await addExercise(db, w.id, CURL, plan(2), 'kg');
+    await finishWorkout(db, w.id, new Date('2026-03-08T11:00:00Z'));
+    const m = await loadLastDone(db);
+    expect(m.has(CURL)).toBe(false);
+    expect(m.get(BENCH)).toBe(Date.parse('2026-03-01T10:00:00Z'));
   });
 });

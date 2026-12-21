@@ -36,8 +36,11 @@ appId: com.dj923.fitnessapp
 - assertNotVisible: "RP"
 # Equipment dropdown: same movement, different tool.
 - tapOn:
-    id: "equipment-chip"
-- tapOn: "Dumbbell"
+    id: "way-chip"
+- tapOn:
+    id: "way-chip-equipment-dumbbell"
+- tapOn:
+    id: "way-chooser-action"
 - assertVisible: "Bench Press \\(Dumbbell\\)"
 - assertVisible: "Bench Press \\(Barbell\\)"
 # The guide opens from Profile.

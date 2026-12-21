@@ -1,5 +1,4 @@
 import { MOVEMENTS, MUSCLE_LABEL, seedAliases, seedExerciseId, type Muscle } from '@/data/exercises';
-import { matchesSearch } from '@/lib/search';
 
 /** Extra words that mean a muscle, on top of its label ("core" finds both abs and obliques). */
 const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
@@ -98,7 +97,7 @@ interface Info {
   nameToks: string[];
   moveToks: string[];
   aliasToks: string[];
-  /** Whole words only (see matchesExercise: "ab" must not pull in Abductors by label). */
+  /** Whole words only ("ab" must not pull in Abductors by label). */
   muscleToks: string[];
   /** "Both arms" / "Both legs" left out: they add nothing. */
   values: AxisValue[];
@@ -263,20 +262,4 @@ export function exerciseListRows<E extends SearchExercise>(
   }
   if (!searching) rows.sort((a, b) => a.shown.localeCompare(b.shown));
   return rows.map((r) => r.row);
-}
-
-/**
- * Exercise search: each word matches the name (as in matchesSearch, which stays name-only for
- * foods too) or the primary muscle. The muscle side is whole words only, so "ab" means abs and
- * doesn't also pull in every Abductors move through its label. A seed's aliases count as part of its
- * name ("hyperextension" finds Back Extension).
- */
-export function matchesExercise(name: string, muscle: Muscle, query: string, aliases: readonly string[] = []): boolean {
-  const named = aliases.length ? `${name} ${aliases.join(' ')}` : name;
-  const words = [...MUSCLE_LABEL[muscle].toLowerCase().split(/\s+/), ...(MUSCLE_ALIASES[muscle] ?? [])];
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => words.includes(w) || matchesSearch(named, w));
 }

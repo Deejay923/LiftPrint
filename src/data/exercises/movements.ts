@@ -516,26 +516,33 @@ export const STANDALONE_SLUGS = new Set<string>([
   'dead-bug', 'rotary-torso-machine',
 ]);
 
-export interface EquipmentChoice {
-  movement: string;
-  /** The label of the exercise's own way, e.g. "Barbell". */
-  current: string;
-  options: { label: string; exerciseId: string }[];
+const WAY_BY_ID = new Map<string, { movement: Movement; way: MovementWay }>();
+for (const m of MOVEMENTS) for (const w of m.options) WAY_BY_ID.set(seedExerciseId(w.slug), { movement: m, way: w });
+
+/** The movement and way a seed exercise is (null for custom exercises and one-offs). */
+export function wayOf(exerciseId: string): { movement: Movement; way: MovementWay } | null {
+  return WAY_BY_ID.get(exerciseId) ?? null;
 }
 
-/** The movement an exercise belongs to and its ways; null for custom, one-off or one-way exercises. */
-export function equipmentChoice(exerciseId: string): EquipmentChoice | null {
-  for (const m of MOVEMENTS) {
-    const mine = m.options.find((o) => seedExerciseId(o.slug) === exerciseId);
-    if (mine) {
-      if (m.options.length < 2) return null;
-      return { movement: m.name, current: mine.label, options: m.options.map((o) => ({ label: o.label, exerciseId: seedExerciseId(o.slug) })) };
-    }
-  }
-  return null;
+/** Axes that split history by grip or handle: a sibling on another grip is only a hint, never previous-set numbers. */
+export const GRIP_AXES: readonly string[] = ['grip', 'handle'];
+
+/** Exercise ids of the same movement whose values match this way everywhere except on the grip/handle axis. */
+export function siblingGripIds(exerciseId: string): string[] {
+  const mine = WAY_BY_ID.get(exerciseId);
+  if (!mine) return [];
+  const rest = mine.movement.axes.filter((a) => !GRIP_AXES.includes(a.id));
+  const grips = mine.movement.axes.filter((a) => GRIP_AXES.includes(a.id));
+  if (!grips.length) return [];
+  return mine.movement.options
+    .filter((o) => seedExerciseId(o.slug) !== exerciseId)
+    .filter((o) => rest.every((a) => o.values[a.id] === mine.way.values[a.id]))
+    .filter((o) => grips.some((a) => o.values[a.id] !== mine.way.values[a.id]))
+    .map((o) => seedExerciseId(o.slug));
 }
 
-/** Exercise ids of the same movement in other ways. */
+/** Exercise ids of the same movement in other ways (similar.ts uses them as swap candidates). */
 export function variantIds(exerciseId: string): string[] {
-  return (equipmentChoice(exerciseId)?.options ?? []).map((o) => o.exerciseId).filter((id) => id !== exerciseId);
+  const mine = WAY_BY_ID.get(exerciseId);
+  return mine ? mine.movement.options.map((o) => seedExerciseId(o.slug)).filter((id) => id !== exerciseId) : [];
 }

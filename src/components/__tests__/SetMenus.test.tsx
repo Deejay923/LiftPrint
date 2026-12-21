@@ -3,8 +3,21 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { seedExerciseId } from '@/data/exercises';
 import { SET_TYPE_HELP, SET_TYPE_LABEL, SET_TYPES } from '@/db/types';
 
-import { EquipmentChip } from '../EquipmentChip';
+import { SettingsProvider } from '@/state/SettingsContext';
+import { createTestDb } from '@/test/nodeDb';
+import { migrateDb } from '@/db/schema';
+import type { Db } from '@/db/types';
+
 import { ActionSheet } from '../Sheet';
+import { WayChip } from '../WayChip';
+
+let mockDb: Db;
+jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
+
+beforeEach(async () => {
+  mockDb = createTestDb();
+  await migrateDb(mockDb);
+});
 
 describe('ActionSheet details', () => {
   it('shows a definition under each set type and keeps the name as the label', async () => {
@@ -32,21 +45,29 @@ describe('ActionSheet details', () => {
   });
 });
 
-describe('EquipmentChip', () => {
-  it('shows the current equipment and switches to another', async () => {
+describe('WayChip', () => {
+  it('shows the current way, opens the chooser on it and switches with the chips', async () => {
     const onChange = jest.fn();
-    await render(<EquipmentChip exerciseId={seedExerciseId('barbell-bench-press')} onChange={onChange} />);
-    await fireEvent.press(screen.getByRole('button', { name: /Equipment: Barbell/ }));
-    expect(screen.getByText('Bench press: equipment')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Barbell' }));
+    await render(
+      <SettingsProvider>
+        <WayChip exerciseId={seedExerciseId('barbell-bench-press')} onChange={onChange} />
+      </SettingsProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('way-chip'));
+    expect(await screen.findByTestId('way-chooser')).toBeOnTheScreen();
+    // Same way chosen: the button closes without a change.
+    await fireEvent.press(screen.getByTestId('way-chooser-action'));
     expect(onChange).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: /Equipment: Barbell/ }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Smith machine' }));
+    await fireEvent.press(screen.getByTestId('way-chip'));
+    await fireEvent.press(await screen.findByTestId('way-chip-equipment-smith-machine'));
+    await fireEvent.press(screen.getByTestId('way-chooser-action'));
     expect(onChange).toHaveBeenCalledWith(seedExerciseId('smith-bench-press'));
   });
 
-  it('renders nothing for exercises without alternatives', async () => {
-    await render(<EquipmentChip exerciseId="custom-1" onChange={jest.fn()} />);
-    expect(screen.queryByTestId('equipment-chip')).toBeNull();
+  it('renders nothing for exercises outside a movement, or in a one-way movement', async () => {
+    await render(<WayChip exerciseId="custom-1" onChange={jest.fn()} />);
+    expect(screen.queryByTestId('way-chip')).toBeNull();
+    await render(<WayChip exerciseId={seedExerciseId('front-squat')} onChange={jest.fn()} />);
+    expect(screen.queryByTestId('way-chip')).toBeNull();
   });
 });

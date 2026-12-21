@@ -1,15 +1,16 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/Dialog';
-import { ExerciseFilterBar, FilterChip as Chip, MovementHeader, PreviewButton, useExerciseFilter } from '@/components/ExerciseFilters';
+import { ExerciseFilterBar, FilterChip as Chip, MovementListRow, PreviewButton, useExerciseFilter, type MovementRow } from '@/components/ExerciseFilters';
 import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
+import { WayChooser } from '@/components/WayChooser';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
-import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/exercises';
+import { createCustomExercise, listExercises, loadLastDone, type ExerciseRow } from '@/db/exercises';
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { similarExercises } from '@/lib/similar';
@@ -28,12 +29,21 @@ export default function ExercisePicker() {
    */
   const { for: target, replace, similar } = useLocalSearchParams<{ for?: string; replace?: string; similar?: string }>();
   const [all, setAll] = useState<ExerciseRow[]>([]);
-  const filter = useExerciseFilter(all);
+  const [lastDone, setLastDone] = useState<ReadonlyMap<string, number>>(new Map());
+  const filter = useExerciseFilter(all, lastDone);
   const { query, setQuery, group } = filter;
   const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<ExerciseRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [chooser, setChooser] = useState<MovementRow | null>(null);
+
+  // Once per focus, not per keystroke: what was last done decides each movement's quick-add.
+  useFocusEffect(
+    useCallback(() => {
+      void loadLastDone(db).then(setLastDone);
+    }, [db]),
+  );
 
   const load = () => listExercises(db).then(setAll);
   useEffect(() => {
@@ -101,7 +111,7 @@ export default function ExercisePicker() {
     }
   };
 
-  const renderRow = (item: ExerciseRow, way?: string) => {
+  const renderRow = (item: ExerciseRow) => {
     const order = selected.indexOf(item.id);
     return (
       <Pressable
@@ -111,7 +121,6 @@ export default function ExercisePicker() {
         accessibilityLabel={item.name}
         style={({ pressed }) => [
           styles.item,
-          way ? { paddingLeft: space.xl } : null,
           { borderBottomColor: c.border, backgroundColor: order >= 0 ? c.accentSoft : pressed ? c.surfaceAlt : 'transparent' },
         ]}
       >
@@ -179,9 +188,14 @@ export default function ExercisePicker() {
           }
           renderItem={({ item: row }) =>
             row.kind === 'movement' ? (
-              <MovementHeader name={row.name} count={row.ways.length} open={row.open} onPress={() => filter.toggleMovement(row.name)} />
+              <MovementListRow
+                row={row}
+                onOpen={() => setChooser(row)}
+                onQuickAdd={() => toggle(row.last!.id)}
+                quickAddSelected={!replace && selected.includes(row.last?.id ?? '')}
+              />
             ) : (
-              renderRow(row.exercise, row.way)
+              renderRow(row.exercise)
             )
           }
         />
@@ -198,6 +212,19 @@ export default function ExercisePicker() {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+
+      <WayChooser
+        visible={chooser != null}
+        wayIds={chooser?.ways.map((w) => w.id) ?? []}
+        preset={chooser?.preset}
+        lastDone={lastDone}
+        actionLabel={replace ? 'Replace' : 'Add'}
+        onChoose={(id) => {
+          if (replace) void pickReplacement(id);
+          else setSelected((s) => (s.includes(id) ? s : [...s, id]));
+        }}
+        onClose={() => setChooser(null)}
+      />
 
       <ExercisePreviewSheet
         exercise={preview}

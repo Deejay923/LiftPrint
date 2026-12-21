@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Field, T } from '@/components/ui';
-import { MUSCLE_GROUP, seedAliases, type MuscleGroup } from '@/data/exercises';
+import { MUSCLE_GROUP, wayOf, type MuscleGroup } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
-import { matchesExercise } from '@/lib/exerciseSearch';
-import { movementRows } from '@/lib/movementRows';
+import { exerciseListRows, type ExerciseListRow } from '@/lib/exerciseSearch';
 import { radius, space, useTheme } from '@/theme';
 
 /** Search and muscle-group filters, shared by the picker and the Exercises library. */
@@ -27,42 +26,68 @@ export function FilterChip({ label, active, onPress }: { label: string; active: 
   );
 }
 
-export function useExerciseFilter(all: readonly ExerciseRow[]) {
+export function useExerciseFilter(all: readonly ExerciseRow[], lastDone: ReadonlyMap<string, number>) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
-  const shown = useMemo(
-    () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesExercise(e.name, e.primary_muscle, query, seedAliases(e.id)))),
-    [all, group, query],
-  );
-  // Movements ("Row · 7 ways") open in place; a search lists every match flat.
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const toggleMovement = (name: string) =>
-    setOpened((o) => {
-      const next = new Set(o);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  const rows = useMemo(() => movementRows(shown, opened, !query.trim()), [shown, opened, query]);
-  return { query, setQuery, group, setGroup, shown, rows, toggleMovement };
+  // The group chip narrows first; the engine caches per row object, so `all` keeps its objects.
+  const groupFiltered = useMemo(() => (group ? all.filter((e) => MUSCLE_GROUP[e.primary_muscle] === group) : all), [all, group]);
+  const rows = useMemo(() => exerciseListRows(groupFiltered, query, lastDone), [groupFiltered, query, lastDone]);
+  /** Exercises behind the rows (a movement row counts all its ways). */
+  const count = useMemo(() => rows.reduce((n, r) => n + (r.kind === 'movement' ? r.ways.length : 1), 0), [rows]);
+  return { query, setQuery, group, setGroup, rows, count };
 }
 
-/** A movement's row: its name and how many ways; tap to show or hide them. */
-export function MovementHeader({ name, count, open, onPress }: { name: string; count: number; open: boolean; onPress: () => void }) {
+/** The label of a movement row: "Row · 23 ways", or "Row · Cable · 3 ways" when a search scoped it. */
+export function movementRowTitle(row: MovementRow): string {
+  const preset = Object.values(row.preset);
+  return [row.name, ...(row.scoped ? preset : []), `${row.ways.length} ways`].join(' · ');
+}
+
+export type ListRow = ExerciseListRow<ExerciseRow>;
+export type MovementRow = Extract<ListRow, { kind: 'movement' }>;
+
+/**
+ * A movement's row: its name and how many ways. Tapping opens the way chooser; the + (only when
+ * one of its ways was done before) acts on the last-done way at once.
+ */
+export function MovementListRow({ row, onOpen, onQuickAdd, quickAddSelected }: { row: MovementRow; onOpen: () => void; onQuickAdd?: () => void; quickAddSelected?: boolean }) {
   const { c } = useTheme();
+  const title = movementRowTitle(row);
+  const lastLabel = row.last ? (wayOf(row.last.id)?.way.label ?? row.last.name) : null;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${name}, ${count} ways`}
-      testID="movement-row"
-      style={({ pressed }) => [styles.movement, { borderBottomColor: c.border, backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
-    >
-      <T weight="600" style={{ flex: 1 }}>
-        {name} · {count} ways
-      </T>
-      <T muted>{open ? '▴' : '▾'}</T>
-    </Pressable>
+    <View style={[styles.movement, { borderBottomColor: c.border }]}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. Choose a way`}
+        testID="movement-row"
+        style={({ pressed }) => [styles.movementMain, { backgroundColor: pressed ? c.surfaceAlt : 'transparent' }]}
+      >
+        <View style={{ flex: 1 }}>
+          <T weight="600">{title}</T>
+          {lastLabel ? (
+            <T variant="small" muted>
+              last: {lastLabel}
+            </T>
+          ) : null}
+        </View>
+        <T muted>▾</T>
+      </Pressable>
+      {row.last && onQuickAdd ? (
+        <Pressable
+          onPress={onQuickAdd}
+          accessibilityRole="button"
+          accessibilityLabel={`${quickAddSelected ? 'Remove' : 'Add'} ${row.last.name}`}
+          hitSlop={6}
+          testID="movement-quick-add"
+          style={[styles.quick, { backgroundColor: quickAddSelected ? c.accent : c.surfaceAlt }]}
+        >
+          <T weight="700" color={quickAddSelected ? c.accentText : c.accentInk}>
+            {quickAddSelected ? '✓' : '+'}
+          </T>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -113,6 +138,8 @@ export function PreviewButton({ name, onPress }: { name: string; onPress: () => 
 
 const styles = StyleSheet.create({
   chip: { borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, justifyContent: 'center' },
-  movement: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  movement: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
+  movementMain: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.sm },
+  quick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
   preview: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
