@@ -221,6 +221,16 @@ describe('built-in exercise library', () => {
     expect(movementOf('cable-y-raise')).toBe('Y-raise');
   });
 
+  it('places the back seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    for (const s of ['pendlay-row', 'meadows-row', 'inverted-row', 'lever-row-plate-loaded', 'machine-row-underhand', 'one-arm-underhand-row-plate-loaded']) {
+      expect(movementOf(s)).toBe('Row');
+    }
+    for (const s of ['dumbbell-pullover', 'rope-straight-arm-pulldown', 'plate-loaded-pullover']) expect(movementOf(s)).toBe('Pullover');
+    for (const s of ['cable-shrug', 'trap-bar-shrug', 'plate-loaded-shrug']) expect(movementOf(s)).toBe('Shrug');
+    expect(movementOf('loaded-hip-extension')).toBe('Back extension');
+  });
+
   it('finds Back Extension by its aliases', () => {
     const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
     for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);

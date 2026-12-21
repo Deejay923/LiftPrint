@@ -120,10 +120,15 @@ export const MOVEMENTS: Movement[] = [
   movement(
     'Row',
     [
-      eq(['Barbell', 'Dumbbell', 'Cable', 'T-bar', 'Machine', 'Plate-loaded']),
-      { id: 'style', label: 'Style', values: ['Bent-over', 'Seated', 'Chest-supported'], base: 'Bent-over' },
+      eq(['Barbell', 'Dumbbell', 'Cable', 'T-bar', 'Machine', 'Plate-loaded', 'Landmine', 'Bodyweight']),
+      {
+        id: 'style',
+        label: 'Style',
+        values: ['Bent-over', 'Seated', 'Chest-supported', 'Pendlay', 'Seal', 'Inverted', 'High', 'Low', 'Lever', 'Vertical', 'T-bar'],
+        base: 'Bent-over',
+      },
       arms,
-      { id: 'grip', label: 'Grip', values: ['Close', 'Wide'] },
+      { id: 'grip', label: 'Grip', values: ['Close', 'Wide', 'Overhand', 'Neutral', 'Underhand'] },
     ],
     [
       ['barbell-row', { equipment: 'Barbell', style: 'Bent-over', arms: 'Both arms' }],
@@ -135,6 +140,20 @@ export const MOVEMENTS: Movement[] = [
       ['chest-supported-row', { equipment: 'Dumbbell', style: 'Chest-supported', arms: 'Both arms' }],
       ['plate-loaded-chest-supported-row', { equipment: 'Plate-loaded', style: 'Chest-supported', arms: 'Both arms' }],
       ['wide-grip-seated-row', { equipment: 'Cable', style: 'Seated', arms: 'Both arms', grip: 'Wide' }],
+      ['pendlay-row', { equipment: 'Barbell', style: 'Pendlay', arms: 'Both arms' }],
+      ['seal-row', { equipment: 'Barbell', style: 'Seal', arms: 'Both arms' }],
+      ['meadows-row', { equipment: 'Landmine', style: 'Bent-over', arms: 'One arm' }],
+      ['inverted-row', { equipment: 'Bodyweight', style: 'Inverted', arms: 'Both arms' }],
+      ['high-row-plate-loaded', { equipment: 'Plate-loaded', style: 'High', arms: 'Both arms' }],
+      ['low-row-plate-loaded', { equipment: 'Plate-loaded', style: 'Low', arms: 'Both arms' }],
+      ['lever-row-plate-loaded', { equipment: 'Plate-loaded', style: 'Lever', arms: 'Both arms' }],
+      ['vertical-row-plate-loaded', { equipment: 'Plate-loaded', style: 'Vertical', arms: 'Both arms' }],
+      ['t-bar-row-plate-loaded', { equipment: 'Plate-loaded', style: 'T-bar', arms: 'Both arms' }],
+      ['one-arm-row-plate-loaded', { equipment: 'Plate-loaded', style: 'Seated', arms: 'One arm' }],
+      ['one-arm-underhand-row-plate-loaded', { equipment: 'Plate-loaded', style: 'Seated', arms: 'One arm', grip: 'Underhand' }],
+      ['machine-row-overhand', { equipment: 'Machine', style: 'Seated', arms: 'Both arms', grip: 'Overhand' }],
+      ['machine-row-neutral', { equipment: 'Machine', style: 'Seated', arms: 'Both arms', grip: 'Neutral' }],
+      ['machine-row-underhand', { equipment: 'Machine', style: 'Seated', arms: 'Both arms', grip: 'Underhand' }],
     ],
   ),
   movement(
@@ -186,9 +205,12 @@ export const MOVEMENTS: Movement[] = [
       ['dumbbell-rear-delt-row', { equipment: 'Dumbbell', arms: 'Both arms', style: 'Row' }],
     ],
   ),
-  movement('Pullover', [eq(['Machine', 'Cable'])], [
+  movement('Pullover', [eq(['Machine', 'Plate-loaded', 'Cable', 'Dumbbell']), { id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }], [
     ['machine-pullover', { equipment: 'Machine' }],
     ['straight-arm-pulldown', { equipment: 'Cable' }],
+    ['rope-straight-arm-pulldown', { equipment: 'Cable', handle: 'Rope' }],
+    ['dumbbell-pullover', { equipment: 'Dumbbell' }],
+    ['plate-loaded-pullover', { equipment: 'Plate-loaded' }],
   ]),
   movement(
     'Biceps curl',
@@ -312,11 +334,14 @@ export const MOVEMENTS: Movement[] = [
     ['lying-leg-curl', { position: 'Lying', legs: 'Both legs' }],
     ['single-leg-curl', { position: 'Seated', legs: 'One leg' }],
   ]),
-  movement('Shrug', [eq(['Dumbbell', 'Barbell', 'Smith machine', 'Machine'])], [
+  movement('Shrug', [eq(['Dumbbell', 'Barbell', 'Trap bar', 'Smith machine', 'Cable', 'Machine', 'Plate-loaded'])], [
     ['dumbbell-shrug', { equipment: 'Dumbbell' }],
     ['barbell-shrug', { equipment: 'Barbell' }],
     ['smith-shrug', { equipment: 'Smith machine' }],
     ['machine-shrug', { equipment: 'Machine' }],
+    ['cable-shrug', { equipment: 'Cable' }],
+    ['trap-bar-shrug', { equipment: 'Trap bar' }],
+    ['plate-loaded-shrug', { equipment: 'Plate-loaded' }],
   ]),
   movement('Crunch', [eq(['Cable', 'Machine'])], [
     ['cable-crunch', { equipment: 'Cable' }],
@@ -358,11 +383,12 @@ export const MOVEMENTS: Movement[] = [
     'Back extension',
     [
       { id: 'angle', label: 'Angle', values: ['45°', 'Horizontal'], base: '45°' },
-      { id: 'type', label: 'Type', values: ['Standard', 'Reverse hyper', 'Machine', 'Posterior chain'], base: 'Standard' },
+      { id: 'type', label: 'Type', values: ['Standard', 'Loaded', 'Reverse hyper', 'Machine', 'Posterior chain'], base: 'Standard' },
     ],
     [
       ['back-extension', { angle: '45°', type: 'Standard' }],
       ['horizontal-back-extension', { angle: 'Horizontal', type: 'Standard' }],
+      ['loaded-hip-extension', { angle: '45°', type: 'Loaded' }],
       ['reverse-hyper', { type: 'Reverse hyper' }],
       ['machine-back-extension', { type: 'Machine' }],
       ['posterior-chain-machine', { type: 'Posterior chain' }],
