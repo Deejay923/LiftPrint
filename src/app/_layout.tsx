@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '@/components/Dialog';
 import { Button, Card, Screen, T } from '@/components/ui';
@@ -38,7 +38,7 @@ export default function RootLayout() {
   }, [c.bg]);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb}>
           <SettingsProvider>
             <HealthProvider>
@@ -123,7 +123,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => logError('crash screen', error), [error]);
   const details = `${error.name}: ${error.message}\n\nLiftPrint ${appVersionLabel()}\n${deviceLabel()}\n\n${error.stack ?? ''}`;
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <Screen edges={['top', 'bottom']}>
         <T variant="heading">Something went wrong</T>
         <T muted>

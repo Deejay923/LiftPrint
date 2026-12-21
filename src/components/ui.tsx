@@ -15,7 +15,7 @@ import {
   type RefreshControlProps,
   type ScrollViewInstance,
 } from 'react-native';
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { cardSurface, font, fontFamily, radius, space, touch, useTheme } from '@/theme';
 
@@ -40,8 +40,17 @@ export function Screen({
 }) {
   const { c } = useTheme();
   const inner = [styles.screenContent, contentStyle];
+  // Padding from the insets hook, not <SafeAreaView>: that one draws its first frame unpadded and
+  // then jumps, so every tab flickered under the status bar the first time it opened.
+  const insets = useSafeAreaInsets();
+  const pad = {
+    paddingTop: edges.includes('top') ? insets.top : 0,
+    paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+    paddingLeft: edges.includes('left') ? insets.left : 0,
+    paddingRight: edges.includes('right') ? insets.right : 0,
+  };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
+    <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>
       {scroll ? (
         // Shrinks the scroll area above the keyboard, so the focused field can scroll into view;
         // the offset leaves a small gap between the field and the keyboard.
@@ -53,7 +62,7 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 

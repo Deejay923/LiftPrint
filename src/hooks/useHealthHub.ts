@@ -28,6 +28,10 @@ export function useHealthHub(date: string, day: HealthDay | null, updatedAt: Dat
       void load();
     }, [load]),
   );
+  // Also on mount: the Health tab mounts at launch (lazy: false), so the day is ready before the first tap.
+  useEffect(() => {
+    void load();
+  }, [load]);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
 
   const isToday = date === toLocalDate() && updatedAt != null && toLocalDate(updatedAt) === date;

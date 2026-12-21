@@ -30,6 +30,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Build every tab at launch, behind Today: a lazy tab drew empty on its first tap and then filled in.
+        lazy: false,
         tabBarActiveTintColor: c.accentInk,
         tabBarInactiveTintColor: c.textMuted,
         tabBarLabelStyle: { fontFamily, fontWeight: '500' },

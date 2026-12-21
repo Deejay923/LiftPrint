@@ -44,6 +44,11 @@ export default function Food() {
       void reload();
     }, [reload]),
   );
+  // Also on mount: the tabs mount at launch (lazy: false), so the day is ready before the first tap.
+  // From a promise callback, like the subscriptions: the hooks lint reads a direct call as a sync setState.
+  useEffect(() => {
+    void Promise.resolve().then(reload);
+  }, [reload]);
   useEffect(() => diaryEvents.subscribe(() => void reload()), [reload]);
 
   const mode = settings.nutritionMode;

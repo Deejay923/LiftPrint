@@ -166,6 +166,11 @@ export default function Progress() {
       void loadScore();
     }, [load, loadPhotos, loadScore]),
   );
+  // Also on mount: the tabs mount at launch (lazy: false), so the charts are ready before the first tap.
+  // From a promise callback, like the subscriptions: the hooks lint reads a direct call as a sync setState.
+  useEffect(() => {
+    void Promise.resolve().then(() => Promise.all([load(), loadPhotos(), loadScore()]));
+  }, [load, loadPhotos, loadScore]);
   useEffect(() => photoEvents.subscribe(() => void loadPhotos()), [loadPhotos]);
   // An undo or a health sync can change the data behind the charts and the scores.
   useEffect(() => {
