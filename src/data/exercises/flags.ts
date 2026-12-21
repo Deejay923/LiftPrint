@@ -21,7 +21,7 @@ export const COMPOUND_SLUGS = new Set<string>([
   'smith-split-squat',
   'pendulum-squat', 'belt-squat', 'v-squat', 'hip-hack-squat', 'reverse-v-squat', 'power-squat', 'ground-base-squat',
   'pendulum-reverse-lunge', 'pendulum-hip-press', 'neutral-grip-lat-pulldown', 'reverse-grip-lat-pulldown',
-  'weighted-pull-up', 'front-pulldown-plate-loaded', 'wide-pulldown-plate-loaded',
+  'front-pulldown-plate-loaded', 'wide-pulldown-plate-loaded',
   'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded', 'wide-grip-seated-row',
 ]);
 
@@ -53,7 +53,6 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'bench-dip': 'bodyweight_plus',
   'back-extension': 'bodyweight_plus',
   'horizontal-back-extension': 'bodyweight_plus',
-  'weighted-pull-up': 'bodyweight_plus',
   // Assistance is subtracted from body weight.
   'assisted-pull-up': 'assisted',
   'assisted-dip': 'assisted',

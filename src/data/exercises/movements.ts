@@ -79,7 +79,7 @@ export const MOVEMENTS: Movement[] = [
   movement(
     'Vertical pull',
     [
-      eq(['Cable', 'Machine', 'Plate-loaded', 'Bodyweight', 'Weighted', 'Assisted']),
+      eq(['Cable', 'Machine', 'Plate-loaded', 'Bodyweight', 'Assisted']),
       arms,
       { id: 'grip', label: 'Grip', values: ['Wide', 'Close', 'Neutral', 'Underhand'], base: 'Wide' },
     ],
@@ -93,7 +93,6 @@ export const MOVEMENTS: Movement[] = [
       ['assisted-pull-up', { equipment: 'Assisted', arms: 'Both arms', grip: 'Wide' }],
       ['neutral-grip-lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Neutral' }],
       ['reverse-grip-lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Underhand' }],
-      ['weighted-pull-up', { equipment: 'Weighted', arms: 'Both arms', grip: 'Wide' }],
       ['front-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'Both arms', grip: 'Neutral' }],
       ['wide-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'Both arms', grip: 'Wide' }],
       ['single-arm-front-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'One arm', grip: 'Neutral' }],

@@ -8,6 +8,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     secondary: ['biceps', 'upper_back'],
     equipment: 'bodyweight',
     logType: 'bodyweight_reps',
+    aliases: ['weighted pull-up', 'weighted pullup', 'belt pull-up'],
     steps: [
       'Hang from the bar with an overhand grip slightly wider than shoulder width.',
       'Pull your shoulder blades down, then drive your elbows toward your ribs.',
@@ -24,6 +25,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     secondary: ['biceps', 'upper_back'],
     equipment: 'bodyweight',
     logType: 'bodyweight_reps',
+    aliases: ['weighted chin-up', 'weighted chinup'],
     steps: [
       'Hang from the bar with an underhand grip about shoulder width.',
       'Pull your elbows down toward your sides.',
@@ -463,23 +465,6 @@ export const BACK_EXERCISES: SeedExercise[] = [
     ],
     cues: ['Elbows pull down and back', 'Chest up to meet the bar', 'Squeeze your lats at the bottom'],
     mistakes: ['Curling the bar with your biceps', 'Leaning far back', 'Cutting the stretch short'],
-  },
-  {
-    slug: 'weighted-pull-up',
-    name: 'Weighted Pull-Up',
-    primary: 'lats',
-    secondary: ['biceps', 'upper_back'],
-    equipment: 'bodyweight',
-    logType: 'bodyweight_reps',
-    aliases: ['weighted pullup', 'belt pull-up', 'added weight pull-up'],
-    steps: [
-      'Attach the weight with a dip belt or hold a dumbbell between your feet, then hang from the bar with an overhand grip slightly wider than shoulder width.',
-      'Pull your shoulder blades down, then drive your elbows toward your ribs.',
-      'Pull until your chin clears the bar.',
-      'Lower under control to a full hang. Log the added weight.',
-    ],
-    cues: ['Brace your core so the weight does not swing', 'Elbows down and back', 'Full hang between reps'],
-    mistakes: ['Kipping or swinging with the load', 'Half reps that stop short of the bottom', 'Adding weight before bodyweight reps are clean'],
   },
   {
     slug: 'front-pulldown-plate-loaded',
