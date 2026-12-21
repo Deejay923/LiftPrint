@@ -23,6 +23,10 @@ export const COMPOUND_SLUGS = new Set<string>([
   'pendulum-reverse-lunge', 'pendulum-hip-press', 'neutral-grip-lat-pulldown', 'reverse-grip-lat-pulldown',
   'front-pulldown-plate-loaded', 'wide-pulldown-plate-loaded',
   'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded', 'wide-grip-seated-row',
+  'plate-loaded-chest-press', 'wide-chest-press-plate-loaded', 'decline-chest-press-plate-loaded', 'standing-chest-press-plate-loaded',
+  'plate-loaded-incline-press', 'super-incline-press-plate-loaded', 'cable-chest-press', 'seated-cable-chest-press',
+  'single-arm-cable-chest-press', 'incline-push-up', 'cable-upright-row', 'barbell-upright-row', 'smith-upright-row',
+  'standing-dumbbell-press', 'push-press', 'landmine-press', 'plate-loaded-shoulder-press', 'viking-press', 'jammer-press',
 ]);
 
 /** One side at a time: logged as separate left and right reps. */
@@ -32,6 +36,7 @@ export const UNILATERAL_SLUGS = new Set<string>([
   'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
   'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat', 'cable-rear-delt-fly',
   'pendulum-reverse-lunge', 'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded',
+  'single-arm-cable-chest-press', 'landmine-press', 'lean-away-cable-lateral-raise',
 ]);
 
 /** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
@@ -47,6 +52,9 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'dumbbell-preacher-curl': 'total',
   // Body weight plus optional added weight (belt, vest, plate).
   'push-up': 'bodyweight_plus',
+  'incline-push-up': 'bodyweight_plus',
+  // A weight plate held in both hands: one load.
+  'plate-front-raise': 'total',
   dips: 'bodyweight_plus',
   'pull-up': 'bodyweight_plus',
   'chin-up': 'bodyweight_plus',

@@ -205,6 +205,22 @@ describe('built-in exercise library', () => {
     expect(label('reverse-grip-lat-pulldown')).toBe('Cable · Underhand');
   });
 
+  it('places the chest and shoulder seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    expect(movementOf('plate-loaded-chest-press')).toBe('Bench press');
+    expect(movementOf('super-incline-press-plate-loaded')).toBe('Incline press');
+    expect(movementOf('incline-cable-fly')).toBe('Chest fly');
+    expect(movementOf('single-arm-cable-chest-press')).toBe('Cable chest press');
+    expect(movementOf('incline-push-up')).toBe('Push-up');
+    expect(movementOf('push-up')).toBe('Push-up');
+    expect(movementOf('smith-upright-row')).toBe('Upright row');
+    expect(movementOf('front-raise')).toBe('Front raise');
+    expect(movementOf('viking-press')).toBe('Overhead press');
+    expect(movementOf('lean-away-cable-lateral-raise')).toBe('Lateral raise');
+    expect(movementOf('reverse-cable-crossover')).toBe('Rear delt');
+    expect(movementOf('cable-y-raise')).toBe('Y-raise');
+  });
+
   it('finds Back Extension by its aliases', () => {
     const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
     for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);
