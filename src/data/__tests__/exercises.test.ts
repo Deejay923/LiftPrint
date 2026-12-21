@@ -247,6 +247,23 @@ describe('built-in exercise library', () => {
     expect(movementOf('plate-loaded-seated-dip')).toBe('Dip');
   });
 
+  it('places the leg seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    expect(movementOf('vertical-leg-press')).toBe('Leg press');
+    for (const s of ['reverse-lunge', 'smith-reverse-lunge', 'machine-lunge', 'machine-step-up']) expect(movementOf(s)).toBe('Lunge');
+    expect(movementOf('stiff-legged-deadlift')).toBe('Romanian deadlift');
+    expect(movementOf('plate-loaded-deadlift')).toBe('Deadlift');
+    expect(movementOf('machine-glute-kickback')).toBe('Glute kickback');
+    for (const s of ['glute-bridge', 'single-leg-hip-thrust', 'kneeling-hip-thrust']) expect(movementOf(s)).toBe('Hip thrust');
+    for (const s of ['standing-leg-curl', 'nordic-curl', 'glute-ham-raise', 'assisted-nordic-curl']) expect(movementOf(s)).toBe('Leg curl');
+    expect(movementOf('donkey-calf-raise')).toBe('Calf raise');
+    expect(movementOf('machine-sissy-squat')).toBe('Sissy squat');
+    expect(movementOf('standing-cable-hip-abduction')).toBe('Hip abduction');
+    expect(movementOf('hip-abduction')).toBe('Hip abduction');
+    expect(movementOf('plate-loaded-leg-extension')).toBe('Leg extension');
+    expect(movementOf('machine-bulgarian-split-squat')).toBe('Split squat');
+  });
+
   it('finds Back Extension by its aliases', () => {
     const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
     for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);

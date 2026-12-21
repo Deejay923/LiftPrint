@@ -30,6 +30,8 @@ export const COMPOUND_SLUGS = new Set<string>([
   'lever-row-plate-loaded', 'vertical-row-plate-loaded', 't-bar-row-plate-loaded', 'one-arm-row-plate-loaded',
   'one-arm-underhand-row-plate-loaded', 'machine-row-overhand', 'machine-row-neutral', 'machine-row-underhand',
   'smith-close-grip-bench-press', 'jm-press', 'smith-jm-press', 'plate-loaded-seated-dip',
+  'horizontal-leg-press', 'vertical-leg-press', 'reverse-lunge', 'smith-reverse-lunge', 'machine-lunge', 'machine-step-up',
+  'stiff-legged-deadlift', 'glute-bridge', 'single-leg-hip-thrust', 'machine-bulgarian-split-squat', 'plate-loaded-deadlift',
   'standing-dumbbell-press', 'push-press', 'landmine-press', 'plate-loaded-shoulder-press', 'viking-press', 'jammer-press',
 ]);
 
@@ -41,6 +43,8 @@ export const UNILATERAL_SLUGS = new Set<string>([
   'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat', 'cable-rear-delt-fly',
   'pendulum-reverse-lunge', 'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded',
   'single-arm-cable-chest-press', 'landmine-press', 'meadows-row', 'one-arm-row-plate-loaded', 'one-arm-underhand-row-plate-loaded',
+  'machine-lunge', 'machine-step-up', 'machine-bulgarian-split-squat', 'cable-glute-kickback', 'machine-glute-kickback',
+  'single-leg-hip-thrust', 'kneeling-hip-thrust', 'standing-leg-curl', 'kneeling-leg-curl', 'standing-cable-hip-abduction',
   'bayesian-cable-curl', 'single-arm-machine-curl', 'hammer-preacher-curl', 'one-arm-overhead-cable-extension',
   'cable-triceps-kickback', 'dumbbell-triceps-kickback', 'single-arm-machine-triceps-extension', 'lean-away-cable-lateral-raise',
 ]);
@@ -62,6 +66,14 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'push-up': 'bodyweight_plus',
   'incline-push-up': 'bodyweight_plus',
   'inverted-row': 'bodyweight_plus',
+  'nordic-curl': 'bodyweight_plus',
+  'glute-ham-raise': 'bodyweight_plus',
+  'bodyweight-sissy-squat': 'bodyweight_plus',
+  'tibialis-raise': 'bodyweight_plus',
+  // One dumbbell on the hips.
+  'single-leg-hip-thrust': 'total',
+  // Assistance is subtracted from body weight.
+  'assisted-nordic-curl': 'assisted',
   // A weight plate held in both hands: one load.
   'plate-front-raise': 'total',
   dips: 'bodyweight_plus',

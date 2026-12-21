@@ -300,64 +300,99 @@ export const MOVEMENTS: Movement[] = [
   ),
   movement(
     'Lunge',
-    [{ id: 'style', label: 'Style', values: ['Walking', 'Step-up', 'Reverse'], base: 'Walking' }, eq(['Dumbbell', 'Plate-loaded'])],
+    [{ id: 'style', label: 'Style', values: ['Walking', 'Step-up', 'Reverse', 'Forward'], base: 'Walking' }, eq(['Dumbbell', 'Smith machine', 'Plate-loaded'])],
     [
       ['walking-lunge', { style: 'Walking', equipment: 'Dumbbell' }],
       ['step-up', { style: 'Step-up', equipment: 'Dumbbell' }],
       ['pendulum-reverse-lunge', { style: 'Reverse', equipment: 'Plate-loaded' }],
+      ['reverse-lunge', { style: 'Reverse', equipment: 'Dumbbell' }],
+      ['smith-reverse-lunge', { style: 'Reverse', equipment: 'Smith machine' }],
+      ['machine-lunge', { style: 'Forward', equipment: 'Plate-loaded' }],
+      ['machine-step-up', { style: 'Step-up', equipment: 'Plate-loaded' }],
     ],
   ),
   movement('Front squat', [eq(['Barbell'])], [['front-squat', { equipment: 'Barbell' }]]),
   movement(
     'Leg press',
-    [{ id: 'machine', label: 'Machine', values: ['Leg press', 'Hack squat'] }, legs],
+    [{ id: 'machine', label: 'Machine', values: ['Leg press', 'Horizontal', 'Vertical', 'Hack squat'] }, legs],
     [
       ['leg-press', { machine: 'Leg press', legs: 'Both legs' }],
+      ['horizontal-leg-press', { machine: 'Horizontal', legs: 'Both legs' }],
+      ['vertical-leg-press', { machine: 'Vertical', legs: 'Both legs' }],
       ['single-leg-press', { machine: 'Leg press', legs: 'One leg' }],
       ['hack-squat', { machine: 'Hack squat', legs: 'Both legs' }],
     ],
   ),
   movement(
     'Deadlift',
-    [eq(['Barbell', 'Trap bar']), { id: 'style', label: 'Style', values: ['Conventional', 'Sumo'], base: 'Conventional' }],
+    [eq(['Barbell', 'Trap bar', 'Plate-loaded']), { id: 'style', label: 'Style', values: ['Conventional', 'Sumo'], base: 'Conventional' }],
     [
       ['deadlift', { equipment: 'Barbell', style: 'Conventional' }],
       ['sumo-deadlift', { equipment: 'Barbell', style: 'Sumo' }],
       ['trap-bar-deadlift', { equipment: 'Trap bar', style: 'Conventional' }],
+      ['plate-loaded-deadlift', { equipment: 'Plate-loaded', style: 'Conventional' }],
     ],
   ),
-  movement('Romanian deadlift', [eq(['Barbell', 'Dumbbell', 'Smith machine']), legs], [
-    ['romanian-deadlift', { equipment: 'Barbell', legs: 'Both legs' }],
-    ['dumbbell-romanian-deadlift', { equipment: 'Dumbbell', legs: 'Both legs' }],
-    ['smith-romanian-deadlift', { equipment: 'Smith machine', legs: 'Both legs' }],
-    ['single-leg-rdl', { equipment: 'Dumbbell', legs: 'One leg' }],
-  ]),
-  movement('Hip thrust', [eq(['Barbell', 'Machine', 'Plate-loaded', 'Smith machine'])], [
-    ['hip-thrust', { equipment: 'Barbell' }],
-    ['machine-hip-thrust', { equipment: 'Machine' }],
-    ['smith-hip-thrust', { equipment: 'Smith machine' }],
-    ['pendulum-hip-press', { equipment: 'Plate-loaded' }],
-  ]),
-  movement('Split squat', [eq(['Dumbbell', 'Smith machine'])], [
+  movement(
+    'Romanian deadlift',
+    [eq(['Barbell', 'Dumbbell', 'Smith machine']), legs, { id: 'style', label: 'Style', values: ['Romanian', 'Stiff-legged'], base: 'Romanian' }],
+    [
+      ['romanian-deadlift', { equipment: 'Barbell', legs: 'Both legs', style: 'Romanian' }],
+      ['dumbbell-romanian-deadlift', { equipment: 'Dumbbell', legs: 'Both legs', style: 'Romanian' }],
+      ['smith-romanian-deadlift', { equipment: 'Smith machine', legs: 'Both legs', style: 'Romanian' }],
+      ['single-leg-rdl', { equipment: 'Dumbbell', legs: 'One leg', style: 'Romanian' }],
+      ['stiff-legged-deadlift', { equipment: 'Barbell', legs: 'Both legs', style: 'Stiff-legged' }],
+    ],
+  ),
+  movement(
+    'Hip thrust',
+    [
+      eq(['Barbell', 'Dumbbell', 'Machine', 'Plate-loaded', 'Smith machine']),
+      { id: 'position', label: 'Position', values: ['Bench', 'Floor', 'Kneeling'], base: 'Bench' },
+      legs,
+    ],
+    [
+      ['hip-thrust', { equipment: 'Barbell', position: 'Bench', legs: 'Both legs' }],
+      ['machine-hip-thrust', { equipment: 'Machine', position: 'Bench', legs: 'Both legs' }],
+      ['smith-hip-thrust', { equipment: 'Smith machine', position: 'Bench', legs: 'Both legs' }],
+      ['pendulum-hip-press', { equipment: 'Plate-loaded', position: 'Bench', legs: 'Both legs' }],
+      ['glute-bridge', { equipment: 'Barbell', position: 'Floor', legs: 'Both legs' }],
+      ['single-leg-hip-thrust', { equipment: 'Dumbbell', position: 'Bench', legs: 'One leg' }],
+      ['kneeling-hip-thrust', { equipment: 'Machine', position: 'Kneeling', legs: 'One leg' }],
+    ],
+  ),
+  movement('Split squat', [eq(['Dumbbell', 'Smith machine', 'Plate-loaded'])], [
     ['bulgarian-split-squat', { equipment: 'Dumbbell' }],
     ['smith-split-squat', { equipment: 'Smith machine' }],
+    ['machine-bulgarian-split-squat', { equipment: 'Plate-loaded' }],
   ]),
   movement(
     'Calf raise',
-    [eq(['Machine', 'Smith machine', 'Dumbbell']), { id: 'position', label: 'Position', values: ['Standing', 'Seated', 'Leg press'], base: 'Standing' }, legs],
+    [eq(['Machine', 'Smith machine', 'Dumbbell']), { id: 'position', label: 'Position', values: ['Standing', 'Seated', 'Leg press', 'Donkey', 'Horizontal'], base: 'Standing' }, legs],
     [
       ['standing-calf-raise', { equipment: 'Machine', position: 'Standing', legs: 'Both legs' }],
       ['seated-calf-raise', { equipment: 'Machine', position: 'Seated', legs: 'Both legs' }],
       ['leg-press-calf-raise', { equipment: 'Machine', position: 'Leg press', legs: 'Both legs' }],
       ['smith-calf-raise', { equipment: 'Smith machine', position: 'Standing', legs: 'Both legs' }],
       ['single-leg-calf-raise', { equipment: 'Dumbbell', position: 'Standing', legs: 'One leg' }],
+      ['donkey-calf-raise', { equipment: 'Machine', position: 'Donkey', legs: 'Both legs' }],
+      ['horizontal-calf-press', { equipment: 'Machine', position: 'Horizontal', legs: 'Both legs' }],
     ],
   ),
-  movement('Leg curl', [{ id: 'position', label: 'Position', values: ['Seated', 'Lying'], base: 'Seated' }, legs], [
-    ['leg-curl', { position: 'Seated', legs: 'Both legs' }],
-    ['lying-leg-curl', { position: 'Lying', legs: 'Both legs' }],
-    ['single-leg-curl', { position: 'Seated', legs: 'One leg' }],
-  ]),
+  movement(
+    'Leg curl',
+    [{ id: 'position', label: 'Position', values: ['Seated', 'Lying', 'Standing', 'Kneeling', 'Nordic', 'Assisted nordic', 'Glute-ham'], base: 'Seated' }, legs],
+    [
+      ['leg-curl', { position: 'Seated', legs: 'Both legs' }],
+      ['lying-leg-curl', { position: 'Lying', legs: 'Both legs' }],
+      ['single-leg-curl', { position: 'Seated', legs: 'One leg' }],
+      ['standing-leg-curl', { position: 'Standing', legs: 'One leg' }],
+      ['kneeling-leg-curl', { position: 'Kneeling', legs: 'One leg' }],
+      ['nordic-curl', { position: 'Nordic', legs: 'Both legs' }],
+      ['assisted-nordic-curl', { position: 'Assisted nordic', legs: 'Both legs' }],
+      ['glute-ham-raise', { position: 'Glute-ham', legs: 'Both legs' }],
+    ],
+  ),
   movement('Shrug', [eq(['Dumbbell', 'Barbell', 'Trap bar', 'Smith machine', 'Cable', 'Machine', 'Plate-loaded'])], [
     ['dumbbell-shrug', { equipment: 'Dumbbell' }],
     ['barbell-shrug', { equipment: 'Barbell' }],
@@ -376,10 +411,29 @@ export const MOVEMENTS: Movement[] = [
     ['kettlebell-farmers-carry', { equipment: 'Kettlebell' }],
     ['sandbag-carry', { equipment: 'Sandbag' }],
   ]),
-  movement('Leg extension', [legs], [
+  movement('Leg extension', [eq(['Machine', 'Plate-loaded']), legs], [
     ['leg-extension', { legs: 'Both legs' }],
     ['single-leg-extension', { legs: 'One leg' }],
+    ['plate-loaded-leg-extension', { equipment: 'Plate-loaded', legs: 'Both legs' }],
   ]),
+  movement('Glute kickback', [eq(['Cable', 'Machine'])], [
+    ['cable-glute-kickback', { equipment: 'Cable' }],
+    ['machine-glute-kickback', { equipment: 'Machine' }],
+  ]),
+  movement('Sissy squat', [eq(['Bodyweight', 'Machine'])], [
+    ['bodyweight-sissy-squat', { equipment: 'Bodyweight' }],
+    ['machine-sissy-squat', { equipment: 'Machine' }],
+  ]),
+  movement(
+    'Hip abduction',
+    [{ id: 'position', label: 'Position', values: ['Seated', 'Standing', 'Lying'], base: 'Seated' }, eq(['Machine', 'Cable'])],
+    [
+      ['hip-abduction', { position: 'Seated', equipment: 'Machine' }],
+      ['standing-hip-abduction', { position: 'Standing', equipment: 'Machine' }],
+      ['lying-hip-abduction', { position: 'Lying', equipment: 'Machine' }],
+      ['standing-cable-hip-abduction', { position: 'Standing', equipment: 'Cable' }],
+    ],
+  ),
   movement('Close-grip bench press', [eq(['Barbell', 'Smith machine'])], [
     ['close-grip-bench-press', { equipment: 'Barbell' }],
     ['smith-close-grip-bench-press', { equipment: 'Smith machine' }],
@@ -434,7 +488,7 @@ export const MOVEMENTS: Movement[] = [
  * new seed has to be placed on purpose.
  */
 export const STANDALONE_SLUGS = new Set<string>([
-  'bench-dip', 'rack-pull', 'good-morning', 'hip-abduction', 'hip-adduction',
+  'bench-dip', 'rack-pull', 'good-morning', 'hip-adduction', 'tibialis-raise', 'cable-pull-through',
   'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
   'dead-bug', 'rotary-torso-machine',
 ]);
