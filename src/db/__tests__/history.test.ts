@@ -5,6 +5,7 @@ import { seedExerciseId } from '@/data/exercises';
 import { createTestDb } from '@/test/nodeDb';
 
 import { exerciseHistory, listWorkouts, prCountsFor, workoutCountsByMonth, workoutPrs } from '../history';
+import { lastDoneByExercise } from '../exercises';
 import { startFromWorkout } from '../routines';
 import { migrateDb } from '../schema';
 import {
@@ -265,5 +266,16 @@ describe('startFromWorkout (Repeat)', () => {
       [0, 100, 5],
       [0, 100, 5],
     ]);
+  });
+});
+
+describe('lastDoneByExercise', () => {
+  it('maps each exercise to the start of its latest finished workout', async () => {
+    const db = await freshDb();
+    await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
+    await logged(db, '2026-03-08T10:00:00Z', [[105, 5]]);
+    const m = await lastDoneByExercise(db);
+    expect(m.get(BENCH)).toBe(Date.parse('2026-03-08T10:00:00Z'));
+    expect(m.size).toBe(1);
   });
 });

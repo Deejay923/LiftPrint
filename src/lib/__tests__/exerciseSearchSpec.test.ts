@@ -162,8 +162,14 @@ describe('search spec: the 1.1-1.6 seeds', () => {
     for (const other of ['pendulum-reverse-lunge', 'pendulum-hip-press']) expect(order).toContain(id(other));
   });
 
-  it('"pend" (still typing) → Pendulum Squat first: it names its Pendulum axis value', () => {
-    expectExercise(rowsFor('pend')[0], 'pendulum-squat');
+  it('"pend" (still typing) is ambiguous: Pendlay Row and Pendulum Squat both lead (name order), "pendu" settles it', () => {
+    // Both name a style/machine axis value starting "pend" and tie on every rule but the name.
+    // No tie-break heuristic: one more letter decides.
+    const top2 = rowsFor('pend')
+      .slice(0, 2)
+      .map((r) => (r.kind === 'exercise' ? r.exercise.id : r.name));
+    expect(top2).toEqual([id('pendlay-row'), id('pendulum-squat')]);
+    expectExercise(rowsFor('pendu')[0], 'pendulum-squat');
   });
 
   it('"plate loaded row" and "plate-loaded row" → Row scoped to the 8 plate-loaded rows', () => {
