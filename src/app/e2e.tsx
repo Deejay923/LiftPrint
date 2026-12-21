@@ -3,6 +3,8 @@ import { openDatabaseAsync, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 
 import { Screen, T } from '@/components/ui';
+import { setFakeHealth } from '@/health/fakeHealth';
+import { useHealthOnFocus } from '@/health/HealthContext';
 import { exportBackup, importBackup } from '@/db/backup';
 import { migrateDb } from '@/db/schema';
 import { saveSettings } from '@/db/settings';
@@ -34,7 +36,8 @@ const BUILDERS: Record<string, (db: Db) => Promise<void>> = {
  * carrying on with the old data.
  */
 export default function E2eSeed() {
-  const { state } = useLocalSearchParams<{ state?: string }>();
+  const { state, health: fakeHealth } = useLocalSearchParams<{ state?: string; health?: string }>();
+  const health = useHealthOnFocus();
   const db = useSQLiteContext();
   const { reload } = useSettings();
   const aw = useActiveWorkout();
@@ -49,14 +52,21 @@ export default function E2eSeed() {
       return;
     }
     (async () => {
-      const build = BUILDERS[state ?? ''];
-      if (!build) throw new Error(`Unknown state "${state}". Use ${Object.keys(BUILDERS).join(', ')}.`);
-      const mem = await openDatabaseAsync(':memory:');
-      try {
-        await build(mem);
-        await importBackup(db, await exportBackup(mem), 'replace');
-      } finally {
-        await mem.closeAsync();
+      if (state) {
+        const build = BUILDERS[state];
+        if (!build) throw new Error(`Unknown state "${state}". Use ${Object.keys(BUILDERS).join(', ')}.`);
+        const mem = await openDatabaseAsync(':memory:');
+        try {
+          await build(mem);
+          await importBackup(db, await exportBackup(mem), 'replace');
+        } finally {
+          await mem.closeAsync();
+        }
+      }
+      // health=1 (with or without a state): answer the Health Connect reads from src/health/fakeHealth.ts and sync now.
+      if (fakeHealth === '1') {
+        setFakeHealth(true);
+        await health.syncNow();
       }
       // Same refresh as Profile → Import backup.
       await reload();
@@ -64,7 +74,7 @@ export default function E2eSeed() {
       photoEvents.emit();
       router.replace('/');
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [db, state, reload, aw]);
+  }, [db, state, fakeHealth, reload, aw, health]);
 
   return (
     <Screen>

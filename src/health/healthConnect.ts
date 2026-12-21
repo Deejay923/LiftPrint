@@ -25,6 +25,7 @@ import type { RecordResult } from 'react-native-health-connect';
 
 import { parseLocalDate, toLocalDate, addDays } from '@/lib/dates';
 import { logError } from '@/lib/errorLog';
+import { FAKE_TYPES, fakeHealthOn, fakeHeart, fakeOxygen, fakeSessions, fakeSleep } from '@/health/fakeHealth';
 import type { WatchSessionInput } from '@/db/watchSessions';
 import type { SleepSessionLike } from '@/lib/health';
 
@@ -106,6 +107,14 @@ export function hasHistoryPermission(granted: { accessType?: string; recordType?
 }
 
 export async function getHealthStatus(): Promise<HealthStatus> {
+  const real = await getRealHealthStatus();
+  if (!fakeHealthOn()) return real;
+  // Test mode: whatever the emulator really grants, plus the types the fake answers for.
+  const granted = real.kind === 'available' ? real.granted : [];
+  return { kind: 'available', granted: [...new Set([...granted, ...FAKE_TYPES])], history: true };
+}
+
+async function getRealHealthStatus(): Promise<HealthStatus> {
   if (Platform.OS !== 'android') return { kind: 'unavailable' };
   try {
     const sdk = await getSdkStatus();
@@ -193,6 +202,7 @@ export async function readWeightHistory(since: Date, now = new Date()): Promise<
 
 /** Sleep sessions that overlap [since, now], for sleepByWakeDate. Null when it can't be read. */
 export async function readSleepSessions(since: Date, now = new Date()): Promise<SleepSessionLike[] | null> {
+  if (fakeHealthOn()) return fakeSleep().filter((s) => Date.parse(s.endTime) >= since.getTime() && Date.parse(s.startTime) <= now.getTime());
   const records = await readAllRecords('SleepSession', since, now);
   return records && records.map((r) => ({ startTime: r.startTime, endTime: r.endTime, stages: r.stages }));
 }
@@ -221,6 +231,7 @@ export async function readBodyMass(
 
 /** Workouts logged in Health Connect (by a watch or another app) that overlap [since, now]. Null when it can't be read. */
 export async function readExerciseSessions(since: Date, now = new Date()): Promise<WatchSessionInput[] | null> {
+  if (fakeHealthOn()) return fakeSessions().filter((s) => Date.parse(s.endTime) >= since.getTime() && Date.parse(s.startTime) <= now.getTime());
   const records = await readAllRecords('ExerciseSession', since, now);
   return (
     records &&
@@ -249,6 +260,7 @@ export interface HeartBucket {
  * average, max per bucket). Never raw samples: a watch writes thousands a day. Empty when there's none.
  */
 export async function readHeartBuckets(start: Date, end: Date, minutes: number): Promise<HeartBucket[] | null> {
+  if (fakeHealthOn()) return fakeHeart(start, end, minutes);
   const res = await safe(() =>
     aggregateGroupByDuration({
       recordType: 'HeartRate',
@@ -268,6 +280,7 @@ export async function readHeartBuckets(start: Date, end: Date, minutes: number):
 
 /** Blood oxygen readings (percent) inside [start, end]. Null when it can't be read. */
 export async function readOxygen(start: Date, end: Date): Promise<{ value: number; time: string }[] | null> {
+  if (fakeHealthOn()) return fakeOxygen().filter((r) => Date.parse(r.time) >= start.getTime() && Date.parse(r.time) <= end.getTime());
   const records = await safe(() =>
     readRecords('OxygenSaturation', {
       timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },

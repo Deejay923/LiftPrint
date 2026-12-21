@@ -23,6 +23,15 @@ appId: com.dj923.fitnessapp
       android.permission.health.READ_EXERCISE: allow
       android.permission.health.READ_DISTANCE: allow
       android.permission.health.READ_LEAN_BODY_MASS: allow
+# The emulator's Health Connect has no workouts, heart rate, oxygen or sleep stages. The test link
+# answers those reads from src/health/fakeHealth.ts (emulator only) and syncs, so the sync, the
+# cards and the graphs below run on data this flow knows: Thu 26 Nov has a 40-min walk and a 20-min
+# Sauna, a night of 7 h 28 min with stages and oxygen 94–97%; Wed 25 Nov has a session inside DEMO Pull.
+- openLink: fitnessapp://e2e?health=1
+- extendedWaitUntil:
+    visible:
+      id: "calorie-ring"
+    timeout: 30000
 # Today's Activity card opens the Health tab.
 - scrollUntilVisible:
     element:
@@ -50,8 +59,95 @@ appId: com.dj923.fitnessapp
     id: "health-age-body_fat_pct"
     text: "3 days earlier"
 
-# The Workouts card (watch sessions) needs real Health Connect sessions; a sync deletes stored ones
-# Health Connect doesn't report, so it's checked on the Pixel, not here.
+# Watch sessions of the day: the walk counts, the Sauna is under 30 minutes.
+- scrollUntilVisible:
+    element:
+      id: "health-workouts"
+- assertVisible: ".*Counts toward your weekly workouts.*"
+- assertVisible: ".*Doesn't count \\(under 30 min\\).*"
+- assertVisible: ".*♥ .* avg · .* peak.*"
+# "Don't count" by title: the Sauna row says why, and Count again undoes it.
+- tapOn: ".*Sauna ›.*"
+- tapOn: "Don't count Sauna sessions"
+- assertVisible: ".*Doesn't count \\(Sauna sessions are left out\\).*"
+- tapOn: ".*Sauna ›.*"
+- tapOn: "Count Sauna sessions again"
+- assertVisible: ".*Doesn't count \\(under 30 min\\).*"
+
+# Lean mass detail lists body fat, water and bone mass.
+- scrollUntilVisible:
+    element:
+      id: "health-open-lean_mass_kg"
+- tapOn:
+    id: "health-open-lean_mass_kg"
+- assertVisible:
+    id: "metric-composition"
+- assertVisible: "Body water"
+- assertVisible: "Bone mass"
+- back
+
+# Resting heart rate detail draws the day's heart rate.
+- scrollUntilVisible:
+    element:
+      id: "health-open-resting_hr"
+    direction: UP
+- tapOn:
+    id: "health-open-resting_hr"
+- scrollUntilVisible:
+    element:
+      id: "heart-chart"
+- assertVisible:
+    id: "metric-heart"
+- back
+
+# Sleep detail: the night's stages and the oxygen readings inside it.
+- scrollUntilVisible:
+    element:
+      id: "health-open-sleep_min"
+    direction: UP
+- tapOn:
+    id: "health-open-sleep_min"
+- scrollUntilVisible:
+    element:
+      id: "sleep-stages"
+- assertVisible: "Deep .*"
+- assertVisible: "REM .*"
+- assertVisible:
+    id: "metric-spo2"
+    text: "Blood oxygen: 94.97% .*"
+- back
+
+# The day before: the watch session that is the same effort as DEMO Pull shows once, as the workout.
+- scrollUntilVisible:
+    element:
+      id: "date-prev"
+    direction: UP
+- tapOn:
+    id: "date-prev"
+- scrollUntilVisible:
+    element:
+      id: "health-workouts"
+- assertVisible: ".*DEMO Pull ›.*"
+- assertVisible: ".*watch recorded it too.*"
+- assertNotVisible:
+    id: "watch-session"
+- tapOn: ".*DEMO Pull ›.*"
+# The past workout carries the heart rate: whole workout and per exercise.
+- assertVisible:
+    id: "workout-heart"
+- scrollUntilVisible:
+    element:
+      id: "exercise-hr"
+- back
+- scrollUntilVisible:
+    element:
+      id: "date-next"
+    direction: UP
+- tapOn:
+    id: "date-next"
+- assertVisible:
+    id: "health-value-steps"
+    text: "9,500 steps"
 
 # Edit cards lists only what has data; hide Sleep.
 - scrollUntilVisible:
