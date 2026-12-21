@@ -63,6 +63,10 @@ appId: com.dj923.fitnessapp
 - scrollUntilVisible:
     element:
       id: "health-workouts"
+# The card header shows before its rows do: scroll to the last row too.
+- scrollUntilVisible:
+    element:
+      text: ".*Sauna ›.*"
 - assertVisible: ".*Counts toward your weekly workouts.*"
 - assertVisible: ".*Doesn't count \\(under 30 min\\).*"
 - assertVisible: ".*♥ .* avg · .* peak.*"
@@ -126,7 +130,7 @@ appId: com.dj923.fitnessapp
     id: "date-prev"
 - scrollUntilVisible:
     element:
-      id: "health-workouts"
+      text: ".*DEMO Pull ›.*"
 - assertVisible: ".*DEMO Pull ›.*"
 - assertVisible: ".*watch recorded it too.*"
 - assertNotVisible:
