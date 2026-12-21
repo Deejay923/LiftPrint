@@ -910,7 +910,9 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['triceps', 'abs'],
     equipment: 'cable',
-    aliases: ['rope pulldown', 'rope lat prayer', 'rope straight arm'],
+    // Not 'rope pulldown': its name already has both words, and that exact phrase belongs to the
+    // rope pushdown (what gym-goers call it), so an exact alias match puts the pushdown first.
+    aliases: ['rope lat prayer', 'rope straight arm'],
     steps: [
       'Attach a rope to a high pulley, stand a step back and hold the ends with your arms out in front, slightly above your head.',
       'Hinge forward slightly with your arms nearly straight.',

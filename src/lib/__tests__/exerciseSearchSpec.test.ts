@@ -1,0 +1,350 @@
+/**
+ * SPEC for the exercise search (plan movement-axes.md, pass 0, written by Opus).
+ *
+ * These expectations are the spec: pass 1 makes them pass WITHOUT editing them. If one looks
+ * wrong, stop and ask; don't change the expectation to match the code.
+ *
+ * Matching
+ * - An exercise's search text: its name, its movement's name, its axis values (except "Both
+ *   arms" / "Both legs", which add nothing), its aliases, and its primary muscle (the muscle as
+ *   whole words only, as matchesExercise does today, so "ab" doesn't pull in Abductors by label).
+ * - Normalise both sides: lower case, punctuation and hyphens to spaces ("Pull-Up" → "pull up").
+ * - Synonyms, both ways: one = single = 1 = unilateral; db = dumbbell; bb = barbell;
+ *   ez = e-z; fly = flye = flyes = flies; pulldown = pull-down = pull down;
+ *   pushdown = push-down = push down = pressdown; rdl = romanian deadlift; ohp = overhead press.
+ * - Plurals: a trailing s / es is dropped on both sides ("raises", "curls", "delts").
+ * - Every query word must be the START of some word in the search text (word prefix, so "pend"
+ *   finds Pendulum while typing, but "arm" doesn't find "Farmer's"). Muscle words: whole words.
+ *
+ * Ranking (rankExercises; a movement row takes the place of its best way), first rule first:
+ * 1. Exact: the whole query equals the name, an alias or the movement name (normalised).
+ * 2. More query words matched by the movement's name ("incline db": Incline press beats the
+ *    incline fly, curl and Y-raise, which match "incline" only as an axis value or name word).
+ * 3. The movement's name fully covered by the query ("cable row": Row beats Upright row).
+ * 4. More of the exercise's axis values named by the query (most specific first).
+ * 5. Matched without needing an alias beats alias-only ("1 arm lateral": the lateral raises
+ *    beat every "iso lateral" brand alias).
+ * 6. Exercise name, case-insensitive (localeCompare).
+ *
+ * With no query, rows are sorted by the name they show (movement name or exercise name),
+ * lower-cased, with localeCompare.
+ *
+ * Rows (exerciseListRows)
+ * - One matching way of a movement: that exercise alone, one tap, no movement row.
+ * - Several: one movement row with those ways. scoped = some of the movement's ways in `all`
+ *   didn't match. preset = the axis values the query named that every way in the row shares.
+ * - A custom exercise (no movement) is always an exercise row, found by name and muscle.
+ */
+import { MOVEMENTS, SEED_EXERCISES, seedExerciseId, type Muscle } from '@/data/exercises';
+import { exerciseListRows, rankExercises, type ExerciseListRow, type SearchExercise } from '@/lib/exerciseSearch';
+
+const id = seedExerciseId;
+const ALL: SearchExercise[] = SEED_EXERCISES.map((s) => ({ id: id(s.slug), name: s.name, primary_muscle: s.primary }));
+type Row = ExerciseListRow<SearchExercise>;
+
+function waysOf(movement: string): string[] {
+  const m = MOVEMENTS.find((x) => x.name === movement);
+  if (!m) throw new Error(`no movement ${movement}`);
+  return m.options.map((o) => id(o.slug)).sort();
+}
+
+function expectExercise(row: Row | undefined, slug: string) {
+  expect(row).toBeDefined();
+  expect(row!.kind).toBe('exercise');
+  if (row!.kind === 'exercise') expect(row!.exercise.id).toBe(id(slug));
+}
+
+function expectMovement(row: Row | undefined, name: string, want: { scoped: boolean; ways: string[]; preset: Record<string, string> }) {
+  expect(row).toBeDefined();
+  expect(row!.kind).toBe('movement');
+  if (row!.kind !== 'movement') return;
+  expect(row!.name).toBe(name);
+  expect(row!.scoped).toBe(want.scoped);
+  expect(row!.ways.map((w) => w.id).sort()).toEqual(want.ways.slice().sort());
+  expect(row!.preset).toEqual(want.preset);
+}
+
+/** No exercise row may repeat a way that a movement row in the same list already holds. */
+function expectNoWayListedTwice(rows: Row[]) {
+  const inMovement = new Set(rows.flatMap((r) => (r.kind === 'movement' ? r.ways.map((w) => w.id) : [])));
+  for (const r of rows) if (r.kind === 'exercise') expect(inMovement.has(r.exercise.id)).toBe(false);
+}
+
+const rowsFor = (q: string, lastDone?: ReadonlyMap<string, number>) => exerciseListRows(ALL, q, lastDone);
+const ids = (q: string) => rankExercises(ALL, q).map((e) => e.id);
+
+describe('search spec: the queries from plan section 3', () => {
+  it('"single arm delt fly" → Rear Delt Fly (Cable) alone, one tap', () => {
+    const rows = rowsFor('single arm delt fly');
+    expectExercise(rows[0], 'cable-rear-delt-fly');
+    expect(rows.some((r) => r.kind === 'movement')).toBe(false);
+  });
+
+  it('"1 arm lateral" → Lateral raise scoped to the one-arm ways, ahead of the "iso lateral" aliases', () => {
+    const rows = rowsFor('1 arm lateral');
+    expectMovement(rows[0], 'Lateral raise', {
+      scoped: true,
+      ways: ['single-arm-lateral-raise', 'cable-lateral-raise', 'lean-away-cable-lateral-raise'].map(id),
+      preset: { arms: 'One arm' },
+    });
+    // The one-arm plate-loaded pulldowns only match "lateral" through "iso lateral" aliases.
+    expect(ids('1 arm lateral')).toContain(id('single-arm-front-pulldown-plate-loaded'));
+  });
+
+  it('"rope pulldown" → Triceps Pushdown (Rope) first (exact alias), then the rope straight-arm pulldown', () => {
+    const rows = rowsFor('rope pulldown');
+    expectExercise(rows[0], 'rope-pushdown');
+    expectExercise(rows[1], 'rope-straight-arm-pulldown');
+  });
+
+  it('"wide cable row" → Wide-Grip Seated Row (Cable) alone', () => {
+    const rows = rowsFor('wide cable row');
+    expectExercise(rows[0], 'wide-grip-seated-row');
+    expect(rows.some((r) => r.kind === 'movement' && r.name === 'Row')).toBe(false);
+  });
+
+  it('"db rdl" → Romanian deadlift scoped to the two dumbbell ways, Dumbbell preset', () => {
+    expectMovement(rowsFor('db rdl')[0], 'Romanian deadlift', {
+      scoped: true,
+      ways: ['dumbbell-romanian-deadlift', 'single-leg-rdl'].map(id),
+      // "rdl" names the Romanian style too (both ways have it; the stiff-legged one doesn't).
+      preset: { equipment: 'Dumbbell', style: 'Romanian' },
+    });
+  });
+
+  it('"one leg press" → Single-Leg Press (Machine) alone', () => {
+    expectExercise(rowsFor('one leg press')[0], 'single-leg-press');
+  });
+
+  it('"row" → the full Row movement first, none of its ways listed flat', () => {
+    const rows = rowsFor('row');
+    expectMovement(rows[0], 'Row', { scoped: false, ways: waysOf('Row'), preset: {} });
+    expectNoWayListedTwice(rows);
+    // Other movements with "row" in the name still show (Upright row as its own movement row).
+    expect(rows.some((r) => r.kind === 'movement' && r.name === 'Upright row')).toBe(true);
+  });
+
+  it('"rear delt" → the full Rear delt movement first', () => {
+    const rows = rowsFor('rear delt');
+    expectMovement(rows[0], 'Rear delt', { scoped: false, ways: waysOf('Rear delt'), preset: {} });
+    // The Y-raises are rear-delt work by muscle, so they show too, after it.
+    expect(rows.some((r) => r.kind === 'movement' && r.name === 'Y-raise')).toBe(true);
+  });
+
+  it('"incline db" → Incline Press (Dumbbell) alone, ahead of the incline fly, curl and Y-raise', () => {
+    const rows = rowsFor('incline db');
+    expectExercise(rows[0], 'incline-dumbbell-press');
+    const order = ids('incline db');
+    for (const other of ['incline-dumbbell-fly', 'incline-dumbbell-curl', 'incline-dumbbell-y-raise']) {
+      expect(order).toContain(id(other));
+      expect(order.indexOf(id('incline-dumbbell-press'))).toBeLessThan(order.indexOf(id(other)));
+    }
+  });
+
+  it('"cable row" → Row scoped to the 3 cable rows (wide grip included), Cable preset, ahead of Upright Row (Cable)', () => {
+    const rows = rowsFor('cable row');
+    expectMovement(rows[0], 'Row', {
+      scoped: true,
+      ways: ['seated-cable-row', 'single-arm-cable-row', 'wide-grip-seated-row'].map(id),
+      preset: { equipment: 'Cable' },
+    });
+    const upright = rows.findIndex((r) => r.kind === 'exercise' && r.exercise.id === id('cable-upright-row'));
+    expect(upright).toBeGreaterThan(0);
+    expectNoWayListedTwice(rows);
+  });
+});
+
+describe('search spec: the 1.1-1.6 seeds', () => {
+  it('"pendulum" → Pendulum Squat first (exact alias), the other pendulum lifts after', () => {
+    const rows = rowsFor('pendulum');
+    expectExercise(rows[0], 'pendulum-squat');
+    const order = ids('pendulum');
+    for (const other of ['pendulum-reverse-lunge', 'pendulum-hip-press']) expect(order).toContain(id(other));
+  });
+
+  it('"pend" (still typing) → Pendulum Squat first: it names its Pendulum axis value', () => {
+    expectExercise(rowsFor('pend')[0], 'pendulum-squat');
+  });
+
+  it('"plate loaded row" and "plate-loaded row" → Row scoped to the 8 plate-loaded rows', () => {
+    const want = {
+      scoped: true,
+      ways: [
+        'plate-loaded-chest-supported-row',
+        'high-row-plate-loaded',
+        'low-row-plate-loaded',
+        'lever-row-plate-loaded',
+        'vertical-row-plate-loaded',
+        't-bar-row-plate-loaded',
+        'one-arm-row-plate-loaded',
+        'one-arm-underhand-row-plate-loaded',
+      ].map(id),
+      preset: { equipment: 'Plate-loaded' },
+    };
+    expectMovement(rowsFor('plate loaded row')[0], 'Row', want);
+    expectMovement(rowsFor('plate-loaded row')[0], 'Row', want);
+  });
+
+  it('"hammer curl" → Biceps curl scoped to the two hammer ways, Hammer preset; the hammer preacher curl after', () => {
+    const rows = rowsFor('hammer curl');
+    expectMovement(rows[0], 'Biceps curl', {
+      scoped: true,
+      ways: ['hammer-curl', 'rope-hammer-curl'].map(id),
+      preset: { grip: 'Hammer' },
+    });
+    expect(rows.some((r) => r.kind === 'exercise' && r.exercise.id === id('hammer-preacher-curl'))).toBe(true);
+  });
+
+  it('"hip abduction" → the full Hip abduction movement first', () => {
+    expectMovement(rowsFor('hip abduction')[0], 'Hip abduction', { scoped: false, ways: waysOf('Hip abduction'), preset: {} });
+  });
+
+  it('"bb row" → Row scoped to the barbell rows, Barbell preset', () => {
+    expectMovement(rowsFor('bb row')[0], 'Row', {
+      scoped: true,
+      ways: ['barbell-row', 'pendlay-row', 'seal-row'].map(id),
+      preset: { equipment: 'Barbell' },
+    });
+  });
+
+  it('"ohp" → the full Overhead press movement first', () => {
+    expectMovement(rowsFor('ohp')[0], 'Overhead press', { scoped: false, ways: waysOf('Overhead press'), preset: {} });
+  });
+});
+
+describe('search spec: synonyms, plurals and word starts', () => {
+  const same: string[][] = [
+    ['lat pulldown', 'lat pull-down', 'lat pull down'],
+    ['tricep pushdown', 'tricep push-down', 'tricep push down', 'tricep pressdown'],
+    ['cable fly', 'cable flye', 'cable flyes', 'cable flies'],
+    ['db curl', 'dumbbell curl'],
+    ['bb squat', 'barbell squat'],
+    ['ez curl', 'e-z curl'],
+    ['one arm row', 'single arm row', '1 arm row', 'one-arm row', 'unilateral row'],
+    ['rdl', 'romanian deadlift'],
+    ['ohp', 'overhead press'],
+    ['lateral raise', 'lateral raises', 'Lateral Raises'],
+    ['leg curl', 'leg curls'],
+  ];
+  it.each(same)('"%s" finds the same exercises as its other spellings', (first, ...others) => {
+    const want = [...ids(first)].sort();
+    expect(want.length).toBeGreaterThan(0);
+    for (const q of others) expect([...ids(q)].sort()).toEqual(want);
+  });
+
+  it('a few spellings find the lift they name', () => {
+    expect(ids('lat pull-down')).toContain(id('lat-pulldown'));
+    expect(ids('tricep pressdown')).toContain(id('tricep-pushdown'));
+    expect(ids('cable flyes')).toContain(id('cable-fly'));
+    expect(ids('e-z curl')).toContain(id('ez-bar-curl'));
+    expect(ids('1 arm row')).toContain(id('dumbbell-row'));
+    expect(ids('1 arm row')).toContain(id('single-arm-cable-row'));
+    expect(ids('rear delts')).toContain(id('face-pull'));
+  });
+
+  it('matches word starts, not the middle of a word', () => {
+    expect(ids('arm')).not.toContain(id('farmers-carry'));
+    expect(ids('arm')).toContain(id('suitcase-carry')); // One arm
+    expect(ids('hyper')).toContain(id('back-extension')); // alias "hyperextension"
+  });
+
+  it('"Both arms" / "Both legs" add nothing to the search text', () => {
+    expect(ids('both')).toEqual([]);
+  });
+
+  it('an empty or blank query matches nothing', () => {
+    expect(ids('')).toEqual([]);
+    expect(ids('   ')).toEqual([]);
+  });
+});
+
+describe('list rows with no query', () => {
+  const rows = rowsFor('');
+
+  it('lists every movement with 2+ ways as one full row, and nothing twice', () => {
+    for (const m of MOVEMENTS.filter((x) => x.options.length > 1)) {
+      const row = rows.find((r) => r.kind === 'movement' && r.name === m.name);
+      expectMovement(row, m.name, { scoped: false, ways: waysOf(m.name), preset: {} });
+    }
+    expectNoWayListedTwice(rows);
+  });
+
+  it('keeps a one-way movement and a standalone exercise as plain rows', () => {
+    expect(rows.some((r) => r.kind === 'exercise' && r.exercise.id === id('front-squat'))).toBe(true);
+    expect(rows.some((r) => r.kind === 'exercise' && r.exercise.id === id('plank'))).toBe(true);
+  });
+
+  it('covers every exercise exactly once', () => {
+    const listed = rows.flatMap((r) => (r.kind === 'movement' ? r.ways.map((w) => w.id) : [r.exercise.id]));
+    expect(listed.sort()).toEqual(ALL.map((e) => e.id).sort());
+  });
+
+  it('sorts rows by the name they show (movement name or exercise name)', () => {
+    const shown = rows.map((r) => (r.kind === 'movement' ? r.name : r.exercise.name).toLowerCase());
+    expect(shown).toEqual([...shown].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('works on a filtered list: a movement down to one way is a plain exercise', () => {
+    const subset = ALL.filter((e) => e.id === id('barbell-row') || e.id === id('plank'));
+    const r = exerciseListRows(subset, '');
+    expect(r.map((x) => x.kind)).toEqual(['exercise', 'exercise']);
+  });
+
+  it('a full row is full relative to the list it was given (muscle-group chip)', () => {
+    const backOnly = ALL.filter((e) => waysOf('Row').includes(e.id) && e.id !== id('inverted-row'));
+    const r = exerciseListRows(backOnly, '');
+    expect(r).toHaveLength(1);
+    expectMovement(r[0], 'Row', { scoped: false, ways: waysOf('Row').filter((w) => w !== id('inverted-row')), preset: {} });
+  });
+});
+
+describe('quick add: the last-used way of a movement row', () => {
+  it('is the most recently done way in the row', () => {
+    const last = new Map([
+      [id('barbell-row'), 200],
+      [id('wide-grip-seated-row'), 100],
+    ]);
+    const row = rowsFor('row', last)[0];
+    expect(row.kind === 'movement' && row.last?.id).toBe(id('barbell-row'));
+  });
+
+  it('only looks at the ways the query left in a scoped row', () => {
+    const last = new Map([
+      [id('barbell-row'), 200],
+      [id('wide-grip-seated-row'), 100],
+    ]);
+    const row = rowsFor('cable row', last)[0];
+    expect(row.kind === 'movement' && row.last?.id).toBe(id('wide-grip-seated-row'));
+  });
+
+  it('is null when none of its ways was ever done', () => {
+    const row = rowsFor('row', new Map([[id('plank'), 500]]))[0];
+    expect(row.kind === 'movement' && row.last).toBeNull();
+  });
+
+  it('works with no query too', () => {
+    const rows = rowsFor('', new Map([[id('lat-pulldown'), 50]]));
+    const vp = rows.find((r) => r.kind === 'movement' && r.name === 'Vertical pull');
+    expect(vp?.kind === 'movement' && vp.last?.id).toBe(id('lat-pulldown'));
+  });
+});
+
+describe('custom exercises (no movement yet: pass 3 adds that)', () => {
+  const custom = { id: 'custom-kneeling-row', name: 'Kneeling Cable Row', primary_muscle: 'lats' as Muscle };
+  const withCustom = [...ALL, custom];
+
+  it('is found by name and listed as a plain exercise, after the movement the query names', () => {
+    const rows = exerciseListRows(withCustom, 'cable row');
+    expect(rows[0].kind === 'movement' && rows[0].name).toBe('Row');
+    const at = rows.findIndex((r) => r.kind === 'exercise' && r.exercise.id === custom.id);
+    expect(at).toBeGreaterThan(0);
+  });
+
+  it('is found by its muscle', () => {
+    expect(rankExercises(withCustom, 'lats').map((e) => e.id)).toContain(custom.id);
+  });
+
+  it('is a plain row with no query', () => {
+    expect(exerciseListRows(withCustom, '').some((r) => r.kind === 'exercise' && r.exercise.id === custom.id)).toBe(true);
+  });
+});
