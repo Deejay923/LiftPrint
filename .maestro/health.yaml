@@ -27,6 +27,10 @@ appId: com.dj923.fitnessapp
 # answers those reads from src/health/fakeHealth.ts (emulator only) and syncs, so the sync, the
 # cards and the graphs below run on data this flow knows: Thu 26 Nov has a 40-min walk and a 20-min
 # Sauna, a night of 7 h 28 min with stages and oxygen 94–97%; Wed 25 Nov has a session inside DEMO Pull.
+# The link must cold-start the app. Sent right after launchApp it reaches Android before the app's
+# JS is up and is dropped: the app just opens Today, so the wait below passes and the fake is never
+# on. Cold-started, the test screen covers Today until the sync is done, so the wait means it.
+- stopApp
 - openLink: fitnessapp://e2e?health=1
 - extendedWaitUntil:
     visible:

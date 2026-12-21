@@ -265,6 +265,11 @@ export async function insertWorkouts(db: Db, workouts: readonly DemoWorkout[]): 
        VALUES (?, ?, ?, ?, ?, ?, 'done', ?, ?)`,
       wk.id, wk.name, start, end, wk.date, wk.notes ?? null, end, end,
     );
+    // Sets ticked one after another through the hour, not all at the finish: the app leaves sets
+    // ticked at the finish out of the per-exercise heart rate (it can't tell when they were done).
+    const total = wk.exercises.reduce((n, ex) => n + ex.sets.length, 0);
+    const startMs = new Date(start).getTime();
+    let tick = 0;
     for (let e = 0; e < wk.exercises.length; e++) {
       const ex = wk.exercises[e];
       const weId = `${wk.id}-e${e}`;
@@ -274,6 +279,7 @@ export async function insertWorkouts(db: Db, workouts: readonly DemoWorkout[]): 
       );
       for (let s = 0; s < ex.sets.length; s++) {
         const d = ex.sets[s];
+        const completedAt = new Date(startMs + Math.round((++tick * 60 * 60_000) / (total + 1))).toISOString();
         const typed = d.kg ?? d.lb ?? null;
         const unit = d.kg != null ? 'kg' : d.lb != null ? 'lb' : null;
         await db.runAsync(
@@ -285,7 +291,7 @@ export async function insertWorkouts(db: Db, workouts: readonly DemoWorkout[]): 
           d.reps ?? null, d.left ?? null, d.right ?? null,
           d.bodyweight ? DEMO_BODYWEIGHT_KG : null,
           d.durationS ?? null, d.distanceM ?? null, d.incline ?? null, d.mph == null ? null : kmhFrom(d.mph, 'mi'), d.resistance ?? null,
-          end, end, end,
+          completedAt, end, end,
         );
       }
     }
