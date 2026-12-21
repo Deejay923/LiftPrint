@@ -43,3 +43,8 @@ export function hasReps(ex: Pick<ExerciseFlags, 'log_type'>): boolean {
 export function youtubeUrl(name: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
 }
+
+/** Loaded on a bar (barbell or Smith): warm-ups start from the bar, plates are per side of it. */
+export function hasBar(ex: { equipment: string }): boolean {
+  return ex.equipment === 'barbell' || ex.equipment === 'smith';
+}

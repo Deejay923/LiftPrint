@@ -338,6 +338,7 @@ export const CORE_EXERCISES: SeedExercise[] = [
     primary: 'obliques',
     secondary: ['forearms', 'traps', 'abs'],
     equipment: 'dumbbell',
+    loadType: 'total',
     logType: 'weight_duration',
     aliases: ['one arm farmers carry', 'single arm carry', 'unilateral carry'],
     steps: [

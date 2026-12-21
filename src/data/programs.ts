@@ -8,7 +8,7 @@
 import type { DraftSet, RoutineDraft } from '@/db/routines';
 import type { Experience } from '@/lib/tdee';
 
-import { COMPOUND_SLUGS, seedExerciseId } from './exercises';
+import { SEED_EXERCISES, seedExerciseId } from './exercises';
 
 /** A slug, or a slug with its own set count or rest. */
 type Entry = string | { slug: string; sets?: number; rest?: number };
@@ -131,11 +131,13 @@ export function suggestedProgram(experience: Experience | null | undefined): str
   return null;
 }
 
+const COMPOUND = new Set(SEED_EXERCISES.filter((x) => x.compound).map((x) => x.slug));
+
 export const entrySlug = (e: Entry) => (typeof e === 'string' ? e : e.slug);
 
 export function plannedSetsFor(e: Entry): DraftSet[] {
   const slug = entrySlug(e);
-  const compound = COMPOUND_SLUGS.has(slug);
+  const compound = COMPOUND.has(slug);
   const rest = (typeof e === 'object' && e.rest) || (compound ? (LONG_REST.has(slug) ? 180 : 150) : 90);
   const count = (typeof e === 'object' && e.sets) || 3;
   return Array.from({ length: count }, () => ({

@@ -7,6 +7,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Lie on the bench with your eyes under the bar and feet flat on the floor.',
       'Grip the bar slightly wider than shoulder width and unrack it over your shoulders.',
@@ -30,6 +31,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Set the bench to about 30°. Lie back with eyes under the bar.',
       'Unrack with a grip slightly wider than shoulder width.',
@@ -45,6 +47,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Sit with dumbbells on your thighs, then lie back and kick them up to chest level.',
       'Start with arms extended above your chest, palms facing your feet.',
@@ -60,6 +63,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Set the bench to 30–45° and kick the dumbbells up to shoulder level.',
       'Press the dumbbells up until your arms are straight over your upper chest.',
@@ -75,6 +79,8 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders', 'abs'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['pushup', 'press-up', 'weighted push-up', 'weighted pushup'],
     steps: [
@@ -137,6 +143,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Adjust the seat so the handles line up with your mid-chest.',
       'Sit with your back against the pad and grab the handles.',
@@ -152,6 +159,8 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     steps: [
       'Support yourself on the parallel bars with arms straight.',
@@ -168,6 +177,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Hook your feet under the pads and lie back with your eyes under the bar.',
       'Grip slightly wider than shoulder width and unrack with straight arms over your chest.',
@@ -235,6 +245,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set the bench so the bar comes down to your lower chest, and set the safety stops just below that.',
       'Lie down, grip slightly wider than shoulder width and twist the bar to unhook it.',
@@ -258,6 +269,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Adjust the seat so the handles line up with your upper chest.',
       'Sit with your back against the pad and grab the handles.',
@@ -273,6 +285,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set an incline bench to about 30° under the bar so it comes down to your upper chest. Set the safety stops just below that.',
       'Lie back, grip slightly wider than shoulder width and twist the bar to unhook it.',
@@ -288,6 +301,8 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'machine',
+    compound: true,
+    loadType: 'assisted',
     steps: [
       'Choose the assistance weight: more weight makes it easier.',
       'Kneel or stand on the platform and grip the dip handles with your arms straight.',
@@ -303,6 +318,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral chest press', 'iso chest press', 'hammer chest press', 'lever chest press'],
     steps: [
       'Set the seat so the handles line up with your mid-chest, and load plates evenly on both sides.',
@@ -319,6 +335,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['wide grip chest press', 'iso lateral wide chest press', 'wide press'],
     steps: [
       'Set the seat so the wide handles sit at mid-chest height and load the plates.',
@@ -335,6 +352,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['decline press machine', 'iso lateral decline press', 'decline machine press'],
     steps: [
       'Load the plates and set the seat so the handles line up with your lower chest.',
@@ -351,6 +369,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders', 'abs'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['standing press machine', 'standing chest press machine', 'split stance chest press'],
     steps: [
       'Load the plates and step into a staggered stance, one foot in front, facing away from the machine.',
@@ -367,6 +386,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral incline press', 'hammer incline press', 'iso incline press', 'incline chest press machine'],
     steps: [
       'Load the plates and set the seat so the handles sit at your upper chest.',
@@ -383,6 +403,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['shoulders', 'triceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['steep incline press', 'high incline press', 'super incline machine', 'iso lateral super incline'],
     steps: [
       'Load the plates and sit with your back on the steep pad, handles at upper chest height.',
@@ -463,6 +484,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders', 'abs'],
     equipment: 'cable',
+    compound: true,
     aliases: ['standing cable press', 'cable press', 'cable bench press'],
     steps: [
       'Set both pulleys at chest height and take a handle in each hand, facing away from the stack.',
@@ -479,6 +501,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'cable',
+    compound: true,
     aliases: ['seated cable press', 'cable chest press bench'],
     steps: [
       'Set a bench upright between two pulleys at chest height, sit back and take a handle in each hand.',
@@ -495,6 +518,8 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders', 'abs'],
     equipment: 'cable',
+    compound: true,
+    unilateral: true,
     aliases: ['one arm cable press', 'one arm chest press cable', 'single arm cable press'],
     steps: [
       'Set the pulley at chest height and take the handle with one hand, standing side-on to the stack.',
@@ -511,6 +536,8 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     primary: 'chest',
     secondary: ['triceps', 'shoulders'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['incline pushup', 'hands elevated push up', 'bench push up'],
     steps: [

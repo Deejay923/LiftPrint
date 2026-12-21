@@ -21,9 +21,13 @@ export interface PlateResult {
 
 const EPS = 1e-6;
 
-export function platesFor(total: number, bar: number, plates: readonly number[]): PlateResult {
+/**
+ * `sides` is 1 for a one-arm plate-loaded machine: the whole weight goes on that arm's horn,
+ * so "per side" would halve it.
+ */
+export function platesFor(total: number, bar: number, plates: readonly number[], sides: 1 | 2 = 2): PlateResult {
   if (total < bar - EPS) return { perSide: [], remainder: 0, belowBar: true };
-  let side = (total - bar) / 2;
+  let side = (total - bar) / sides;
   const perSide: number[] = [];
   for (const p of [...plates].filter((x) => x > 0).sort((a, b) => b - a)) {
     while (side >= p - EPS) {
@@ -31,15 +35,17 @@ export function platesFor(total: number, bar: number, plates: readonly number[])
       side -= p;
     }
   }
-  const remainder = Math.round(side * 2 * 1000) / 1000;
+  const remainder = Math.round(side * sides * 1000) / 1000;
   return { perSide, remainder: remainder < EPS ? 0 : remainder, belowBar: false };
 }
 
-/** "45 + 25 + 5 per side", "Just the bar", "Below the 45 lb bar". */
-export function describePlates(r: PlateResult, bar: number, unit: WeightUnit): string {
+/** "45 + 25 + 5 per side", "20 + 5 on the arm", "Just the bar", "Below the 45 lb bar". */
+export function describePlates(r: PlateResult, bar: number, unit: WeightUnit, sides: 1 | 2 = 2): string {
   if (r.belowBar) return `Below the ${formatNumber(bar)} ${unit} bar`;
   // Plate-loaded machines have no bar (bar 0): nothing on the sled isn't "just the bar".
-  const load = r.perSide.length ? `${groupPlates(r.perSide)} per side` : bar === 0 ? 'No plates' : 'Just the bar';
+  const load = r.perSide.length
+    ? `${groupPlates(r.perSide)}${sides === 1 ? ' on the arm' : ' per side'}`
+    : bar === 0 ? 'No plates' : 'Just the bar';
   return r.remainder > 0 ? `${load} (${formatNumber(r.remainder)} ${unit} can't be loaded)` : load;
 }
 

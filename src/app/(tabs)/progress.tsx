@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
@@ -27,6 +27,7 @@ import { dataBounds, finishedWorkoutDates, nutritionDays, trainingSets } from '@
 import { loadWeeklyScore, type WeeklyScoreData } from '@/db/weeklyScore';
 import { useAddProgressPhoto } from '@/hooks/useAddProgressPhoto';
 import { useScoreSettings } from '@/hooks/useScoreSettings';
+import { useTabLoad } from '@/hooks/useTabLoad';
 import { rangeStart, type Point, type TimeRange } from '@/lib/chart';
 import { addDays, parseLocalDate, startOfWeek, toLocalDate } from '@/lib/dates';
 import { healthSeries, healthSummary } from '@/lib/health';
@@ -159,18 +160,9 @@ export default function Progress() {
     async () => setScore(await loadWeeklyScore(db, toLocalDate(), scoreSettings)),
     [db, scoreSettings],
   );
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-      void loadPhotos();
-      void loadScore();
-    }, [load, loadPhotos, loadScore]),
-  );
-  // Also on mount: the tabs mount at launch (lazy: false), so the charts are ready before the first tap.
-  // From a promise callback, like the subscriptions: the hooks lint reads a direct call as a sync setState.
-  useEffect(() => {
-    void Promise.resolve().then(() => Promise.all([load(), loadPhotos(), loadScore()]));
-  }, [load, loadPhotos, loadScore]);
+  // The tabs mount at launch (lazy: false), so the charts are ready before the first tap.
+  const loadAll = useCallback(() => Promise.all([load(), loadPhotos(), loadScore()]), [load, loadPhotos, loadScore]);
+  useTabLoad(loadAll);
   useEffect(() => photoEvents.subscribe(() => void loadPhotos()), [loadPhotos]);
   // An undo or a health sync can change the data behind the charts and the scores.
   useEffect(() => {

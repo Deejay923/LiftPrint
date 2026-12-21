@@ -63,8 +63,8 @@ export interface SetRowProps {
   exercise: ExerciseRow;
   unit: WeightUnit;
   previous?: SetData;
-  /** Barbell exercises: the bar and plates in `unit`, for the per-side plate readout. */
-  plates?: { bar: number; plates: number[] };
+  /** Barbell and plate-loaded exercises: the bar and plates in `unit`, for the plate readout. `sides` 1 = one-arm horn. */
+  plates?: { bar: number; plates: number[]; sides?: 1 | 2 };
   /** Settings → Rate sets: long-press F opens the RPE picker. */
   rpeEnabled?: boolean;
   onPatch: (setId: string, patch: SetPatch) => void;
@@ -370,7 +370,7 @@ export const SetRow = memo(function SetRow({ label, set, exercise, unit, previou
 
       {focused === 'weight' && plates && displayWeight(set, unit) ? (
         <T variant="caption" muted style={{ paddingLeft: COL.label + space.xs }} testID="plate-calc">
-          {describePlates(platesFor(displayWeight(set, unit)!, plates.bar, plates.plates), plates.bar, unit)}
+          {describePlates(platesFor(displayWeight(set, unit)!, plates.bar, plates.plates, plates.sides), plates.bar, unit, plates.sides)}
         </T>
       ) : null}
       {focused && focused !== 'distance' ? (

@@ -22,6 +22,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps', 'traps'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Hold the bar at your upper chest with a grip just outside shoulder width.',
       'Squeeze your glutes and brace your core.',
@@ -37,6 +38,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Sit on an upright bench and bring the dumbbells to shoulder height.',
       'Press the dumbbells overhead until your arms are straight.',
@@ -81,6 +83,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Sit on an upright bench holding dumbbells at shoulder height, palms facing you.',
       'Press up while rotating your palms to face forward.',
@@ -104,6 +107,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Set the seat so the handles start around ear height.',
       'Sit with your back against the pad and grip the handles.',
@@ -126,6 +130,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     name: 'Lateral Raise (Cable)',
     primary: 'shoulders',
     equipment: 'cable',
+    unilateral: true,
     steps: [
       'Set the cable at its lowest point and stand side-on to it.',
       'Take the handle in the far hand, so the cable crosses in front of your body.',
@@ -170,6 +175,8 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     name: 'Single-Arm Lateral Raise (Dumbbell)',
     primary: 'shoulders',
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Stand side-on to a rack and hold it with your free hand.',
       'Hold the dumbbell at your side with a slight bend in your elbow.',
@@ -193,6 +200,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'rear_delts',
     secondary: ['upper_back'],
     equipment: 'cable',
+    unilateral: true,
     steps: [
       'Set one pulley at about shoulder height with a single handle, and stand side-on to the stack.',
       'Take the handle with the hand farthest from the stack, so the cable runs across your body.',
@@ -208,6 +216,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set a bench upright under the bar so it comes down in front of your face to about chin height. Set the safety stops there.',
       'Sit with your back against the pad, grip just wider than shoulder width and twist the bar to unhook it.',
@@ -252,6 +261,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['traps', 'biceps'],
     equipment: 'cable',
+    compound: true,
     steps: [
       'Attach a straight bar or rope to a low pulley and stand close to it, holding it in front of your thighs.',
       'Pull the handle straight up along your body, leading with your elbows.',
@@ -267,6 +277,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['traps', 'biceps'],
     equipment: 'barbell',
+    compound: true,
     aliases: ['ez bar upright row', 'ez upright row'],
     steps: [
       'Stand holding a barbell or EZ bar in front of your thighs with a grip about shoulder width.',
@@ -283,6 +294,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['traps', 'biceps'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Unrack the bar and stand close to it, holding it in front of your thighs with a shoulder-width grip.',
       'Pull the bar straight up, leading with your elbows.',
@@ -326,6 +338,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     name: 'Lateral Raise (Cable, Lean-Away)',
     primary: 'shoulders',
     equipment: 'cable',
+    unilateral: true,
     aliases: ['leaning cable lateral raise', 'lean away lateral raise', 'cable lean away raise'],
     steps: [
       'Stand side-on to a low pulley, hold the handle with the far hand and the stack post with the other, and lean away.',
@@ -372,6 +385,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps', 'abs'],
     equipment: 'dumbbell',
+    compound: true,
     aliases: ['standing db press', 'standing dumbbell shoulder press'],
     steps: [
       'Stand with feet hip width, holding dumbbells at shoulder height, palms forward.',
@@ -388,6 +402,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps', 'quads', 'abs'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Stand with the bar on your front shoulders, hands just outside your shoulders, elbows slightly in front of the bar.',
       'Dip a few inches by bending your knees, keeping your torso upright.',
@@ -403,6 +418,9 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['chest', 'triceps', 'abs'],
     equipment: 'barbell',
+    landmine: true,
+    compound: true,
+    unilateral: true,
     aliases: ['one arm landmine press', 'single arm landmine press', 'meadows press'],
     steps: [
       'Wedge one end of a barbell into a landmine post or corner and hold the other end at your shoulder with one hand.',
@@ -419,6 +437,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral shoulder press', 'hammer shoulder press', 'lever shoulder press'],
     steps: [
       'Load the plates and set the seat so the handles start at shoulder height.',
@@ -435,6 +454,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['triceps', 'chest'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['viking press machine', 'landmine shoulder press machine'],
     steps: [
       'Load the plates on the arm, stand facing the machine and hold the handles at shoulder height.',
@@ -451,6 +471,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     primary: 'shoulders',
     secondary: ['chest', 'triceps', 'quads'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['jammer arm press', 'landmine jammer', 'standing jammer'],
     steps: [
       'Load the plates, stand in front of the jammer arms and take both handles at shoulder height.',

@@ -1,4 +1,5 @@
 import type { LoadType, LogType } from '@/db/types';
+import { hasBar } from '@/lib/exercise';
 
 /**
  * Rule-based advice for an exercise you've never logged. No numbers are made up: the advice
@@ -21,7 +22,7 @@ export function firstTimeGuidance(ex: GuidanceExercise, target: { min: number; m
     return 'First time? Do clean reps with your body weight and stop 1–2 reps before you have to grind. Log what you did; next time we’ll suggest from it.';
   }
   if (ex.compound) {
-    const light = ex.equipment === 'barbell' || ex.equipment === 'smith' ? 'just the bar' : 'a light weight';
+    const light = hasBar(ex) ? 'just the bar' : 'a light weight';
     return `First time on this lift? Do a set of 10 with ${light} to learn the movement. Then add weight in small jumps until ${reps} reps leaves 1–2 in the tank. Log what you actually lifted; next time we'll suggest from it.`;
   }
   return `First time? Pick a weight you can move for ${reps} smooth reps with 1–2 left in the tank. Too easy or too hard, adjust on the next set. Log what you actually lifted; next time we'll suggest from it.`;

@@ -1,10 +1,10 @@
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { loadHealthHub, type HealthHubData } from '@/db/healthHub';
 import { toLocalDate } from '@/lib/dates';
 import type { LiveDay } from '@/lib/healthCards';
+import { useTabLoad } from '@/hooks/useTabLoad';
 import { weightEvents } from '@/state/events';
 import type { HealthDay } from '@/health/healthConnect';
 
@@ -23,15 +23,8 @@ export function useHealthHub(date: string, day: HealthDay | null, updatedAt: Dat
     if (id === latest.current) setLoaded(data);
   }, [db, date]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-  // Also on mount: the Health tab mounts at launch (lazy: false), so the day is ready before the first tap.
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // The Health tab mounts at launch (lazy: false), so the day is ready before the first tap.
+  useTabLoad(load);
   useEffect(() => weightEvents.subscribe(() => void load()), [load]);
 
   const isToday = date === toLocalDate() && updatedAt != null && toLocalDate(updatedAt) === date;

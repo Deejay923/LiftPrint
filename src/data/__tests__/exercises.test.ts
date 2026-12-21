@@ -1,7 +1,5 @@
 import {
-  COMPOUND_SLUGS,
   EQUIPMENT_LABEL,
-  FLAGGED_SLUGS,
   MOVEMENTS,
   MUSCLE_GROUP,
   MUSCLE_LABEL,
@@ -90,14 +88,22 @@ describe('built-in exercise library', () => {
     }
   });
 
-  it('only flags slugs that exist', () => {
-    const slugs = new Set(SEED_EXERCISES.map((e) => e.slug));
-    for (const s of FLAGGED_SLUGS) expect(slugs).toContain(s);
+  it('writes a loadType only where it differs from the equipment default', () => {
+    for (const e of SEED_EXERCISES.filter((x) => x.loadType)) {
+      const byEquipment = e.equipment === 'dumbbell' || e.equipment === 'kettlebell' ? 'per_hand' : 'total';
+      expect([e.slug, e.loadType]).not.toEqual([e.slug, byEquipment]);
+    }
+  });
+
+  it('marks landmine only on barbell seeds', () => {
+    const landmine = SEED_EXERCISES.filter((e) => e.landmine);
+    expect(landmine.map((e) => e.slug).sort()).toEqual(['landmine-press', 'meadows-row']);
+    for (const e of landmine) expect(e.equipment).toBe('barbell');
   });
 
   it('marks the big lifts as compound and never cardio or core', () => {
     for (const s of ['back-squat', 'barbell-bench-press', 'deadlift', 'overhead-press', 'barbell-row', 'pull-up']) {
-      expect(COMPOUND_SLUGS).toContain(s);
+      expect(seedFlags(SEED_EXERCISES.find((e) => e.slug === s)!).isCompound).toBe(true);
     }
     for (const e of SEED_EXERCISES.filter((x) => ['Cardio', 'Core'].includes(MUSCLE_GROUP[x.primary]))) {
       expect(seedFlags(e).isCompound).toBe(false);

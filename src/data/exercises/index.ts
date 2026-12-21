@@ -17,7 +17,7 @@ import { LEGS_EXERCISES } from './legs';
 import { SHOULDERS_EXERCISES } from './shoulders';
 import { seedExerciseId, type SeedExercise } from './types';
 
-export const SEED_VERSION = 16;
+export const SEED_VERSION = 17;
 
 export const SEED_EXERCISES: SeedExercise[] = [
   ...CHEST_EXERCISES,
@@ -34,6 +34,13 @@ const ALIASES = new Map<string, string[]>(SEED_EXERCISES.filter((e) => e.aliases
 
 export function seedAliases(exerciseId: string): readonly string[] {
   return ALIASES.get(exerciseId) ?? [];
+}
+
+const LANDMINE_IDS = new Set(SEED_EXERCISES.filter((e) => e.landmine).map((e) => seedExerciseId(e.slug)));
+
+/** A landmine seed (see SeedExercise.landmine). Custom exercises are never landmine. */
+export function seedIsLandmine(exerciseId: string): boolean {
+  return LANDMINE_IDS.has(exerciseId);
 }
 
 export * from './types';

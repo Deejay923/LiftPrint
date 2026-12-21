@@ -7,6 +7,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['weighted pull-up', 'weighted pullup', 'belt pull-up'],
     steps: [
@@ -24,6 +26,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['weighted chin-up', 'weighted chinup'],
     steps: [
@@ -41,6 +45,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'cable',
+    compound: true,
     steps: [
       'Set the knee pad so your thighs are locked in.',
       'Grab the bar slightly wider than shoulder width.',
@@ -71,6 +76,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps', 'lower_back'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Hold the bar with an overhand grip, hands just outside your knees.',
       'Hinge at the hips until your torso is roughly 30–45° above the floor, back flat.',
@@ -86,6 +92,9 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Place one knee and hand on a bench, other foot on the floor.',
       'Hold the dumbbell with your free arm hanging straight down.',
@@ -101,6 +110,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'cable',
+    compound: true,
     steps: [
       'Sit with feet on the platform and knees slightly bent.',
       'Grab the handle with arms straight and torso upright.',
@@ -116,6 +126,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Straddle the bar and grab the handle with both hands.',
       'Hinge forward with a flat back and soft knees.',
@@ -131,6 +142,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'machine',
+    compound: true,
+    loadType: 'assisted',
     steps: [
       'Set the assistance weight. More assistance makes it easier.',
       'Kneel or stand on the pad and grip the handles slightly wider than your shoulders.',
@@ -176,6 +189,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Set an incline bench to about 30–45° and lie face down with your chest on the pad.',
       'Let the dumbbells hang straight down, palms facing each other.',
@@ -199,6 +213,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Set the seat so the handles line up with your lower chest.',
       "Sit with your chest against the pad and take the handles at arm's length.",
@@ -222,6 +237,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'plate_loaded',
+    compound: true,
     steps: [
       'Set the chest pad so the handles are within reach with your arms straight, and load the plates.',
       'Lie or sit with your chest firmly on the pad and take the handles.',
@@ -237,6 +253,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lower_back',
     secondary: ['glutes', 'traps', 'upper_back'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Set the bar on the rack pins or blocks, usually just below or above your knees.',
       'Stand with feet hip width, grip just outside your legs, and brace your back flat.',
@@ -260,6 +277,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lower_back',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['45', '45 degree', 'hyperextension', 'hyper', 'roman chair', 'lower back'],
     steps: [
@@ -307,6 +325,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'cable',
+    compound: true,
+    unilateral: true,
     steps: [
       'Set a single handle at chest height (or low, seated) and take it in one hand.',
       'Step back so your arm is straight and you feel a stretch in your back.',
@@ -330,6 +350,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'cable',
+    compound: true,
+    unilateral: true,
     steps: [
       'Attach a single handle to a high cable and kneel or sit under it.',
       'Hold the handle with your arm straight overhead.',
@@ -367,6 +389,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Set the seat and thigh pad so your legs are locked in and you can just reach the handles.',
       'Grab the handles with arms straight overhead.',
@@ -440,6 +463,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'cable',
+    compound: true,
     aliases: ['neutral grip pulldown', 'parallel grip pulldown'],
     steps: [
       'Clip parallel neutral-grip handles to the high pulley and set the knee pad so your thighs are locked in.',
@@ -456,6 +480,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'cable',
+    compound: true,
     aliases: ['underhand lat pulldown', 'underhand pulldown', 'supinated pulldown'],
     steps: [
       'Set the knee pad so your thighs are locked in and take the bar with an underhand grip, about shoulder width.',
@@ -472,6 +497,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral front pulldown', 'iso front pulldown', 'plate loaded pulldown'],
     steps: [
       'Load the plates, set the seat and thigh pad so your legs are locked in and you can just reach the handles.',
@@ -488,6 +514,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral wide pulldown', 'iso wide pulldown', 'plate loaded lat pulldown'],
     steps: [
       'Load the plates, set the seat and thigh pad so your legs are locked in.',
@@ -504,6 +531,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['one arm iso lateral front pulldown', 'one arm plate loaded pulldown'],
     steps: [
       'Load the plates, set the seat and thigh pad so your legs are locked in.',
@@ -520,6 +549,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['one arm iso lateral wide pulldown', 'one arm plate loaded lat pulldown'],
     steps: [
       'Load the plates, set the seat and thigh pad so your legs are locked in.',
@@ -536,6 +567,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'cable',
+    compound: true,
     aliases: ['wide cable row', 'wide grip cable row', 'wide row'],
     steps: [
       'Clip a wide bar to the low pulley, sit with your feet on the plates and take the bar with an overhand grip wider than your shoulders.',
@@ -552,6 +584,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lower_back',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['90 degree back extension', '90 degree hyperextension', 'flat back extension', 'horizontal hyper', 'roman chair'],
     steps: [
@@ -617,6 +650,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'lower_back', 'biceps'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Stand over a barbell with feet hip width, hinge until your back is flat and nearly parallel to the floor, and grip the bar just outside your knees.',
       'Brace your core and row the bar explosively to your lower chest.',
@@ -632,6 +666,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'biceps', 'rear_delts'],
     equipment: 'barbell',
+    compound: true,
     aliases: ['bench row', 'prone barbell row', 'prone row'],
     steps: [
       'Lie face down on a raised bench, high enough that a barbell on the floor hangs just below you, and grip the bar slightly wider than shoulders.',
@@ -648,6 +683,9 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'biceps', 'rear_delts'],
     equipment: 'barbell',
+    landmine: true,
+    compound: true,
+    unilateral: true,
     aliases: ['landmine row', 'one arm landmine row', 'single arm landmine row'],
     steps: [
       'Wedge one end of a barbell in a landmine post or corner and stand side-on to the bar, feet staggered.',
@@ -664,6 +702,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'biceps', 'rear_delts'],
     equipment: 'bodyweight',
+    compound: true,
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['bodyweight row', 'australian pull-up', 'body row'],
     steps: [
@@ -681,6 +721,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral high row', 'hammer high row', 'high row machine'],
     steps: [
       'Load the plates, set the seat so the handles are at about forehead height, and brace your chest against the pad.',
@@ -697,6 +738,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral low row', 'hammer low row', 'low row machine'],
     steps: [
       'Load the plates, set the chest pad so you can reach the handles with your arms straight, and sit tall.',
@@ -713,6 +755,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'biceps', 'rear_delts'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['lever row', 'plate loaded lever row', 'hammer row'],
     steps: [
       'Load the plates, set the chest pad height and stand or sit at the machine with your chest against the pad.',
@@ -729,6 +772,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'biceps', 'rear_delts'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['vertical row machine', 'iso vertical row', 'seated vertical row'],
     steps: [
       'Load the plates and sit with your chest on the pad and your feet planted.',
@@ -745,6 +789,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'biceps', 'rear_delts'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['iso lateral t-bar row', 'chest supported t-bar row', 'supported t bar row', 't bar machine'],
     steps: [
       'Load the plates and set yourself on the chest pad so your arms hang to the handles.',
@@ -761,6 +806,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'biceps', 'rear_delts'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['iso lateral row', 'single arm iso row', 'iso row', 'one arm machine row'],
     steps: [
       'Load the plates, sit chest to the pad and take one handle, keeping your other hand on the machine.',
@@ -777,6 +824,8 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['dy row', 'd.y. row', 'underhand row machine', 'underhand iso row'],
     steps: [
       'Load the plates, set the seat and take one handle underhand with your palm up.',
@@ -793,6 +842,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
     equipment: 'machine',
+    compound: true,
     aliases: ['wide grip machine row', 'overhand machine row', 'pronated row'],
     steps: [
       'Set the seat so the handles are at mid-chest and place your chest on the pad.',
@@ -809,6 +859,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['upper_back', 'rear_delts', 'biceps'],
     equipment: 'machine',
+    compound: true,
     aliases: ['neutral grip machine row', 'hammer grip machine row'],
     steps: [
       'Set the seat so the handles are at mid-chest and place your chest on the pad.',
@@ -825,6 +876,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['biceps', 'upper_back'],
     equipment: 'machine',
+    compound: true,
     aliases: ['underhand machine row', 'supinated machine row', 'reverse grip machine row'],
     steps: [
       'Set the seat so the handles are at lower-chest height and place your chest on the pad.',
@@ -841,6 +893,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     primary: 'lats',
     secondary: ['chest', 'triceps'],
     equipment: 'dumbbell',
+    loadType: 'total',
     aliases: ['db pullover', 'dumbbell pull over'],
     steps: [
       'Lie across or along a bench holding one dumbbell with both hands over your chest, arms nearly straight.',

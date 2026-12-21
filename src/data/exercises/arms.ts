@@ -160,6 +160,8 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Concentration Curl',
     primary: 'biceps',
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Sit on a bench, feet wide, holding a dumbbell in one hand.',
       'Brace the back of that elbow against your inner thigh, arm hanging straight.',
@@ -183,6 +185,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Lie on the bench and grip the bar about shoulder width apart.',
       'Unrack over your shoulders with your elbows tucked.',
@@ -205,6 +208,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Overhead Triceps Extension (Dumbbell)',
     primary: 'triceps',
     equipment: 'dumbbell',
+    loadType: 'total',
     steps: [
       'Sit or stand tall holding one dumbbell with both hands under the top plate.',
       'Press it overhead, arms straight.',
@@ -227,6 +231,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Bench Dip',
     primary: 'triceps',
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     steps: [
       'Sit on the edge of a bench, hands beside your hips, fingers forward.',
@@ -250,6 +255,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Single-Arm Curl (Cable)',
     primary: 'biceps',
     equipment: 'cable',
+    unilateral: true,
     steps: [
       'Set a single handle at the bottom of the cable and stand facing it.',
       'Hold the handle with an underhand grip, elbow by your side.',
@@ -272,6 +278,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Single-Arm Triceps Pushdown (Cable)',
     primary: 'triceps',
     equipment: 'cable',
+    unilateral: true,
     steps: [
       'Set a single handle high on the cable and stand facing it.',
       'Hold the handle with your elbow pinned to your side.',
@@ -322,6 +329,8 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Preacher Curl (Dumbbell)',
     primary: 'biceps',
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Sit at a preacher bench with one arm over the pad, the back of your upper arm flat on it.',
       'Hold a dumbbell with your arm nearly straight, palm up.',
@@ -351,6 +360,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Set the seat so the handles start a little below chest height with your elbows bent.',
       'Sit tall with your back against the pad and grip the handles.',
@@ -429,6 +439,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'biceps',
     secondary: ['forearms'],
     equipment: 'cable',
+    unilateral: true,
     aliases: ['bayesian curl', 'behind the body cable curl', 'cable curl behind', 'bayesian cable curl'],
     steps: [
       'Set a pulley low, take the handle with one hand and face away from the stack, so your arm starts behind your body.',
@@ -493,6 +504,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'biceps',
     secondary: ['forearms'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['iso lateral curl', 'one arm curl machine', 'iso lateral machine curl', 'unilateral curl machine'],
     steps: [
       'Set the seat so your upper arm rests on the pad and take one handle.',
@@ -556,6 +568,8 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'biceps',
     secondary: ['forearms'],
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     aliases: ['neutral grip preacher curl', 'one arm hammer preacher'],
     steps: [
       'Sit at a preacher bench with one upper arm on the pad, holding a dumbbell with your palm facing in.',
@@ -617,6 +631,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Single-Arm Overhead Triceps Extension (Cable)',
     primary: 'triceps',
     equipment: 'cable',
+    unilateral: true,
     aliases: ['one arm overhead cable extension', 'single arm overhead extension'],
     steps: [
       'Set a pulley low, face away from it and hold the handle in one hand overhead with your elbow bent.',
@@ -632,6 +647,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Triceps Kickback (Cable)',
     primary: 'triceps',
     equipment: 'cable',
+    unilateral: true,
     aliases: ['cable kickback', 'triceps kickback cable'],
     steps: [
       'Set a pulley low, hinge forward with a flat back and hold the handle with your elbow bent at your side.',
@@ -647,6 +663,8 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Triceps Kickback (Dumbbell)',
     primary: 'triceps',
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     aliases: ['kickback', 'db kickback', 'triceps kickback dumbbell'],
     steps: [
       'Hinge forward with a flat back, one hand on a bench, and hold a dumbbell in the other with your elbow bent at your side.',
@@ -662,6 +680,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     name: 'Single-Arm Triceps Extension (Machine)',
     primary: 'triceps',
     equipment: 'machine',
+    unilateral: true,
     aliases: ['iso lateral extension', 'iso lateral triceps extension', 'one arm triceps machine'],
     steps: [
       'Set the seat so your upper arm rests on the pad and take one handle.',
@@ -678,6 +697,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'barbell',
+    compound: true,
     aliases: ['jm press', 'j.m. press'],
     steps: [
       'Lie on a bench and unrack the bar over your chest with a grip just inside shoulder width.',
@@ -694,6 +714,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set a bench under the bar, lie back and unrack with a grip just inside shoulder width.',
       'Bend your elbows to lower the bar toward your upper chest, elbows pointing forward.',
@@ -709,6 +730,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set a bench under the bar, lie back and grip the bar about shoulder width apart.',
       'Unrack over your shoulders with your elbows tucked.',
@@ -724,6 +746,7 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     primary: 'triceps',
     secondary: ['chest', 'shoulders'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['plate loaded dip machine', 'dip machine plate loaded'],
     steps: [
       'Load the plates, set the seat so the handles start a little below chest height, and buckle in if there is a belt.',

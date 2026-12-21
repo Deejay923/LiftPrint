@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -16,6 +16,7 @@ import { MEAL_LABEL, MEALS, type MealType } from '@/db/types';
 import { ACTIVE_KCAL_WHY } from '@/health/copy';
 import { addDays, formatDateLabel, toLocalDate } from '@/lib/dates';
 import { amountLabel, formatKcal, macroLine, sumNutrients } from '@/lib/nutrition';
+import { useTabLoad } from '@/hooks/useTabLoad';
 import { diaryEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { useUndo } from '@/state/UndoContext';
@@ -39,16 +40,8 @@ export default function Food() {
     setLoaded({ date, entries: await dayEntries(db, date) });
   }, [db, date]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload]),
-  );
-  // Also on mount: the tabs mount at launch (lazy: false), so the day is ready before the first tap.
-  // From a promise callback, like the subscriptions: the hooks lint reads a direct call as a sync setState.
-  useEffect(() => {
-    void Promise.resolve().then(reload);
-  }, [reload]);
+  // The tabs mount at launch (lazy: false), so the day is ready before the first tap.
+  useTabLoad(reload);
   useEffect(() => diaryEvents.subscribe(() => void reload()), [reload]);
 
   const mode = settings.nutritionMode;

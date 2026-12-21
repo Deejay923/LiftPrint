@@ -71,7 +71,11 @@ export default function E2eSeed() {
       if (fakeHealth === '1') {
         setFakeHealth(true);
         await health.syncNow();
-        for (const type of FAKE_TYPES) await syncHealthType(db, type, true);
+        // A type that couldn't be read would leave the seed half done and fail a flow later on a
+        // missing card: stop here, on the e2e-error text, instead.
+        for (const type of FAKE_TYPES) {
+          if ((await syncHealthType(db, type, true)) == null) throw new Error(`Fake Health sync failed for ${type}`);
+        }
         weightEvents.emit();
       }
       // Same refresh as Profile → Import backup.

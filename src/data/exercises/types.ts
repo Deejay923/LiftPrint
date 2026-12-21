@@ -1,4 +1,4 @@
-import type { LogType } from '@/db/types';
+import type { LoadType, LogType } from '@/db/types';
 
 export type Muscle =
   | 'chest'
@@ -103,6 +103,18 @@ export interface SeedExercise {
   secondary?: Muscle[];
   equipment: Equipment;
   logType?: LogType;
+  /** Multi-joint lift: gets the "compound" scheme, failure window and warm-up offer by default. */
+  compound?: boolean;
+  /** One side at a time: logged as separate left and right reps. */
+  unilateral?: boolean;
+  /**
+   * Only when it differs from the equipment default (dumbbell/kettlebell → per_hand, else total):
+   * one dumbbell for the whole load → total; body weight plus added → bodyweight_plus; assistance
+   * subtracted from body weight → assisted.
+   */
+  loadType?: LoadType;
+  /** One end of a bar in a landmine pivot: no plates-per-side readout. */
+  landmine?: boolean;
   steps?: string[];
   cues?: string[];
   mistakes?: string[];

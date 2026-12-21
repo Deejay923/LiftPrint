@@ -7,6 +7,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings', 'lower_back', 'upper_back', 'forearms'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Stand with mid-foot under the bar, feet about hip-width apart.',
       'Hinge down and grip the bar just outside your legs.',
@@ -23,6 +24,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'adductors'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Set the bar on your upper back, step out and place feet about shoulder width, toes slightly out.',
       'Take a big breath and brace your core.',
@@ -39,6 +41,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'abs'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Rest the bar on the front of your shoulders with elbows high.',
       'Brace your core and keep your torso upright.',
@@ -54,6 +57,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Stand tall holding the bar at your thighs with an overhand grip.',
       'With soft knees, push your hips back and slide the bar down your thighs.',
@@ -69,6 +73,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Sit in the machine with your back flat and feet shoulder width on the platform.',
       'Release the safeties and lower the platform toward your chest.',
@@ -84,6 +89,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
     steps: [
       'Stand a stride in front of a bench and rest the top of your back foot on it.',
       'Hold dumbbells at your sides.',
@@ -99,6 +106,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
     steps: [
       'Hold dumbbells at your sides and stand tall.',
       'Step forward and lower until both knees are about 90°.',
@@ -142,6 +151,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Sit with your upper back against a bench and a padded bar over your hips.',
       'Plant your feet about hip width so your shins are vertical at the top.',
@@ -171,6 +181,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Stand on the platform with your back flat on the pad, feet about shoulder width.',
       'Release the safety handles.',
@@ -194,6 +205,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'dumbbell',
+    compound: true,
+    loadType: 'total',
     steps: [
       'Hold one dumbbell upright at your chest, both hands under the top plate.',
       'Stand with feet a little wider than shoulder width, toes slightly out.',
@@ -217,6 +230,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set the bar at upper chest height and the safety stops just below your bottom position.',
       'Step under the bar so it rests on your upper back, feet slightly in front of it.',
@@ -240,6 +254,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['adductors', 'quads', 'lower_back'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Stand with a wide stance, toes pointed out, shins close to the bar.',
       'Grip the bar inside your knees with straight arms.',
@@ -263,6 +278,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings', 'lower_back'],
     equipment: 'other',
+    compound: true,
     steps: [
       'Stand in the middle of the bar, feet hip width.',
       'Bend down and grip the handles at their centre.',
@@ -286,6 +302,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['lower_back', 'glutes'],
     equipment: 'barbell',
+    compound: true,
     steps: [
       'Rest a light bar on your upper back, feet hip width, knees soft.',
       'Brace and push your hips back, lowering your chest toward the floor.',
@@ -376,6 +393,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
     steps: [
       'Hold a dumbbell in each hand and stand facing a box or bench about knee height.',
       'Put one whole foot on the box.',
@@ -420,6 +439,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     name: 'Single-Leg Extension (Machine)',
     primary: 'quads',
     equipment: 'machine',
+    unilateral: true,
     steps: [
       'Set the machine as for two legs: knee in line with the pivot, pad above your ankle.',
       'Put one leg behind the pad and hold the handles.',
@@ -442,6 +462,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     name: 'Single-Leg Curl (Machine)',
     primary: 'hamstrings',
     equipment: 'machine',
+    unilateral: true,
     steps: [
       'Set the machine as for two legs and put one leg on the pad.',
       'Keep your hips down on the seat or bench.',
@@ -465,6 +486,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'machine',
+    compound: true,
+    unilateral: true,
     steps: [
       'Sit in the leg press with your back flat and one foot in the middle of the platform.',
       'Release the safeties.',
@@ -488,6 +511,9 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Stand on one leg, holding a dumbbell in the opposite hand. Hold a rack with the other if needed.',
       'With a soft knee, hinge forward and let your free leg float back.',
@@ -510,6 +536,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     name: 'Single-Leg Calf Raise (Dumbbell)',
     primary: 'calves',
     equipment: 'dumbbell',
+    unilateral: true,
+    loadType: 'total',
     steps: [
       'Stand on a step on the ball of one foot, holding a dumbbell in the same-side hand.',
       'Hold a rail with your free hand for balance.',
@@ -533,6 +561,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'machine',
+    compound: true,
     steps: [
       'Sit with your upper back against the pad and the hip pad or belt across your hips.',
       'Place your feet flat, about hip width, so your shins are vertical at the top.',
@@ -548,6 +577,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Sit on the floor with your upper back against a bench placed across the Smith machine, with the bar over your hips. Use a pad.',
       'Twist the bar to unhook it, feet flat about hip width.',
@@ -563,6 +593,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back'],
     equipment: 'dumbbell',
+    compound: true,
     steps: [
       'Stand tall with a dumbbell in each hand in front of your thighs.',
       'With a slight bend in your knees, push your hips back and lower the dumbbells along your legs.',
@@ -578,6 +609,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back'],
     equipment: 'smith',
+    compound: true,
     steps: [
       'Set the bar at mid-thigh height and set the safety stops around mid-shin.',
       'Stand close, grip just outside your legs and twist the bar to unhook it.',
@@ -593,6 +625,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'adductors'],
     equipment: 'smith',
+    compound: true,
+    unilateral: true,
     steps: [
       'Set a bench behind the Smith machine and the bar at shoulder height. Set the safety stops below your lowest point.',
       'Step under the bar, unhook it, and rest the top of your back foot on the bench with your front foot forward.',
@@ -636,6 +670,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['pendulum', 'pendy', 'swing squat'],
     steps: [
       'Load plates on the arm, step onto the platform and set your shoulders under the pads with your back flat on the support.',
@@ -652,6 +687,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'adductors'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['belt squat machine'],
     steps: [
       'Fasten the belt around your hips and stand on the platforms with the weight hanging below you.',
@@ -668,6 +704,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['v squat machine', 'vsquat'],
     steps: [
       'Load the plates, step onto the platform and set your shoulders under the pads with your back against the support.',
@@ -684,6 +721,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'adductors'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['super squat', 'hip hack', 'glute squat'],
     steps: [
       'Load the plates, stand on the platform with your shoulders under the pads and your back on the support.',
@@ -700,6 +738,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['reverse v', 'glute hack squat', 'reverse hack squat'],
     steps: [
       'Load the plates and step onto the platform facing the pad, chest against the support and shoulders under the pads.',
@@ -716,6 +755,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['power squat machine'],
     steps: [
       'Load the plates, set your shoulders under the pads and stand with your feet about shoulder width.',
@@ -732,6 +772,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['landmine squat', 'ground base'],
     steps: [
       'Load plates, stand in the machine with your shoulders under the pads and your feet about shoulder width.',
@@ -748,6 +789,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['pendulum lunge', 'machine reverse lunge'],
     steps: [
       'Load the plates on the pendulum arm, set your shoulders under the pads and stand on the platform with one foot forward.',
@@ -764,6 +807,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings', 'quads'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['hip press', 'glute press', 'machine glute press'],
     steps: [
       'Load the plates, sit in the machine and set the pads across your hips.',
@@ -780,6 +824,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'machine',
+    compound: true,
     aliases: ['seated leg press', 'selectorized leg press', 'horizontal leg press', 'leg press selectorized'],
     steps: [
       'Set the seat so your knees are bent to about 90° with your feet shoulder width on the plate.',
@@ -796,6 +841,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['vertical leg press', 'upright leg press', 'back lying leg press'],
     steps: [
       'Load the plates, lie on your back under the sled and place your feet shoulder width on the platform.',
@@ -812,6 +858,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
     steps: [
       'Stand tall holding a dumbbell in each hand at your sides.',
       'Step one foot back and lower until your front thigh is about parallel to the floor.',
@@ -827,6 +875,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'smith',
+    compound: true,
+    unilateral: true,
     steps: [
       'Set the bar on your upper back and stand just in front of the bar path, feet hip width.',
       'Step one foot back and lower until your front thigh is about parallel.',
@@ -842,6 +892,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['machine lunge', 'plate loaded lunge', 'lever lunge', 'iso lateral lunge'],
     steps: [
       'Load the plates, step into the machine with your shoulders under the pads and one foot forward.',
@@ -858,6 +910,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['belt squat step-up', 'machine step up', 'plate loaded step up'],
     steps: [
       'Load the plates, set the platform in front of the machine and put one foot on it.',
@@ -874,6 +928,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back'],
     equipment: 'barbell',
+    compound: true,
     aliases: ['sldl', 'straight leg deadlift', 'stiff leg deadlift', 'straight legged deadlift'],
     steps: [
       'Stand holding a barbell at your thighs, feet hip width, with only a soft bend in your knees.',
@@ -890,6 +945,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'cable',
+    unilateral: true,
     aliases: ['cable kickback glute', 'donkey kickback cable', 'ankle strap kickback'],
     steps: [
       'Attach an ankle strap to a low pulley, hold the stack or frame with both hands and lean slightly forward.',
@@ -906,6 +962,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['pendulum kickback', 'kickback machine', 'glute kickback machine', 'standing glute machine'],
     steps: [
       'Set the machine so the pad sits on the back of your working leg, and hold the handles for support.',
@@ -922,6 +979,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings', 'quads'],
     equipment: 'barbell',
+    compound: true,
     aliases: ['barbell glute bridge', 'floor hip thrust', 'bridge'],
     steps: [
       'Lie on the floor with your knees bent and feet flat, with a barbell over your hips on a pad.',
@@ -938,6 +996,9 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'dumbbell',
+    compound: true,
+    unilateral: true,
+    loadType: 'total',
     aliases: ['one leg hip thrust', 'unilateral hip thrust', 'single leg glute bridge'],
     steps: [
       'Sit with your upper back against a bench, one foot flat on the floor and the other leg held out, with a dumbbell resting on your hips.',
@@ -954,6 +1015,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['kneeling glute isolator', 'kneeling glute machine', 'kneeling hip extension machine'],
     steps: [
       'Kneel on the pad and set the lever against the back of your working leg or hips, holding the handles.',
@@ -970,6 +1032,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['calves'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['standing hamstring curl', 'one leg standing curl'],
     steps: [
       'Set the pad against the back of your working leg, just above the heel, and hold the handles.',
@@ -986,6 +1049,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['calves'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['kneeling hamstring curl', 'kneeling curl machine'],
     steps: [
       'Kneel on the pad and set the roller against the back of your working leg, just above the heel.',
@@ -1002,6 +1066,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'calves'],
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['nordic hamstring curl', 'nordic ham curl'],
     steps: [
@@ -1019,6 +1084,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'calves'],
     equipment: 'machine',
+    loadType: 'assisted',
     logType: 'bodyweight_reps',
     aliases: ['assisted nordic', 'nordic curl machine', 'nordic machine'],
     steps: [
@@ -1036,6 +1102,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'hamstrings',
     secondary: ['glutes', 'lower_back', 'calves'],
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['ghr', 'glute ham developer', 'ghd raise', 'glute ham'],
     steps: [
@@ -1099,6 +1166,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['abs'],
     equipment: 'bodyweight',
+    loadType: 'bodyweight_plus',
     logType: 'bodyweight_reps',
     aliases: ['sissy squat', 'bodyweight sissy squat'],
     steps: [
@@ -1148,6 +1216,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'abductors',
     secondary: ['glutes'],
     equipment: 'machine',
+    unilateral: true,
     aliases: ['standing abductor', 'standing hip abduction machine', 'side kick machine', 'glute medius machine'],
     steps: [
       'Stand facing the machine with the pad on the outside of your working leg and hold the handles.',
@@ -1180,6 +1249,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'abductors',
     secondary: ['glutes'],
     equipment: 'cable',
+    unilateral: true,
     aliases: ['cable abduction', 'cable side kick', 'standing cable abductor', 'cable hip abduction'],
     steps: [
       'Attach an ankle strap to a low pulley and stand side-on to the stack, holding it for balance.',
@@ -1196,6 +1266,8 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'quads',
     secondary: ['glutes', 'hamstrings'],
     equipment: 'plate_loaded',
+    compound: true,
+    unilateral: true,
     aliases: ['machine bulgarian split squat', 'plate loaded split squat', 'rear foot elevated machine'],
     steps: [
       'Load the plates, set your shoulders under the pads and put your back foot on the rear support.',
@@ -1212,6 +1284,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     primary: 'glutes',
     secondary: ['hamstrings', 'quads', 'lower_back'],
     equipment: 'plate_loaded',
+    compound: true,
     aliases: ['lever deadlift', 'machine deadlift', 'deadlift machine'],
     steps: [
       'Load the plates, stand on the platform with feet hip width and grip the handles.',

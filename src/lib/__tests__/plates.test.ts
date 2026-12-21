@@ -64,3 +64,14 @@ describe('plate-loaded machines (no bar)', () => {
     expect(describePlates({ perSide: [], remainder: 0, belowBar: false }, 0, 'kg')).toBe('No plates');
   });
 });
+
+describe('one-arm plate-loaded (sides 1)', () => {
+  it('puts the whole weight on the one horn', () => {
+    const r = platesFor(30, 0, [25, 20, 15, 10, 5, 2.5, 1.25], 1);
+    expect(r.perSide).toEqual([25, 5]);
+    expect(describePlates(r, 0, 'kg', 1)).toBe('25 + 5 on the arm');
+  });
+  it('reports a remainder at full size', () => {
+    expect(platesFor(31, 0, [25, 5], 1).remainder).toBe(1);
+  });
+});
