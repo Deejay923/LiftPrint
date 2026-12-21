@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Field, T } from '@/components/ui';
-import { MUSCLE_GROUP, wayOf, type MuscleGroup } from '@/data/exercises';
+import { MUSCLE_GROUP, type MuscleGroup } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
 import { exerciseListRows, type ExerciseListRow } from '@/lib/exerciseSearch';
+import { useMovementView } from '@/state/MovementsContext';
 import { radius, space, useTheme } from '@/theme';
 
 /** Search and muscle-group filters, shared by the picker and the Exercises library. */
@@ -27,11 +28,12 @@ export function FilterChip({ label, active, onPress }: { label: string; active: 
 }
 
 export function useExerciseFilter(all: readonly ExerciseRow[], lastDone: ReadonlyMap<string, number>) {
+  const view = useMovementView();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
   // The group chip narrows first; the engine caches per row object, so `all` keeps its objects.
   const groupFiltered = useMemo(() => (group ? all.filter((e) => MUSCLE_GROUP[e.primary_muscle] === group) : all), [all, group]);
-  const rows = useMemo(() => exerciseListRows(groupFiltered, query, lastDone), [groupFiltered, query, lastDone]);
+  const rows = useMemo(() => exerciseListRows(groupFiltered, query, lastDone, view), [groupFiltered, query, lastDone, view]);
   /** Exercises behind the rows (a movement row counts all its ways). */
   const count = useMemo(() => rows.reduce((n, r) => n + (r.kind === 'movement' ? r.ways.length : 1), 0), [rows]);
   return { query, setQuery, group, setGroup, rows, count };
@@ -52,8 +54,9 @@ export type MovementRow = Extract<ListRow, { kind: 'movement' }>;
  */
 export function MovementListRow({ row, onOpen, onQuickAdd, quickAddSelected }: { row: MovementRow; onOpen: () => void; onQuickAdd?: () => void; quickAddSelected?: boolean }) {
   const { c } = useTheme();
+  const view = useMovementView();
   const title = movementRowTitle(row);
-  const lastLabel = row.last ? (wayOf(row.last.id)?.way.label ?? row.last.name) : null;
+  const lastLabel = row.last ? (view.wayOf(row.last.id)?.way.label ?? row.last.name) : null;
   return (
     <View style={[styles.movement, { borderBottomColor: c.border }]}>
       <Pressable

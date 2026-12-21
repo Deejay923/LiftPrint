@@ -28,6 +28,8 @@ const exercise = (p: Partial<ExerciseRow> = {}): ExerciseRow => ({
   default_scheme_id: null,
   photo_uri: null,
   track_mode: null,
+  movement_id: null,
+  axis_values: null,
   ...p,
 });
 

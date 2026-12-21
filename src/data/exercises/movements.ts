@@ -18,19 +18,32 @@ export interface Axis {
 }
 
 export interface MovementWay {
-  slug: string;
-  /** The way's exercise id (seedExerciseId(slug)): what the chooser, search and history key on. */
+  /** The seed's slug; null for a custom exercise that joined the movement (src/lib/movementView.ts). */
+  slug: string | null;
+  /** The way's exercise id (seedExerciseId(slug), or a custom's id): what the chooser, search and history key on. */
   id: string;
   values: Record<string, string>;
   /** Derived from the values: "Cable · One arm". */
   label: string;
 }
 
-export interface Movement {
+/** A built-in way: always a seed. */
+export interface SeedWay extends MovementWay {
+  slug: string;
+}
+
+export interface Movement<W extends MovementWay = MovementWay> {
+  /**
+   * Permanent id, stored in custom exercises (exercises.movement_id): never rename or reuse one.
+   * The name is free to change. movementIds.test.ts freezes ids, axis ids and values.
+   */
+  id: string;
   name: string;
   axes: Axis[];
-  options: MovementWay[];
+  options: W[];
 }
+
+export type SeedMovement = Movement<SeedWay>;
 
 const eq = (values: string[]): Axis => ({ id: 'equipment', label: 'Equipment', values });
 const arms: Axis = { id: 'arms', label: 'Arms', values: ['Both arms', 'One arm'], base: 'Both arms' };
@@ -45,13 +58,13 @@ export function wayLabel(axes: readonly Axis[], values: Record<string, string>):
 
 type WayDef = [slug: string, values: Record<string, string>];
 
-function movement(name: string, axes: Axis[], ways: WayDef[]): Movement {
-  return { name, axes, options: ways.map(([slug, values]) => ({ slug, id: seedExerciseId(slug), values, label: wayLabel(axes, values) })) };
+function movement(id: string, name: string, axes: Axis[], ways: WayDef[]): SeedMovement {
+  return { id, name, axes, options: ways.map(([slug, values]) => ({ slug, id: seedExerciseId(slug), values, label: wayLabel(axes, values) })) };
 }
 
-export const MOVEMENTS: Movement[] = [
+export const MOVEMENTS: SeedMovement[] = [
   movement(
-    'Bench press',
+    'bench-press', 'Bench press',
     [
       eq(['Barbell', 'Dumbbell', 'Machine', 'Plate-loaded', 'Smith machine']),
       { id: 'angle', label: 'Angle', values: ['Flat', 'Decline', 'Standing'], base: 'Flat' },
@@ -70,7 +83,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Incline press',
+    'incline-press', 'Incline press',
     [eq(['Barbell', 'Dumbbell', 'Machine', 'Plate-loaded', 'Smith machine']), { id: 'angle', label: 'Angle', values: ['Incline', 'Super incline'], base: 'Incline' }],
     [
       ['incline-barbell-bench-press', { equipment: 'Barbell' }],
@@ -82,7 +95,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Chest fly',
+    'chest-fly', 'Chest fly',
     [eq(['Cable', 'Machine', 'Plate-loaded', 'Dumbbell']), { id: 'path', label: 'Path', values: ['Level', 'High to low', 'Low to high', 'Incline'], base: 'Level' }],
     [
       ['cable-fly', { equipment: 'Cable', path: 'Level' }],
@@ -97,7 +110,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Vertical pull',
+    'vertical-pull', 'Vertical pull',
     [
       eq(['Cable', 'Machine', 'Plate-loaded', 'Bodyweight', 'Assisted']),
       arms,
@@ -120,7 +133,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Row',
+    'row', 'Row',
     [
       eq(['Barbell', 'Dumbbell', 'Cable', 'T-bar', 'Machine', 'Plate-loaded', 'Landmine', 'Bodyweight']),
       {
@@ -159,7 +172,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Overhead press',
+    'overhead-press', 'Overhead press',
     [
       eq(['Barbell', 'Dumbbell', 'Machine', 'Plate-loaded', 'Landmine', 'Smith machine']),
       { id: 'style', label: 'Style', values: ['Standard', 'Arnold', 'Standing', 'Push press', 'Viking', 'Jammer'], base: 'Standard' },
@@ -179,7 +192,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Lateral raise',
+    'lateral-raise', 'Lateral raise',
     [
       eq(['Dumbbell', 'Cable', 'Machine', 'Plate-loaded']),
       arms,
@@ -196,7 +209,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Rear delt',
+    'rear-delt', 'Rear delt',
     [eq(['Cable', 'Machine', 'Dumbbell']), arms, { id: 'style', label: 'Style', values: ['Fly', 'Face pull', 'Crossover', 'Row'], base: 'Fly' }],
     [
       ['cable-rear-delt-fly', { equipment: 'Cable', arms: 'One arm', style: 'Fly' }],
@@ -207,7 +220,7 @@ export const MOVEMENTS: Movement[] = [
       ['dumbbell-rear-delt-row', { equipment: 'Dumbbell', arms: 'Both arms', style: 'Row' }],
     ],
   ),
-  movement('Pullover', [eq(['Machine', 'Plate-loaded', 'Cable', 'Dumbbell']), { id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }], [
+  movement('pullover', 'Pullover', [eq(['Machine', 'Plate-loaded', 'Cable', 'Dumbbell']), { id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }], [
     ['machine-pullover', { equipment: 'Machine' }],
     ['straight-arm-pulldown', { equipment: 'Cable' }],
     ['rope-straight-arm-pulldown', { equipment: 'Cable', handle: 'Rope' }],
@@ -215,7 +228,7 @@ export const MOVEMENTS: Movement[] = [
     ['plate-loaded-pullover', { equipment: 'Plate-loaded' }],
   ]),
   movement(
-    'Biceps curl',
+    'biceps-curl', 'Biceps curl',
     [
       eq(['Barbell', 'EZ bar', 'Dumbbell', 'Cable', 'Machine', 'Plate-loaded']),
       { id: 'grip', label: 'Grip', values: ['Standard', 'Hammer'], base: 'Standard' },
@@ -240,7 +253,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Preacher curl',
+    'preacher-curl', 'Preacher curl',
     [eq(['EZ bar', 'Cable', 'Machine', 'Dumbbell']), { id: 'grip', label: 'Grip', values: ['Standard', 'Hammer'], base: 'Standard' }],
     [
       ['preacher-curl', { equipment: 'EZ bar' }],
@@ -250,12 +263,12 @@ export const MOVEMENTS: Movement[] = [
       ['hammer-preacher-curl', { equipment: 'Dumbbell', grip: 'Hammer' }],
     ],
   ),
-  movement('Reverse curl', [eq(['EZ bar', 'Cable'])], [
+  movement('reverse-curl', 'Reverse curl', [eq(['EZ bar', 'Cable'])], [
     ['reverse-ez-curl', { equipment: 'EZ bar' }],
     ['reverse-cable-curl', { equipment: 'Cable' }],
   ]),
   movement(
-    'Triceps extension',
+    'triceps-extension', 'Triceps extension',
     [eq(['Cable', 'Dumbbell', 'EZ bar', 'Machine']), { id: 'position', label: 'Position', values: ['Overhead', 'Lying', 'Kickback'] }, arms],
     [
       ['overhead-cable-extension', { equipment: 'Cable', position: 'Overhead', arms: 'Both arms' }],
@@ -270,25 +283,25 @@ export const MOVEMENTS: Movement[] = [
       ['single-arm-machine-triceps-extension', { equipment: 'Machine', arms: 'One arm' }],
     ],
   ),
-  movement('Dip', [eq(['Bodyweight', 'Assisted', 'Seated machine', 'Plate-loaded'])], [
+  movement('dip', 'Dip', [eq(['Bodyweight', 'Assisted', 'Seated machine', 'Plate-loaded'])], [
     ['dips', { equipment: 'Bodyweight' }],
     ['assisted-dip', { equipment: 'Assisted' }],
     ['seated-dip-machine', { equipment: 'Seated machine' }],
     ['plate-loaded-seated-dip', { equipment: 'Plate-loaded' }],
   ]),
-  movement('Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope', 'Reverse grip'] }, arms], [
+  movement('triceps-pushdown', 'Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope', 'Reverse grip'] }, arms], [
     ['tricep-pushdown', { handle: 'Bar', arms: 'Both arms' }],
     ['reverse-grip-pushdown', { handle: 'Reverse grip', arms: 'Both arms' }],
     ['rope-pushdown', { handle: 'Rope', arms: 'Both arms' }],
     ['single-arm-pushdown', { arms: 'One arm' }],
   ]),
-  movement('Squat', [eq(['Barbell', 'Smith machine', 'Dumbbell'])], [
+  movement('squat', 'Squat', [eq(['Barbell', 'Smith machine', 'Dumbbell'])], [
     ['back-squat', { equipment: 'Barbell' }],
     ['smith-squat', { equipment: 'Smith machine' }],
     ['goblet-squat', { equipment: 'Dumbbell' }],
   ]),
   movement(
-    'Machine squat',
+    'machine-squat', 'Machine squat',
     [{ id: 'machine', label: 'Machine', values: ['Pendulum', 'Belt', 'V-squat', 'Hip hack', 'Reverse V', 'Power', 'Ground-base'] }],
     [
       ['pendulum-squat', { machine: 'Pendulum' }],
@@ -301,7 +314,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Lunge',
+    'lunge', 'Lunge',
     [{ id: 'style', label: 'Style', values: ['Walking', 'Step-up', 'Reverse', 'Forward'], base: 'Walking' }, eq(['Dumbbell', 'Smith machine', 'Plate-loaded'])],
     [
       ['walking-lunge', { style: 'Walking', equipment: 'Dumbbell' }],
@@ -313,9 +326,9 @@ export const MOVEMENTS: Movement[] = [
       ['machine-step-up', { style: 'Step-up', equipment: 'Plate-loaded' }],
     ],
   ),
-  movement('Front squat', [eq(['Barbell'])], [['front-squat', { equipment: 'Barbell' }]]),
+  movement('front-squat', 'Front squat', [eq(['Barbell'])], [['front-squat', { equipment: 'Barbell' }]]),
   movement(
-    'Leg press',
+    'leg-press', 'Leg press',
     [{ id: 'machine', label: 'Machine', values: ['Leg press', 'Horizontal', 'Vertical', 'Hack squat'] }, legs],
     [
       ['leg-press', { machine: 'Leg press', legs: 'Both legs' }],
@@ -326,7 +339,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Deadlift',
+    'deadlift', 'Deadlift',
     [eq(['Barbell', 'Trap bar', 'Plate-loaded']), { id: 'style', label: 'Style', values: ['Conventional', 'Sumo'], base: 'Conventional' }],
     [
       ['deadlift', { equipment: 'Barbell', style: 'Conventional' }],
@@ -336,7 +349,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Romanian deadlift',
+    'romanian-deadlift', 'Romanian deadlift',
     [eq(['Barbell', 'Dumbbell', 'Smith machine']), legs, { id: 'style', label: 'Style', values: ['Romanian', 'Stiff-legged'], base: 'Romanian' }],
     [
       ['romanian-deadlift', { equipment: 'Barbell', legs: 'Both legs', style: 'Romanian' }],
@@ -347,7 +360,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Hip thrust',
+    'hip-thrust', 'Hip thrust',
     [
       eq(['Barbell', 'Dumbbell', 'Machine', 'Plate-loaded', 'Smith machine']),
       { id: 'position', label: 'Position', values: ['Bench', 'Floor', 'Kneeling'], base: 'Bench' },
@@ -363,13 +376,13 @@ export const MOVEMENTS: Movement[] = [
       ['kneeling-hip-thrust', { equipment: 'Machine', position: 'Kneeling', legs: 'One leg' }],
     ],
   ),
-  movement('Split squat', [eq(['Dumbbell', 'Smith machine', 'Plate-loaded'])], [
+  movement('split-squat', 'Split squat', [eq(['Dumbbell', 'Smith machine', 'Plate-loaded'])], [
     ['bulgarian-split-squat', { equipment: 'Dumbbell' }],
     ['smith-split-squat', { equipment: 'Smith machine' }],
     ['machine-bulgarian-split-squat', { equipment: 'Plate-loaded' }],
   ]),
   movement(
-    'Calf raise',
+    'calf-raise', 'Calf raise',
     [eq(['Machine', 'Smith machine', 'Dumbbell']), { id: 'position', label: 'Position', values: ['Standing', 'Seated', 'Leg press', 'Donkey', 'Horizontal'], base: 'Standing' }, legs],
     [
       ['standing-calf-raise', { equipment: 'Machine', position: 'Standing', legs: 'Both legs' }],
@@ -382,7 +395,7 @@ export const MOVEMENTS: Movement[] = [
     ],
   ),
   movement(
-    'Leg curl',
+    'leg-curl', 'Leg curl',
     [{ id: 'position', label: 'Position', values: ['Seated', 'Lying', 'Standing', 'Kneeling', 'Nordic', 'Assisted nordic', 'Glute-ham'], base: 'Seated' }, legs],
     [
       ['leg-curl', { position: 'Seated', legs: 'Both legs' }],
@@ -395,7 +408,7 @@ export const MOVEMENTS: Movement[] = [
       ['glute-ham-raise', { position: 'Glute-ham', legs: 'Both legs' }],
     ],
   ),
-  movement('Shrug', [eq(['Dumbbell', 'Barbell', 'Trap bar', 'Smith machine', 'Cable', 'Machine', 'Plate-loaded'])], [
+  movement('shrug', 'Shrug', [eq(['Dumbbell', 'Barbell', 'Trap bar', 'Smith machine', 'Cable', 'Machine', 'Plate-loaded'])], [
     ['dumbbell-shrug', { equipment: 'Dumbbell' }],
     ['barbell-shrug', { equipment: 'Barbell' }],
     ['smith-shrug', { equipment: 'Smith machine' }],
@@ -405,7 +418,7 @@ export const MOVEMENTS: Movement[] = [
     ['plate-loaded-shrug', { equipment: 'Plate-loaded' }],
   ]),
   movement(
-    'Crunch',
+    'crunch', 'Crunch',
     [eq(['Cable', 'Machine', 'Bodyweight', 'Weighted']), { id: 'style', label: 'Style', values: ['Crunch', 'Oblique', 'Decline sit-up'], base: 'Crunch' }],
     [
       ['cable-crunch', { equipment: 'Cable' }],
@@ -415,14 +428,14 @@ export const MOVEMENTS: Movement[] = [
       ['oblique-crunch-machine', { equipment: 'Machine', style: 'Oblique' }],
     ],
   ),
-  movement('Carry', [eq(['Dumbbell', 'Kettlebell', 'Sandbag']), arms], [
+  movement('carry', 'Carry', [eq(['Dumbbell', 'Kettlebell', 'Sandbag']), arms], [
     ['farmers-carry', { equipment: 'Dumbbell' }],
     ['kettlebell-farmers-carry', { equipment: 'Kettlebell' }],
     ['sandbag-carry', { equipment: 'Sandbag' }],
     ['suitcase-carry', { equipment: 'Dumbbell', arms: 'One arm' }],
   ]),
   movement(
-    'Leg raise',
+    'leg-raise', 'Leg raise',
     [{ id: 'style', label: 'Style', values: ['Hanging', 'Hanging knee', "Captain's chair", 'Lying'] }],
     [
       ['hanging-leg-raise', { style: 'Hanging' }],
@@ -431,26 +444,26 @@ export const MOVEMENTS: Movement[] = [
       ['lying-leg-raise', { style: 'Lying' }],
     ],
   ),
-  movement('Woodchop', [{ id: 'style', label: 'Style', values: ['High to low', 'Low to high', 'Machine'] }], [
+  movement('woodchop', 'Woodchop', [{ id: 'style', label: 'Style', values: ['High to low', 'Low to high', 'Machine'] }], [
     ['cable-woodchop-high-to-low', { style: 'High to low' }],
     ['cable-woodchop-low-to-high', { style: 'Low to high' }],
     ['rotational-twist-machine', { style: 'Machine' }],
   ]),
-  movement('Leg extension', [eq(['Machine', 'Plate-loaded']), legs], [
+  movement('leg-extension', 'Leg extension', [eq(['Machine', 'Plate-loaded']), legs], [
     ['leg-extension', { equipment: 'Machine', legs: 'Both legs' }],
     ['single-leg-extension', { equipment: 'Machine', legs: 'One leg' }],
     ['plate-loaded-leg-extension', { equipment: 'Plate-loaded', legs: 'Both legs' }],
   ]),
-  movement('Glute kickback', [eq(['Cable', 'Machine'])], [
+  movement('glute-kickback', 'Glute kickback', [eq(['Cable', 'Machine'])], [
     ['cable-glute-kickback', { equipment: 'Cable' }],
     ['machine-glute-kickback', { equipment: 'Machine' }],
   ]),
-  movement('Sissy squat', [eq(['Bodyweight', 'Machine'])], [
+  movement('sissy-squat', 'Sissy squat', [eq(['Bodyweight', 'Machine'])], [
     ['bodyweight-sissy-squat', { equipment: 'Bodyweight' }],
     ['machine-sissy-squat', { equipment: 'Machine' }],
   ]),
   movement(
-    'Hip abduction',
+    'hip-abduction', 'Hip abduction',
     [{ id: 'position', label: 'Position', values: ['Seated', 'Standing', 'Lying'], base: 'Seated' }, eq(['Machine', 'Cable'])],
     [
       ['hip-abduction', { position: 'Seated', equipment: 'Machine' }],
@@ -459,39 +472,39 @@ export const MOVEMENTS: Movement[] = [
       ['standing-cable-hip-abduction', { position: 'Standing', equipment: 'Cable' }],
     ],
   ),
-  movement('Close-grip bench press', [eq(['Barbell', 'Smith machine'])], [
+  movement('close-grip-bench-press', 'Close-grip bench press', [eq(['Barbell', 'Smith machine'])], [
     ['close-grip-bench-press', { equipment: 'Barbell' }],
     ['smith-close-grip-bench-press', { equipment: 'Smith machine' }],
   ]),
-  movement('JM press', [eq(['Barbell', 'Smith machine'])], [
+  movement('jm-press', 'JM press', [eq(['Barbell', 'Smith machine'])], [
     ['jm-press', { equipment: 'Barbell' }],
     ['smith-jm-press', { equipment: 'Smith machine' }],
   ]),
-  movement('Cable chest press', [{ id: 'position', label: 'Position', values: ['Standing', 'Seated'], base: 'Standing' }, arms], [
+  movement('cable-chest-press', 'Cable chest press', [{ id: 'position', label: 'Position', values: ['Standing', 'Seated'], base: 'Standing' }, arms], [
     ['cable-chest-press', { position: 'Standing', arms: 'Both arms' }],
     ['seated-cable-chest-press', { position: 'Seated', arms: 'Both arms' }],
     ['single-arm-cable-chest-press', { position: 'Standing', arms: 'One arm' }],
   ]),
-  movement('Push-up', [{ id: 'angle', label: 'Angle', values: ['Flat', 'Incline'], base: 'Flat' }], [
+  movement('push-up', 'Push-up', [{ id: 'angle', label: 'Angle', values: ['Flat', 'Incline'], base: 'Flat' }], [
     ['push-up', { angle: 'Flat' }],
     ['incline-push-up', { angle: 'Incline' }],
   ]),
-  movement('Upright row', [eq(['Cable', 'Barbell', 'Smith machine'])], [
+  movement('upright-row', 'Upright row', [eq(['Cable', 'Barbell', 'Smith machine'])], [
     ['cable-upright-row', { equipment: 'Cable' }],
     ['barbell-upright-row', { equipment: 'Barbell' }],
     ['smith-upright-row', { equipment: 'Smith machine' }],
   ]),
-  movement('Front raise', [eq(['Dumbbell', 'Cable', 'Plate'])], [
+  movement('front-raise', 'Front raise', [eq(['Dumbbell', 'Cable', 'Plate'])], [
     ['front-raise', { equipment: 'Dumbbell' }],
     ['cable-front-raise', { equipment: 'Cable' }],
     ['plate-front-raise', { equipment: 'Plate' }],
   ]),
-  movement('Y-raise', [eq(['Cable', 'Dumbbell'])], [
+  movement('y-raise', 'Y-raise', [eq(['Cable', 'Dumbbell'])], [
     ['cable-y-raise', { equipment: 'Cable' }],
     ['incline-dumbbell-y-raise', { equipment: 'Dumbbell' }],
   ]),
   movement(
-    'Back extension',
+    'back-extension', 'Back extension',
     [
       { id: 'angle', label: 'Angle', values: ['45°', 'Horizontal'], base: '45°' },
       { id: 'type', label: 'Type', values: ['Standard', 'Loaded', 'Reverse hyper', 'Machine', 'Posterior chain'], base: 'Standard' },
@@ -518,15 +531,25 @@ export const STANDALONE_SLUGS = new Set<string>([
   'dead-bug', 'rotary-torso-machine',
 ]);
 
-const WAY_BY_ID = new Map<string, { movement: Movement; way: MovementWay }>();
+const MOVEMENT_BY_ID = new Map<string, SeedMovement>(MOVEMENTS.map((m) => [m.id, m]));
+
+/** A built-in movement by its permanent id (custom exercises store it). */
+export function movementById(id: string): SeedMovement | undefined {
+  return MOVEMENT_BY_ID.get(id);
+}
+
+const WAY_BY_ID = new Map<string, { movement: SeedMovement; way: SeedWay }>();
 for (const m of MOVEMENTS) for (const w of m.options) WAY_BY_ID.set(w.id, { movement: m, way: w });
 
-/** The movement and way a seed exercise is (null for custom exercises and one-offs). */
-export function wayOf(exerciseId: string): { movement: Movement; way: MovementWay } | null {
+/**
+ * The movement and way a seed exercise is (null for custom exercises and one-offs). Built-ins only:
+ * screens use the MovementView from src/lib/movementView.ts, which adds joined custom exercises.
+ */
+export function wayOf(exerciseId: string): { movement: SeedMovement; way: SeedWay } | null {
   return WAY_BY_ID.get(exerciseId) ?? null;
 }
 
-/** Exercise ids of the same movement in other ways (similar.ts uses them as swap candidates). */
+/** Exercise ids of the same built-in movement in other ways (built-ins only, like wayOf). */
 export function variantIds(exerciseId: string): string[] {
   const mine = WAY_BY_ID.get(exerciseId);
   return mine ? mine.movement.options.map((o) => o.id).filter((id) => id !== exerciseId) : [];

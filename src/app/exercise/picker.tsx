@@ -7,14 +7,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dialog } from '@/components/Dialog';
 import { ExerciseFilterBar, FilterChip as Chip, MovementListRow, PreviewButton, useExerciseFilter, type MovementRow } from '@/components/ExerciseFilters';
 import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
+import { draftProblem, DuplicateWayNotice, MovementJoinEditor, wayFromDraft, type WayDraft } from '@/components/MovementJoin';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { WayChooser } from '@/components/WayChooser';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
-import { createCustomExercise, listExercises, loadLastDone, type ExerciseRow } from '@/db/exercises';
+import { createCustomExercise, DuplicateExerciseError, DuplicateWayError, listExercises, loadLastDone, type ExerciseRow } from '@/db/exercises';
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { similarExercises } from '@/lib/similar';
 import { NoActiveWorkoutError, useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { useMovementView, useRefreshMovements } from '@/state/MovementsContext';
 import { pickerResult } from '@/state/pickerResult';
 import { radius, space, touch, useTheme } from '@/theme';
 
@@ -22,6 +24,8 @@ export default function ExercisePicker() {
   const db = useSQLiteContext();
   const { c } = useTheme();
   const aw = useActiveWorkout();
+  const view = useMovementView();
+  const refreshMovements = useRefreshMovements();
   /**
    * for=routine | edit: hand the selection to the routine builder or a past workout's edit
    * screen instead of the workout in progress.
@@ -55,8 +59,8 @@ export default function ExercisePicker() {
   const suggestions = useMemo(() => {
     if (!replace || !similar || query.trim() || group) return [];
     const original = all.find((e) => e.id === similar);
-    return original ? similarExercises(original, all) : [];
-  }, [all, group, query, replace, similar]);
+    return original ? similarExercises(original, all, 6, view) : [];
+  }, [all, group, query, replace, similar, view]);
   const original = similar ? all.find((e) => e.id === similar) : undefined;
 
   const toggle = (id: string) => {
@@ -246,13 +250,22 @@ export default function ExercisePicker() {
       <CustomExerciseForm
         visible={creating}
         initialName={query}
+        useLabel={replace ? 'Replace with' : 'Add'}
         onClose={() => setCreating(false)}
         onCreate={async (input) => {
           const ex = await createCustomExercise(db, input);
+          // A joined custom belongs in its movement's row: reload the view before the list.
+          if (input.way) await refreshMovements();
           await load();
           setQuery('');
           if (replace) return void pickReplacement(ex.id);
           setSelected((s) => [...s, ex.id]);
+        }}
+        onUseExisting={(id) => {
+          setCreating(false);
+          setQuery('');
+          if (replace) return void pickReplacement(id);
+          setSelected((s) => (s.includes(id) ? s : [...s, id]));
         }}
       />
     </SafeAreaView>
@@ -282,6 +295,10 @@ interface FormProps {
   initialName: string;
   onClose: () => void;
   onCreate: (input: Parameters<typeof createCustomExercise>[1]) => Promise<void>;
+  /** The way picked is already an exercise: use that one instead (the form closes). */
+  onUseExisting: (exerciseId: string) => void;
+  /** The duplicate notice's button: "Add" or "Replace with", then the exercise's name. */
+  useLabel: string;
 }
 
 /** The form's fields reset each time it opens, because the body only mounts while visible. */
@@ -293,8 +310,11 @@ function CustomExerciseForm(props: FormProps) {
   );
 }
 
-function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
+function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, useLabel }: FormProps) {
   const { c } = useTheme();
+  const view = useMovementView();
+  const [draft, setDraft] = useState<WayDraft | null>(null);
+  const [wayError, setWayError] = useState<string | DuplicateWayError | null>(null);
   const [name, setName] = useState(initialName.trim());
   const [muscle, setMuscle] = useState<Muscle>('chest');
   const [equipment, setEquipment] = useState<Equipment>('barbell');
@@ -315,6 +335,8 @@ function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
   };
 
   const save = async () => {
+    const problem = draftProblem(view, draft);
+    if (problem) return setWayError(problem);
     setSaving(true);
     try {
       await onCreate({
@@ -325,10 +347,14 @@ function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
         load_type: loadType,
         is_compound: compound,
         is_unilateral: oneSide,
+        way: draft ? wayFromDraft(draft) : null,
       });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // A way problem shows by the movement section; anything else (the name) by the name.
+      if (e instanceof DuplicateWayError) setWayError(e);
+      else if (draft && !(e instanceof DuplicateExerciseError) && name.trim()) setWayError(e instanceof Error ? e.message : String(e));
+      else setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -393,6 +419,15 @@ function CustomExerciseBody({ initialName, onClose, onCreate }: FormProps) {
                 />
               </>
             ) : null}
+
+            <MovementJoinEditor
+              draft={draft}
+              onChange={(d) => {
+                setDraft(d);
+                setWayError(null);
+              }}
+            />
+            {wayError ? <DuplicateWayNotice error={wayError} actionLabel={useLabel} onUse={onUseExisting} /> : null}
           </ScrollView>
         </KeyboardAvoidingView>
     </SafeAreaView>

@@ -127,3 +127,23 @@ describe('Exercise picker: movement rows and the way chooser', () => {
     expect(screen.getByText(nameOf('wide-grip-seated-row'))).toBeOnTheScreen();
   });
 });
+
+describe('Exercise picker: the chooser Last line', () => {
+  it('a way done only in the workout in progress reads "in this workout", not "Not done yet"', async () => {
+    const now = new Date('2026-03-10T10:00:00Z');
+    const w = await startWorkout(mockDb, { now });
+    const plan: PlannedSet[] = [{ type: 'working', target_rep_min: 8, target_rep_max: 12, target_to_failure: false, target_rir: null, rest_after_s: 90 }];
+    await addExercise(mockDb, w.id, SEATED, plan, 'kg');
+    const set = (await loadWorkout(mockDb, w.id))!.exercises[0].sets[0];
+    await updateSet(mockDb, set.id, { weight_kg: 60, weight_input: 60, input_unit: 'kg', reps: 8 });
+    await completeSet(mockDb, set.id, true, now);
+
+    await setup('cable row');
+    await fireEvent.press(await screen.findByTestId('movement-row'));
+    await waitFor(() => expect(screen.getByTestId('way-chooser-name')).toHaveTextContent(nameOf('seated-cable-row')));
+    await waitFor(() => expect(screen.getByTestId('way-chooser-last')).toHaveTextContent('Last: in this workout'));
+    // Another way, never done: still "Not done yet".
+    await fireEvent.press(screen.getByTestId('way-chip-grip-wide'));
+    await waitFor(() => expect(screen.getByTestId('way-chooser-last')).toHaveTextContent('Not done yet'));
+  });
+});

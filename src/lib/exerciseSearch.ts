@@ -1,4 +1,5 @@
-import { MOVEMENTS, MUSCLE_LABEL, seedAliases, type Muscle } from '@/data/exercises';
+import { MUSCLE_LABEL, seedAliases, type Muscle } from '@/data/exercises';
+import { SEED_VIEW, type MovementView } from '@/lib/movementView';
 
 /** Extra words that mean a muscle, on top of its label ("core" finds both abs and obliques). */
 const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
@@ -21,7 +22,7 @@ export type ExerciseListRow<E extends SearchExercise> =
   | { kind: 'exercise'; exercise: E }
   | {
       kind: 'movement';
-      /** The movement's name, as in MOVEMENTS ("Row"). */
+      /** The movement's name ("Row"). */
       name: string;
       /** The movement's ways in `all` that the query matched (every way in `all` with no query). */
       ways: E[];
@@ -80,9 +81,6 @@ const hits = (toks: readonly string[], term: Term) => term.some((q) => toks.some
 /** True when every word of `toks` starts with some query form: the query names it. */
 const covers = (toks: readonly string[], terms: readonly Term[]) => toks.length > 0 && toks.every((t) => terms.some((term) => term.some((q) => t.startsWith(q))));
 
-const WAY_OF = new Map<string, { movement: string; values: Record<string, string> }>();
-for (const m of MOVEMENTS) for (const o of m.options) WAY_OF.set(o.id, { movement: m.name, values: o.values });
-
 interface AxisValue {
   axis: string;
   value: string;
@@ -106,15 +104,22 @@ interface Info {
 }
 
 /**
- * Keyed on the row object: the picker's list keeps its objects between keystrokes, and a reloaded
- * list (an edited or joined custom exercise) brings new objects, so nothing goes stale.
+ * Keyed on the movement view, then the row object: the picker's list keeps its objects between
+ * keystrokes, a reloaded list (an edited custom exercise) brings new objects, and a join or leave
+ * brings a new view, so nothing goes stale.
  */
-const INFO = new WeakMap<SearchExercise, Info>();
+const INFO = new WeakMap<MovementView, WeakMap<SearchExercise, Info>>();
 
-function infoOf(e: SearchExercise): Info {
-  const cached = INFO.get(e);
+function infoOf(e: SearchExercise, view: MovementView): Info {
+  let perView = INFO.get(view);
+  if (!perView) {
+    perView = new WeakMap();
+    INFO.set(view, perView);
+  }
+  const cached = perView.get(e);
   if (cached) return cached;
-  const way = WAY_OF.get(e.id);
+  const found = view.wayOf(e.id);
+  const way = found ? { movement: found.movement.name, values: found.way.values } : null;
   const aliases = seedAliases(e.id);
   const values = Object.entries(way?.values ?? {})
     .filter(([, v]) => !/^both\b/i.test(v))
@@ -131,7 +136,7 @@ function infoOf(e: SearchExercise): Info {
     valueToks: values.flatMap((v) => v.toks),
     movement: way?.movement ?? null,
   };
-  INFO.set(e, info);
+  perView.set(e, info);
   return info;
 }
 
@@ -157,8 +162,8 @@ function byRank<E>(a: Match<E>, b: Match<E>): number {
   );
 }
 
-function match<E extends SearchExercise>(e: E, words: readonly string[], terms: readonly Term[]): Match<E> | null {
-  const info = infoOf(e);
+function match<E extends SearchExercise>(e: E, words: readonly string[], terms: readonly Term[], view: MovementView): Match<E> | null {
+  const info = infoOf(e, view);
   let aliasOnly = false;
   for (let i = 0; i < terms.length; i++) {
     const term = terms[i];
@@ -177,11 +182,11 @@ function match<E extends SearchExercise>(e: E, words: readonly string[], terms: 
   };
 }
 
-function ranked<E extends SearchExercise>(all: readonly E[], words: readonly string[]): Match<E>[] {
+function ranked<E extends SearchExercise>(all: readonly E[], words: readonly string[], view: MovementView): Match<E>[] {
   const terms = termsOf(words);
   const out: Match<E>[] = [];
   for (const e of all) {
-    const m = match(e, words, terms);
+    const m = match(e, words, terms, view);
     if (m) out.push(m);
   }
   return out.sort(byRank);
@@ -190,10 +195,12 @@ function ranked<E extends SearchExercise>(all: readonly E[], words: readonly str
 /**
  * Every exercise in `all` that the query matches, best first (see the spec in
  * __tests__/exerciseSearchSpec.test.ts for matching and ranking). An empty query matches nothing.
+ * `view` says which movement each exercise is a way of (built-ins only by default; screens pass
+ * the view with joined custom exercises).
  */
-export function rankExercises<E extends SearchExercise>(all: readonly E[], query: string): E[] {
+export function rankExercises<E extends SearchExercise>(all: readonly E[], query: string, view: MovementView = SEED_VIEW): E[] {
   const words = tokens(query);
-  return words.length ? ranked(all, words).map((m) => m.e) : [];
+  return words.length ? ranked(all, words, view).map((m) => m.e) : [];
 }
 
 function lastOf<E extends SearchExercise>(ways: readonly E[], lastDone: ReadonlyMap<string, number>): E | null {
@@ -215,20 +222,22 @@ function lastOf<E extends SearchExercise>(ways: readonly E[], lastDone: Readonly
  * the row's shown name. With a query: the matches in rankExercises order, grouped per movement
  * (one way left → that exercise alone; more → a movement row at its best way's place).
  * `lastDone` maps exercise id → when it was last done (any increasing number, e.g. ms).
+ * `view`: as in rankExercises.
  */
 export function exerciseListRows<E extends SearchExercise>(
   all: readonly E[],
   query: string,
   lastDone: ReadonlyMap<string, number> = new Map(),
+  view: MovementView = SEED_VIEW,
 ): ExerciseListRow<E>[] {
   const words = tokens(query);
   const terms = termsOf(words);
   const searching = words.length > 0;
-  const items: { e: E; info: Info }[] = searching ? ranked(all, words) : all.map((e) => ({ e, info: infoOf(e) }));
+  const items: { e: E; info: Info }[] = searching ? ranked(all, words, view) : all.map((e) => ({ e, info: infoOf(e, view) }));
 
   const waysInAll = new Map<string, number>();
   for (const e of all) {
-    const m = infoOf(e).movement;
+    const m = infoOf(e, view).movement;
     if (m) waysInAll.set(m, (waysInAll.get(m) ?? 0) + 1);
   }
   const byMovement = new Map<string, { e: E; info: Info }[]>();

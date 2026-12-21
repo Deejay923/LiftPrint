@@ -2,8 +2,8 @@
  * Exercises to suggest when swapping one out (machine taken, sore joint): same primary muscle,
  * ranked by how closely they match the original's role and the other muscles they work.
  */
-import { variantIds } from '@/data/exercises';
 import { isCompound, type ExerciseFlags } from '@/lib/exercise';
+import { SEED_VIEW, type MovementView } from '@/lib/movementView';
 
 export interface SimilarCandidate extends Pick<ExerciseFlags, 'is_compound' | 'compound_override' | 'log_type'> {
   id: string;
@@ -22,9 +22,10 @@ function secondaries(e: SimilarCandidate): Set<string> {
   }
 }
 
-export function similarExercises<E extends SimilarCandidate>(target: SimilarCandidate, all: readonly E[], limit = 6): E[] {
+/** `view` gives the same-movement ways (built-ins only by default; screens pass the one with joined customs). */
+export function similarExercises<E extends SimilarCandidate>(target: SimilarCandidate, all: readonly E[], limit = 6, view: MovementView = SEED_VIEW): E[] {
   const tSec = secondaries(target);
-  const variants = new Set(variantIds(target.id));
+  const variants = new Set(view.variantIds(target.id));
   const tCompound = isCompound(target);
   return all
     .filter((e) => e.id !== target.id && (e.primary_muscle === target.primary_muscle || variants.has(e.id)))

@@ -3,18 +3,19 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { T } from '@/components/ui';
 import { WayChooser } from '@/components/WayChooser';
-import { wayOf } from '@/data/exercises';
 import { valuesOf } from '@/lib/wayChooser';
+import { useMovementView } from '@/state/MovementsContext';
 import { radius, space, useTheme } from '@/theme';
 
 /**
  * "Cable · One arm ▾" under an exercise name: the same movement done another way, one sheet away.
- * Renders nothing for exercises outside a movement (custom ones, one-offs) or in a one-way movement.
+ * Renders nothing for exercises outside a movement (one-offs, customs that never joined) or in a
+ * one-way movement.
  */
 export function WayChip({ exerciseId, onChange }: { exerciseId: string; onChange: (exerciseId: string) => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
-  const found = wayOf(exerciseId);
+  const found = useMovementView().wayOf(exerciseId);
   if (!found || found.movement.options.length < 2) return null;
   const { movement, way } = found;
   return (

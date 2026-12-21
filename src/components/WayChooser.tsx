@@ -4,11 +4,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/components/Sheet';
 import { Button, T } from '@/components/ui';
-import { wayOf, type Movement, type MovementWay } from '@/data/exercises';
+import type { Movement, MovementWay } from '@/data/exercises';
 import { getExercise, type ExerciseRow } from '@/db/exercises';
 import { lastSession } from '@/db/history';
 import { formatDateLabel } from '@/lib/dates';
 import { formatLastWorkingSet } from '@/lib/setFormat';
+import { useMovementView } from '@/state/MovementsContext';
 import { useSettings } from '@/state/SettingsContext';
 import { chipState, findWay, initialValues, pick, type Values } from '@/lib/wayChooser';
 import { radius, space, touch, useTheme } from '@/theme';
@@ -30,7 +31,9 @@ export interface WayChooserProps {
 
 /** "Pick a movement, then how you do it": one chip row per axis, the matching exercise and one button. */
 export function WayChooser(props: WayChooserProps) {
-  const found = props.wayIds.map((id) => wayOf(id)).filter((x): x is NonNullable<ReturnType<typeof wayOf>> => x != null);
+  // The shared view, so a custom exercise that joined the movement is a way like any built-in.
+  const view = useMovementView();
+  const found = props.wayIds.map((id) => view.wayOf(id)).filter((x) => x != null);
   const movement = found[0]?.movement;
   return (
     <BottomSheet visible={props.visible} onClose={props.onClose} closeLabel="Close" testID="way-chooser" animation="slide" style={styles.sheet}>
@@ -56,6 +59,7 @@ function Body({
   const axes = useMemo(() => chipState(movement, ways, values), [movement, ways, values]);
   const way = findWay(movement, ways, values) ?? ways[0];
   const exerciseId = way.id;
+  const doneNow = lastDone?.has(exerciseId) ?? false;
 
   const [ex, setEx] = useState<ExerciseRow | null>(null);
   const [last, setLast] = useState<string | null>(null);
@@ -66,12 +70,13 @@ function Body({
       if (!live) return;
       setEx(row);
       const text = row && session ? formatLastWorkingSet(session.sets, row, settings.unit) : null;
-      setLast(text && session ? `${text}, ${formatDateLabel(session.localDate)}` : null);
+      // lastDone counts the workout in progress, finished sessions don't: done only today, say so.
+      setLast(text && session ? `${text}, ${formatDateLabel(session.localDate)}` : doneNow ? 'in this workout' : null);
     })();
     return () => {
       live = false;
     };
-  }, [db, exerciseId, settings.unit]);
+  }, [db, exerciseId, settings.unit, doneNow]);
 
   return (
     <>

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 /** Tables in parent-before-child order. Backups insert in this order and delete in reverse. */
 export const TABLES = [
@@ -483,6 +483,17 @@ const V13_COLUMNS = [
   { table: 'health_days', name: 'bone_mass_kg', type: 'REAL' },
 ] as const;
 
+/**
+ * V14 (movement axes pass 3): a custom exercise can join a built-in movement as one more way.
+ * movement_id is the movement's permanent id (data/exercises/movements.ts); axis_values is JSON,
+ * axis id → value. Both stay NULL on seeds (their movement lives in code) and on customs that
+ * never joined. No backfill: nothing guesses a join from a name. Read only through customWay().
+ */
+const V14_COLUMNS = [
+  { table: 'exercises', name: 'movement_id', type: 'TEXT' },
+  { table: 'exercises', name: 'axis_values', type: 'TEXT' },
+] as const;
+
 const V13_TABLES = `
 CREATE TABLE IF NOT EXISTS watch_sessions (
   id TEXT PRIMARY KEY NOT NULL,
@@ -669,7 +680,19 @@ export async function migrateDb(db: Db): Promise<void> {
     });
     version = 13;
   }
-  // Future: if (version < 14) { ... version = 14; }
+  if (version < 14) {
+    await db.withTransactionAsync(async () => {
+      for (const col of V14_COLUMNS) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
+        if (!cols.some((c) => c.name === col.name)) {
+          await db.execAsync(`ALTER TABLE ${col.table} ADD COLUMN ${col.name} ${col.type}`);
+        }
+      }
+      await db.execAsync(`PRAGMA user_version = 14`);
+    });
+    version = 14;
+  }
+  // Future: if (version < 15) { ... version = 15; }
   await ensureTombstoneTriggers(db);
 
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

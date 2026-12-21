@@ -28,7 +28,7 @@ import { TIP_RULES, TIP_RULE_LABEL } from '@/lib/tips';
 import { formatNumber, parseDecimal } from '@/lib/units';
 import { REST_CHANNELS } from '@/lib/workoutNotifications';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { photoEvents, weightEvents } from '@/state/events';
+import { exerciseEvents, photoEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { space, useTheme } from '@/theme';
 
@@ -80,6 +80,8 @@ export default function Profile() {
         // The backup may hold a workout in progress: show it (and its resume banner) now.
         await aw.reload();
         photoEvents.emit();
+        // Custom exercises in the backup may have joined movements.
+        exerciseEvents.emit();
         void photoBackupSummary(db).then(setPhotoInfo, () => undefined);
         const photos =
           res.photosRestored > 0 ? ` ${res.photosRestored} ${res.photosRestored === 1 ? 'photo' : 'photos'} restored.` : '';

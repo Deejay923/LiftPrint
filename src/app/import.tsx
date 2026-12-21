@@ -14,6 +14,7 @@ import { Button, Card, Field, Row, T } from '@/components/ui';
 import { importPack } from '@/db/routineShare';
 import { decodePack, extractCode, packSummary, type Pack } from '@/lib/routineShare';
 import { pickTextFile } from '@/lib/routineShareFile';
+import { exerciseEvents } from '@/state/events';
 import { space, useTheme } from '@/theme';
 
 export default function ImportRoutines() {
@@ -46,6 +47,8 @@ export default function ImportRoutines() {
     setBusy(true);
     try {
       const out = await importPack(db, pack);
+      // Its custom exercises may have joined movements.
+      exerciseEvents.emit();
       setDone(
         `Added ${out.routines} ${out.routines === 1 ? 'routine' : 'routines'}.` +
           (out.skippedExercises ? ` ${out.skippedExercises} ${out.skippedExercises === 1 ? 'exercise was' : 'exercises were'} left out because this version of the app doesn't have them.` : ''),

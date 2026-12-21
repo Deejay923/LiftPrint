@@ -13,11 +13,12 @@ import { Dialog } from '@/components/Dialog';
 import { WayChip } from '@/components/WayChip';
 import { ExerciseAnimation } from '@/components/ExerciseAnimation';
 import { LineChart } from '@/components/LineChart';
+import { MovementJoinModal } from '@/components/MovementJoin';
 import { ActionSheet, PromptSheet } from '@/components/Sheet';
 import { Button, Card, EmptyState, Row, Segmented, T } from '@/components/ui';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Muscle } from '@/data/exercises';
 import { figureFor } from '@/data/figures';
-import { getExercise, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
+import { getExercise, setExerciseWay, updateExercisePrefs, type ExerciseRow } from '@/db/exercises';
 import { exerciseHistory, workoutNames, type HistorySet } from '@/db/history';
 import { getScheme } from '@/db/schemes';
 import type { LoadType } from '@/db/types';
@@ -39,9 +40,11 @@ import {
 import { SORENESS_NOTE } from '@/lib/guidance';
 import { deletePhoto, photoUri, pickPhoto, PhotoPermissionError } from '@/lib/photos';
 import { bestsFor, E1RM_MAX_REPS, formatRecordValue, recordLabel, recordUnit, type PrRecord } from '@/lib/prs';
+import { customWay, type ExerciseWay } from '@/lib/movementView';
 import { formatLoggedSet, setLabels } from '@/lib/setFormat';
 import { exerciseUnit } from '@/lib/units';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
+import { useMovementView, useRefreshMovements } from '@/state/MovementsContext';
 import { useSettings } from '@/state/SettingsContext';
 import { radius, space, useTheme } from '@/theme';
 
@@ -150,6 +153,75 @@ export default function ExercisePage() {
         {tab === 'records' ? <RecordsTab ex={ex} history={history} sessions={sessions} unit={unit} /> : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/* ───────── Part of a movement (custom exercises) ───────── */
+
+/**
+ * Join, change or leave a movement. The only way a custom made before movements existed can
+ * join one. History never moves: the exercise keeps its own sets whichever way it sits.
+ */
+function MovementCard({ ex, onReload }: { ex: ExerciseRow; onReload: () => Promise<void> }) {
+  const db = useSQLiteContext();
+  const aw = useActiveWorkout();
+  const view = useMovementView();
+  const refreshMovements = useRefreshMovements();
+  const [editing, setEditing] = useState(false);
+  const stored = customWay(ex);
+  const found = view.wayOf(ex.id);
+  const text = found
+    ? `${found.movement.name} · ${found.way.label}`
+    : stored
+      ? 'Its choices are the same as another exercise in that movement, so it isn\'t shown there. Change them or leave.'
+      : 'Not part of a movement. Join one to switch between it and the built-in ways in one tap.';
+
+  /** Saved: every screen's movements, this page and the workout in progress catch up. */
+  const after = async () => {
+    await refreshMovements();
+    try {
+      await onReload();
+      if (aw.full) await aw.reload();
+    } catch {
+      // Saved; the screens catch up on their next load.
+    }
+  };
+  const save = async (way: ExerciseWay | null) => {
+    await setExerciseWay(db, ex.id, way);
+    await after();
+  };
+  const leave = () => {
+    const name = found?.movement.name ?? view.movement(stored?.movementId ?? '')?.name ?? 'the movement';
+    Dialog.alert(`Take it out of ${name}?`, `${ex.name} keeps its history. It just won't be one of ${name}'s ways any more.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () =>
+          void save(null).catch((e: unknown) => Dialog.alert("Couldn't save", e instanceof Error ? e.message : String(e))),
+      },
+    ]);
+  };
+
+  return (
+    <Card style={{ gap: space.xs }} testID="movement-card">
+      <T variant="small" weight="700">
+        Part of a movement
+      </T>
+      <T variant="small" muted={!found} testID="movement-card-text">
+        {text}
+      </T>
+      <Row gap={space.sm} style={{ marginTop: space.xs }}>
+        <Button
+          title={stored ? 'Change' : 'Join a movement'}
+          variant="secondary"
+          onPress={() => setEditing(true)}
+          testID="movement-card-change"
+        />
+        {stored ? <Button title="Leave" variant="ghost" onPress={leave} testID="movement-card-leave" /> : null}
+      </Row>
+      <MovementJoinModal visible={editing} exerciseName={ex.name} initial={stored} onSave={(way) => save(way)} onClose={() => setEditing(false)} />
+    </Card>
   );
 }
 
@@ -286,6 +358,8 @@ function About({
           </T>
         ) : null}
       </Card>
+
+      {ex.is_custom ? <MovementCard ex={ex} onReload={onReload} /> : null}
 
       <Pressable
         onPress={() => setEditingNote(true)}

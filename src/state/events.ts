@@ -32,5 +32,10 @@ export const historyEvents = createEvents();
 export const photoEvents = createEvents();
 /** Routines changed elsewhere (e.g. on finish): screens showing routines. */
 export const routineEvents = createEvents();
+/**
+ * Custom exercises joined, left or changed a movement behind the screens' backs (a backup or
+ * routine import, the e2e seed): MovementsProvider reloads the movement view.
+ */
+export const exerciseEvents = createEvents();
 /** Weigh-ins changed (an undo, a Health Connect sync): Today, Progress, Weight history. */
 export const weightEvents = createEvents();

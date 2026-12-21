@@ -12,7 +12,7 @@ import { saveSettings } from '@/db/settings';
 import type { Db } from '@/db/types';
 import { isEmulator } from '@/lib/emulator';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { photoEvents, weightEvents } from '@/state/events';
+import { exerciseEvents, photoEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { buildDemoDb } from '@/test/demoData';
 import { buildSeedDb } from '@/test/seedData';
@@ -82,6 +82,7 @@ export default function E2eSeed() {
       await reload();
       await aw.reload();
       photoEvents.emit();
+      exerciseEvents.emit();
       router.replace('/');
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [db, state, fakeHealth, reload, aw, health]);

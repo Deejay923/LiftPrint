@@ -18,6 +18,7 @@ import { appVersionLabel, deviceLabel } from '@/lib/appInfo';
 import { installErrorHandlers, logError } from '@/lib/errorLog';
 import { useWorkoutNotificationTaps } from '@/hooks/useWorkoutNotificationTaps';
 import { ActiveWorkoutProvider } from '@/state/ActiveWorkoutContext';
+import { MovementsProvider } from '@/state/MovementsContext';
 import { SettingsProvider } from '@/state/SettingsContext';
 import { UndoProvider } from '@/state/UndoContext';
 import { fontFamily, space, useTheme } from '@/theme';
@@ -41,57 +42,59 @@ export default function RootLayout() {
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb}>
           <SettingsProvider>
-            <HealthProvider>
-              <ActiveWorkoutProvider>
-                <UndoProvider>
-                  <StatusBar style={dark ? 'light' : 'dark'} />
-                  <Stack
-                    screenOptions={{
-                      headerStyle: { backgroundColor: c.bg },
-                      headerTintColor: c.text,
-                      headerTitleStyle: { fontFamily, fontWeight: '600' },
-                      headerShadowVisible: false,
-                      contentStyle: { backgroundColor: c.bg },
-                    }}
-                  >
-                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    <Stack.Screen name="e2e" options={{ headerShown: false }} />
-                    <Stack.Screen name="import" options={{ headerShown: false }} />
-                    <Stack.Screen name="routine/share" options={{ headerShown: false }} />
-                    <Stack.Screen name="profile" options={{ headerShown: false }} />
-                    <Stack.Screen name="health/[metric]" options={{ headerShown: false }} />
-                    <Stack.Screen name="health-probe" options={{ headerShown: false }} />
-                    <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-                    <Stack.Screen name="workout/active" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-                    <Stack.Screen name="workout/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="workout/edit" options={{ headerShown: false }} />
-                    <Stack.Screen name="workout/history" options={{ headerShown: false }} />
-                    <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="exercise/library" options={{ headerShown: false }} />
-                    <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="routine/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="scheme/guide" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="scheme/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="food/add" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="food/detail" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="food/custom" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="food/quick-add" options={{ headerShown: false, presentation: 'modal' }} />
-                    <Stack.Screen name="food/my-foods" options={{ headerShown: false }} />
-                    <Stack.Screen name="food/meals" options={{ headerShown: false }} />
-                    <Stack.Screen name="food/meal/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="food/restaurant/[slug]" options={{ headerShown: false }} />
-                    <Stack.Screen name="weight/index" options={{ headerShown: false }} />
-                    <Stack.Screen name="photos/index" options={{ headerShown: false }} />
-                    <Stack.Screen name="photos/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="photos/compare" options={{ headerShown: false }} />
-                  </Stack>
-                  <DialogHost />
-                  <NotificationTaps />
-                  <PhotoSweep />
-                </UndoProvider>
-              </ActiveWorkoutProvider>
-            </HealthProvider>
+            <MovementsProvider>
+              <HealthProvider>
+                <ActiveWorkoutProvider>
+                  <UndoProvider>
+                    <StatusBar style={dark ? 'light' : 'dark'} />
+                    <Stack
+                      screenOptions={{
+                        headerStyle: { backgroundColor: c.bg },
+                        headerTintColor: c.text,
+                        headerTitleStyle: { fontFamily, fontWeight: '600' },
+                        headerShadowVisible: false,
+                        contentStyle: { backgroundColor: c.bg },
+                      }}
+                    >
+                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                      <Stack.Screen name="e2e" options={{ headerShown: false }} />
+                      <Stack.Screen name="import" options={{ headerShown: false }} />
+                      <Stack.Screen name="routine/share" options={{ headerShown: false }} />
+                      <Stack.Screen name="profile" options={{ headerShown: false }} />
+                      <Stack.Screen name="health/[metric]" options={{ headerShown: false }} />
+                      <Stack.Screen name="health-probe" options={{ headerShown: false }} />
+                      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+                      <Stack.Screen name="workout/active" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+                      <Stack.Screen name="workout/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="workout/edit" options={{ headerShown: false }} />
+                      <Stack.Screen name="workout/history" options={{ headerShown: false }} />
+                      <Stack.Screen name="exercise/picker" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="exercise/library" options={{ headerShown: false }} />
+                      <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="routine/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="routine/programs" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="scheme/guide" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="scheme/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="food/add" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="food/detail" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="food/custom" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="food/quick-add" options={{ headerShown: false, presentation: 'modal' }} />
+                      <Stack.Screen name="food/my-foods" options={{ headerShown: false }} />
+                      <Stack.Screen name="food/meals" options={{ headerShown: false }} />
+                      <Stack.Screen name="food/meal/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="food/restaurant/[slug]" options={{ headerShown: false }} />
+                      <Stack.Screen name="weight/index" options={{ headerShown: false }} />
+                      <Stack.Screen name="photos/index" options={{ headerShown: false }} />
+                      <Stack.Screen name="photos/[id]" options={{ headerShown: false }} />
+                      <Stack.Screen name="photos/compare" options={{ headerShown: false }} />
+                    </Stack>
+                    <DialogHost />
+                    <NotificationTaps />
+                    <PhotoSweep />
+                  </UndoProvider>
+                </ActiveWorkoutProvider>
+              </HealthProvider>
+            </MovementsProvider>
           </SettingsProvider>
         </SQLiteProvider>
       </SafeAreaProvider>

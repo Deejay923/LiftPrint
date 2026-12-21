@@ -13,9 +13,10 @@ import {
   type PackSet,
 } from '@/lib/routineShare';
 import { nowIso } from '@/lib/dates';
+import { customWay, type ExerciseWay } from '@/lib/movementView';
 import { BUILTIN_SCHEMES } from '@/lib/schemes';
 
-import { createCustomExercise, getExercise } from './exercises';
+import { createCustomExercise, getExercise, resolveExerciseWay } from './exercises';
 import { draftFromRoutine, getRoutine, validateDraft, writeRoutine, type DraftSet, type RoutineDraft } from './routines';
 import { getScheme, listCustomSchemes, saveScheme } from './schemes';
 import type { Db } from './types';
@@ -53,6 +54,7 @@ export async function buildPack(db: Db, routineIds: readonly string[], from: str
       else {
         if (!exIndex.has(row.id)) {
           exIndex.set(row.id, exercises.length);
+          const way = customWay(row);
           exercises.push({
             name: row.name,
             muscle: row.primary_muscle,
@@ -61,6 +63,7 @@ export async function buildPack(db: Db, routineIds: readonly string[], from: str
             load_type: row.load_type,
             compound: Boolean(row.compound_override ?? row.is_compound),
             one_side: Boolean(row.unilateral_override ?? row.is_unilateral),
+            ...(way ? { movement: way.movementId, values: way.values } : {}),
           });
         }
         e = exIndex.get(row.id)!;
@@ -111,6 +114,15 @@ export async function importPack(db: Db, input: string | Pack): Promise<ImportOu
         exIds.push(clash.id);
         continue;
       }
+      // Join its movement when this app has it and the way isn't taken here; never fail an import over a join.
+      let way: ExerciseWay | null = null;
+      if (e.movement && e.values) {
+        try {
+          way = await resolveExerciseWay(db, { movementId: e.movement, values: e.values });
+        } catch {
+          way = null;
+        }
+      }
       const row = await createCustomExercise(db, {
         name: e.name,
         primary_muscle: e.muscle,
@@ -119,6 +131,7 @@ export async function importPack(db: Db, input: string | Pack): Promise<ImportOu
         load_type: e.load_type,
         is_compound: e.compound,
         is_unilateral: e.one_side,
+        way,
       });
       exIds.push(row.id);
     }

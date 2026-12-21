@@ -1,6 +1,7 @@
-import type { Equipment, Muscle } from '@/data/exercises';
+import { movementById, type Equipment, type Muscle } from '@/data/exercises';
 import { nowIso } from '@/lib/dates';
 import { newId } from '@/lib/id';
+import { buildMovements, cleanValue, MAX_VALUE_LENGTH, normaliseValues, sameWay, type ExerciseWay, type JoinRow } from '@/lib/movementView';
 
 import type { Db, LoadType, LogType, TrackMode } from './types';
 
@@ -28,6 +29,12 @@ export interface ExerciseRow {
   track_mode: TrackMode | null;
   /** Your own photo: a file name in the app's document directory (see src/lib/photos.ts). */
   photo_uri: string | null;
+  /**
+   * V14, custom exercises only: the built-in movement it joined (its permanent id) and its values
+   * there as JSON (axis id → value). NULL on seeds and unjoined customs. Read via customWay().
+   */
+  movement_id: string | null;
+  axis_values: string | null;
 }
 
 export async function listExercises(db: Db): Promise<ExerciseRow[]> {
@@ -46,9 +53,50 @@ export interface NewCustomExercise {
   load_type: LoadType;
   is_compound: boolean;
   is_unilateral: boolean;
+  /** Join a built-in movement as one more way (see resolveExerciseWay). */
+  way?: ExerciseWay | null;
 }
 
 export class DuplicateExerciseError extends Error {}
+
+/** The way a custom exercise would join is already in the list: use `existing` instead. */
+export class DuplicateWayError extends Error {
+  constructor(readonly existing: { id: string; name: string }) {
+    super(`That's ${existing.name}, already in the list.`);
+    this.name = 'DuplicateWayError';
+  }
+}
+
+/** Custom exercises that joined a movement (not archived): what buildMovements adds to MOVEMENTS. */
+export async function listJoinedCustoms(db: Db): Promise<JoinRow[]> {
+  return db.getAllAsync<JoinRow>(
+    `SELECT id, name, is_custom, archived, movement_id, axis_values FROM exercises
+     WHERE is_custom = 1 AND archived = 0 AND movement_id IS NOT NULL ORDER BY name COLLATE NOCASE`,
+  );
+}
+
+/**
+ * Checks a way before a custom exercise joins with it, and returns it as it will be stored: the
+ * movement's own axes only, typed values trimmed and spelled like an existing value when they
+ * match one ("cable" → "Cable"). Throws for an unknown movement or a typed value over
+ * MAX_VALUE_LENGTH, and DuplicateWayError when a built-in way or another custom (`selfId` aside)
+ * is already that combination.
+ */
+export async function resolveExerciseWay(db: Db, way: ExerciseWay, selfId?: string): Promise<ExerciseWay> {
+  if (!movementById(way.movementId)) throw new Error('That movement no longer exists.');
+  const others = (await listJoinedCustoms(db)).filter((r) => r.id !== selfId);
+  const movement = buildMovements(others).find((m) => m.id === way.movementId)!;
+  for (const v of Object.values(way.values)) {
+    if (typeof v === 'string' && cleanValue(v).length > MAX_VALUE_LENGTH) throw new Error(`Keep each choice to ${MAX_VALUE_LENGTH} characters.`);
+  }
+  const values = normaliseValues(movement, way.values);
+  const same = sameWay(movement, values, selfId);
+  if (same) {
+    const row = await db.getFirstAsync<{ name: string }>(`SELECT name FROM exercises WHERE id = ?`, same.id);
+    throw new DuplicateWayError({ id: same.id, name: row?.name ?? same.label });
+  }
+  return { movementId: movement.id, values };
+}
 
 export async function createCustomExercise(db: Db, input: NewCustomExercise): Promise<ExerciseRow> {
   const name = input.name.trim();
@@ -58,16 +106,38 @@ export async function createCustomExercise(db: Db, input: NewCustomExercise): Pr
     name,
   );
   if (clash) throw new DuplicateExerciseError(`"${name}" already exists.`);
+  const way = input.way ? await resolveExerciseWay(db, input.way) : null;
   const id = newId();
   const now = nowIso();
   await db.runAsync(
     `INSERT INTO exercises (id, name, primary_muscle, equipment, log_type, load_type, is_compound, is_unilateral,
-       is_custom, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       is_custom, movement_id, axis_values, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
     id, name, input.primary_muscle, input.equipment, input.log_type, input.load_type,
-    input.is_compound ? 1 : 0, input.is_unilateral ? 1 : 0, now, now,
+    input.is_compound ? 1 : 0, input.is_unilateral ? 1 : 0,
+    way?.movementId ?? null, way ? JSON.stringify(way.values) : null, now, now,
   );
   return (await getExercise(db, id))!;
+}
+
+/**
+ * Joins a custom exercise to a movement, moves it to another way, or (null) takes it out. Custom
+ * exercises only: a built-in's movement lives in code. Bumps updated_at so a merge import keeps
+ * the newer choice. Returns the way as stored. Same checks as resolveExerciseWay.
+ */
+export async function setExerciseWay(db: Db, id: string, way: ExerciseWay | null): Promise<ExerciseWay | null> {
+  const row = await db.getFirstAsync<{ is_custom: number }>(`SELECT is_custom FROM exercises WHERE id = ?`, id);
+  if (!row) throw new Error('That exercise no longer exists.');
+  if (!row.is_custom) throw new Error("A built-in exercise's movement can't be changed.");
+  const stored = way ? await resolveExerciseWay(db, way, id) : null;
+  await db.runAsync(
+    `UPDATE exercises SET movement_id = ?, axis_values = ?, updated_at = ? WHERE id = ?`,
+    stored?.movementId ?? null,
+    stored ? JSON.stringify(stored.values) : null,
+    nowIso(),
+    id,
+  );
+  return stored;
 }
 
 /** The user-owned columns; a seed update never overwrites these. */

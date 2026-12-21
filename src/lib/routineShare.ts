@@ -47,6 +47,13 @@ export interface PackCustomExercise {
   load_type: LoadType;
   compound: boolean;
   one_side: boolean;
+  /**
+   * The built-in movement it joined (its permanent id) and its values there. Optional within
+   * v: 1: older apps ignore them, and a pack without them (or with a movement this app doesn't
+   * have) imports the exercise unjoined.
+   */
+  movement?: string;
+  values?: Record<string, string>;
 }
 
 export interface PackScheme {
@@ -103,6 +110,16 @@ export class PackError extends Error {}
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 
+/** A pack exercise's join, kept only when the movement is text and the values an object of text; else none. */
+function cleanJoin(e: { movement?: unknown; values?: unknown }): Pick<PackCustomExercise, 'movement' | 'values'> {
+  const m = str(e.movement);
+  const v = e.values;
+  if (!m || !v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const entries = Object.entries(v as Record<string, unknown>);
+  if (!entries.every(([, x]) => typeof x === 'string')) return {};
+  return { movement: m, values: Object.fromEntries(entries) as Record<string, string> };
+}
+
 /** Pulls the code out of whatever was pasted: a link, a message around the code, or the bare code. */
 export function extractCode(text: string): string | null {
   const m = text.match(/FP1\.[A-Za-z0-9_-]+/);
@@ -145,6 +162,7 @@ export function decodePack(input: string): Pack {
     load_type: e.load_type,
     compound: e.compound === true,
     one_side: e.one_side === true,
+    ...cleanJoin(e ?? {}),
   }));
   const schemes: PackScheme[] = (Array.isArray(p.schemes) ? p.schemes : []).map((s) => ({
     name: str(s?.name) ?? 'Scheme',
