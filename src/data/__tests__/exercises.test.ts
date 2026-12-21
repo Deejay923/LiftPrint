@@ -264,6 +264,20 @@ describe('built-in exercise library', () => {
     expect(movementOf('machine-bulgarian-split-squat')).toBe('Split squat');
   });
 
+  it('places the core seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    for (const s of ['hanging-leg-raise', 'hanging-knee-raise', 'captains-chair-leg-raise', 'lying-leg-raise']) expect(movementOf(s)).toBe('Leg raise');
+    for (const s of ['decline-sit-up', 'weighted-crunch', 'oblique-crunch-machine']) expect(movementOf(s)).toBe('Crunch');
+    for (const s of ['cable-woodchop-high-to-low', 'rotational-twist-machine']) expect(movementOf(s)).toBe('Woodchop');
+    expect(movementOf('suitcase-carry')).toBe('Carry');
+    expect(STANDALONE_SLUGS).toContain('pallof-press');
+  });
+
+  it('finds Weighted Push-Up through the plain push-up', () => {
+    const p = SEED_EXERCISES.find((e) => e.slug === 'push-up')!;
+    expect(p.aliases!.join(' ')).toContain('weighted push-up');
+  });
+
   it('finds Back Extension by its aliases', () => {
     const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
     for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);

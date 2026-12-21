@@ -76,6 +76,7 @@ export const CHEST_EXERCISES: SeedExercise[] = [
     secondary: ['triceps', 'shoulders', 'abs'],
     equipment: 'bodyweight',
     logType: 'bodyweight_reps',
+    aliases: ['pushup', 'press-up', 'weighted push-up', 'weighted pushup'],
     steps: [
       'Start in a high plank with hands slightly wider than shoulder width.',
       'Brace your core and glutes so your body is a straight line.',

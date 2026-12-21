@@ -64,6 +64,8 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'dumbbell-triceps-kickback': 'total',
   // Body weight plus optional added weight (belt, vest, plate).
   'push-up': 'bodyweight_plus',
+  // One dumbbell carried in one hand: the typed weight is the whole load.
+  'suitcase-carry': 'total',
   'incline-push-up': 'bodyweight_plus',
   'inverted-row': 'bodyweight_plus',
   'nordic-curl': 'bodyweight_plus',

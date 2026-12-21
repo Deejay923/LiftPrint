@@ -402,14 +402,37 @@ export const MOVEMENTS: Movement[] = [
     ['trap-bar-shrug', { equipment: 'Trap bar' }],
     ['plate-loaded-shrug', { equipment: 'Plate-loaded' }],
   ]),
-  movement('Crunch', [eq(['Cable', 'Machine'])], [
-    ['cable-crunch', { equipment: 'Cable' }],
-    ['machine-crunch', { equipment: 'Machine' }],
-  ]),
-  movement('Carry', [eq(['Dumbbell', 'Kettlebell', 'Sandbag'])], [
+  movement(
+    'Crunch',
+    [eq(['Cable', 'Machine', 'Bodyweight', 'Weighted']), { id: 'style', label: 'Style', values: ['Crunch', 'Oblique', 'Decline sit-up'], base: 'Crunch' }],
+    [
+      ['cable-crunch', { equipment: 'Cable' }],
+      ['machine-crunch', { equipment: 'Machine' }],
+      ['weighted-crunch', { equipment: 'Weighted' }],
+      ['decline-sit-up', { equipment: 'Bodyweight', style: 'Decline sit-up' }],
+      ['oblique-crunch-machine', { equipment: 'Machine', style: 'Oblique' }],
+    ],
+  ),
+  movement('Carry', [eq(['Dumbbell', 'Kettlebell', 'Sandbag']), arms], [
     ['farmers-carry', { equipment: 'Dumbbell' }],
     ['kettlebell-farmers-carry', { equipment: 'Kettlebell' }],
     ['sandbag-carry', { equipment: 'Sandbag' }],
+    ['suitcase-carry', { equipment: 'Dumbbell', arms: 'One arm' }],
+  ]),
+  movement(
+    'Leg raise',
+    [{ id: 'style', label: 'Style', values: ['Hanging', 'Hanging knee', "Captain's chair", 'Lying'] }],
+    [
+      ['hanging-leg-raise', { style: 'Hanging' }],
+      ['hanging-knee-raise', { style: 'Hanging knee' }],
+      ['captains-chair-leg-raise', { style: "Captain's chair" }],
+      ['lying-leg-raise', { style: 'Lying' }],
+    ],
+  ),
+  movement('Woodchop', [{ id: 'style', label: 'Style', values: ['High to low', 'Low to high', 'Machine'] }], [
+    ['cable-woodchop-high-to-low', { style: 'High to low' }],
+    ['cable-woodchop-low-to-high', { style: 'Low to high' }],
+    ['rotational-twist-machine', { style: 'Machine' }],
   ]),
   movement('Leg extension', [eq(['Machine', 'Plate-loaded']), legs], [
     ['leg-extension', { legs: 'Both legs' }],
@@ -489,7 +512,7 @@ export const MOVEMENTS: Movement[] = [
  */
 export const STANDALONE_SLUGS = new Set<string>([
   'bench-dip', 'rack-pull', 'good-morning', 'hip-adduction', 'tibialis-raise', 'cable-pull-through',
-  'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
+  'plank', 'pallof-press', 'ab-wheel', 'russian-twist', 'side-plank',
   'dead-bug', 'rotary-torso-machine',
 ]);
 
