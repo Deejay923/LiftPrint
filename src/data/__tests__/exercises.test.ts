@@ -231,6 +231,22 @@ describe('built-in exercise library', () => {
     expect(movementOf('loaded-hip-extension')).toBe('Back extension');
   });
 
+  it('places the arm seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    for (const s of ['ez-bar-curl', 'bayesian-cable-curl', 'spider-curl', 'rope-hammer-curl', 'plate-loaded-seated-curl', 'single-arm-machine-curl']) {
+      expect(movementOf(s)).toBe('Biceps curl');
+    }
+    expect(movementOf('reverse-cable-curl')).toBe('Reverse curl');
+    expect(movementOf('hammer-preacher-curl')).toBe('Preacher curl');
+    expect(movementOf('reverse-grip-pushdown')).toBe('Triceps pushdown');
+    for (const s of ['dumbbell-skull-crusher', 'cable-triceps-kickback', 'single-arm-machine-triceps-extension']) {
+      expect(movementOf(s)).toBe('Triceps extension');
+    }
+    expect(movementOf('smith-jm-press')).toBe('JM press');
+    expect(movementOf('close-grip-bench-press')).toBe('Close-grip bench press');
+    expect(movementOf('plate-loaded-seated-dip')).toBe('Dip');
+  });
+
   it('finds Back Extension by its aliases', () => {
     const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
     for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);

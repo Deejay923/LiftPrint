@@ -215,9 +215,9 @@ export const MOVEMENTS: Movement[] = [
   movement(
     'Biceps curl',
     [
-      eq(['Barbell', 'Dumbbell', 'Cable', 'Machine']),
+      eq(['Barbell', 'EZ bar', 'Dumbbell', 'Cable', 'Machine', 'Plate-loaded']),
       { id: 'grip', label: 'Grip', values: ['Standard', 'Hammer'], base: 'Standard' },
-      { id: 'position', label: 'Position', values: ['Standing', 'Incline', 'Concentration'], base: 'Standing' },
+      { id: 'position', label: 'Position', values: ['Standing', 'Incline', 'Concentration', 'Spider', 'Bayesian', 'Seated'], base: 'Standing' },
       arms,
     ],
     [
@@ -229,30 +229,54 @@ export const MOVEMENTS: Movement[] = [
       ['cable-curl', { equipment: 'Cable', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
       ['single-arm-cable-curl', { equipment: 'Cable', grip: 'Standard', position: 'Standing', arms: 'One arm' }],
       ['machine-curl', { equipment: 'Machine', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+      ['ez-bar-curl', { equipment: 'EZ bar', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+      ['bayesian-cable-curl', { equipment: 'Cable', grip: 'Standard', position: 'Bayesian', arms: 'One arm' }],
+      ['spider-curl', { equipment: 'Dumbbell', grip: 'Standard', position: 'Spider', arms: 'Both arms' }],
+      ['rope-hammer-curl', { equipment: 'Cable', grip: 'Hammer', position: 'Standing', arms: 'Both arms' }],
+      ['plate-loaded-seated-curl', { equipment: 'Plate-loaded', grip: 'Standard', position: 'Seated', arms: 'Both arms' }],
+      ['single-arm-machine-curl', { equipment: 'Machine', grip: 'Standard', position: 'Standing', arms: 'One arm' }],
     ],
   ),
-  movement('Preacher curl', [eq(['EZ bar', 'Machine', 'Dumbbell'])], [
-    ['preacher-curl', { equipment: 'EZ bar' }],
-    ['machine-preacher-curl', { equipment: 'Machine' }],
-    ['dumbbell-preacher-curl', { equipment: 'Dumbbell' }],
+  movement(
+    'Preacher curl',
+    [eq(['EZ bar', 'Cable', 'Machine', 'Dumbbell']), { id: 'grip', label: 'Grip', values: ['Standard', 'Hammer'], base: 'Standard' }],
+    [
+      ['preacher-curl', { equipment: 'EZ bar' }],
+      ['machine-preacher-curl', { equipment: 'Machine' }],
+      ['dumbbell-preacher-curl', { equipment: 'Dumbbell' }],
+      ['cable-preacher-curl', { equipment: 'Cable' }],
+      ['hammer-preacher-curl', { equipment: 'Dumbbell', grip: 'Hammer' }],
+    ],
+  ),
+  movement('Reverse curl', [eq(['EZ bar', 'Cable'])], [
+    ['reverse-ez-curl', { equipment: 'EZ bar' }],
+    ['reverse-cable-curl', { equipment: 'Cable' }],
   ]),
   movement(
     'Triceps extension',
-    [eq(['Cable', 'Dumbbell', 'EZ bar', 'Machine']), { id: 'position', label: 'Position', values: ['Overhead', 'Lying'] }],
+    [eq(['Cable', 'Dumbbell', 'EZ bar', 'Machine']), { id: 'position', label: 'Position', values: ['Overhead', 'Lying', 'Kickback'] }, arms],
     [
-      ['overhead-cable-extension', { equipment: 'Cable', position: 'Overhead' }],
-      ['dumbbell-overhead-extension', { equipment: 'Dumbbell', position: 'Overhead' }],
-      ['skull-crusher', { equipment: 'EZ bar', position: 'Lying' }],
-      ['machine-triceps-extension', { equipment: 'Machine' }],
+      ['overhead-cable-extension', { equipment: 'Cable', position: 'Overhead', arms: 'Both arms' }],
+      ['dumbbell-overhead-extension', { equipment: 'Dumbbell', position: 'Overhead', arms: 'Both arms' }],
+      ['skull-crusher', { equipment: 'EZ bar', position: 'Lying', arms: 'Both arms' }],
+      ['machine-triceps-extension', { equipment: 'Machine', arms: 'Both arms' }],
+      ['ez-bar-overhead-extension', { equipment: 'EZ bar', position: 'Overhead', arms: 'Both arms' }],
+      ['dumbbell-skull-crusher', { equipment: 'Dumbbell', position: 'Lying', arms: 'Both arms' }],
+      ['one-arm-overhead-cable-extension', { equipment: 'Cable', position: 'Overhead', arms: 'One arm' }],
+      ['cable-triceps-kickback', { equipment: 'Cable', position: 'Kickback', arms: 'One arm' }],
+      ['dumbbell-triceps-kickback', { equipment: 'Dumbbell', position: 'Kickback', arms: 'One arm' }],
+      ['single-arm-machine-triceps-extension', { equipment: 'Machine', arms: 'One arm' }],
     ],
   ),
-  movement('Dip', [eq(['Bodyweight', 'Assisted', 'Seated machine'])], [
+  movement('Dip', [eq(['Bodyweight', 'Assisted', 'Seated machine', 'Plate-loaded'])], [
     ['dips', { equipment: 'Bodyweight' }],
     ['assisted-dip', { equipment: 'Assisted' }],
     ['seated-dip-machine', { equipment: 'Seated machine' }],
+    ['plate-loaded-seated-dip', { equipment: 'Plate-loaded' }],
   ]),
-  movement('Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }, arms], [
+  movement('Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope', 'Reverse grip'] }, arms], [
     ['tricep-pushdown', { handle: 'Bar', arms: 'Both arms' }],
+    ['reverse-grip-pushdown', { handle: 'Reverse grip', arms: 'Both arms' }],
     ['rope-pushdown', { handle: 'Rope', arms: 'Both arms' }],
     ['single-arm-pushdown', { arms: 'One arm' }],
   ]),
@@ -356,6 +380,14 @@ export const MOVEMENTS: Movement[] = [
     ['leg-extension', { legs: 'Both legs' }],
     ['single-leg-extension', { legs: 'One leg' }],
   ]),
+  movement('Close-grip bench press', [eq(['Barbell', 'Smith machine'])], [
+    ['close-grip-bench-press', { equipment: 'Barbell' }],
+    ['smith-close-grip-bench-press', { equipment: 'Smith machine' }],
+  ]),
+  movement('JM press', [eq(['Barbell', 'Smith machine'])], [
+    ['jm-press', { equipment: 'Barbell' }],
+    ['smith-jm-press', { equipment: 'Smith machine' }],
+  ]),
   movement('Cable chest press', [{ id: 'position', label: 'Position', values: ['Standing', 'Seated'], base: 'Standing' }, arms], [
     ['cable-chest-press', { position: 'Standing', arms: 'Both arms' }],
     ['seated-cable-chest-press', { position: 'Seated', arms: 'Both arms' }],
@@ -402,7 +434,7 @@ export const MOVEMENTS: Movement[] = [
  * new seed has to be placed on purpose.
  */
 export const STANDALONE_SLUGS = new Set<string>([
-  'close-grip-bench-press', 'bench-dip', 'rack-pull', 'good-morning', 'hip-abduction', 'hip-adduction',
+  'bench-dip', 'rack-pull', 'good-morning', 'hip-abduction', 'hip-adduction',
   'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
   'dead-bug', 'rotary-torso-machine',
 ]);

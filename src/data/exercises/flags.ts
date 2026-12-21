@@ -29,6 +29,7 @@ export const COMPOUND_SLUGS = new Set<string>([
   'pendlay-row', 'seal-row', 'meadows-row', 'inverted-row', 'high-row-plate-loaded', 'low-row-plate-loaded',
   'lever-row-plate-loaded', 'vertical-row-plate-loaded', 't-bar-row-plate-loaded', 'one-arm-row-plate-loaded',
   'one-arm-underhand-row-plate-loaded', 'machine-row-overhand', 'machine-row-neutral', 'machine-row-underhand',
+  'smith-close-grip-bench-press', 'jm-press', 'smith-jm-press', 'plate-loaded-seated-dip',
   'standing-dumbbell-press', 'push-press', 'landmine-press', 'plate-loaded-shoulder-press', 'viking-press', 'jammer-press',
 ]);
 
@@ -39,7 +40,9 @@ export const UNILATERAL_SLUGS = new Set<string>([
   'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
   'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat', 'cable-rear-delt-fly',
   'pendulum-reverse-lunge', 'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded',
-  'single-arm-cable-chest-press', 'landmine-press', 'meadows-row', 'one-arm-row-plate-loaded', 'one-arm-underhand-row-plate-loaded', 'lean-away-cable-lateral-raise',
+  'single-arm-cable-chest-press', 'landmine-press', 'meadows-row', 'one-arm-row-plate-loaded', 'one-arm-underhand-row-plate-loaded',
+  'bayesian-cable-curl', 'single-arm-machine-curl', 'hammer-preacher-curl', 'one-arm-overhead-cable-extension',
+  'cable-triceps-kickback', 'dumbbell-triceps-kickback', 'single-arm-machine-triceps-extension', 'lean-away-cable-lateral-raise',
 ]);
 
 /** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
@@ -53,6 +56,8 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'single-leg-rdl': 'total',
   'single-leg-calf-raise': 'total',
   'dumbbell-preacher-curl': 'total',
+  'hammer-preacher-curl': 'total',
+  'dumbbell-triceps-kickback': 'total',
   // Body weight plus optional added weight (belt, vest, plate).
   'push-up': 'bodyweight_plus',
   'incline-push-up': 'bodyweight_plus',
