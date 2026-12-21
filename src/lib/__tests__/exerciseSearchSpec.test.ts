@@ -254,6 +254,19 @@ describe('search spec: synonyms, plurals and word starts', () => {
     expect(ids('hyper')).toContain(id('back-extension')); // alias "hyperextension"
   });
 
+  it('keeps matching while a split spelling is half typed ("lat pull dow" on the way to "lat pull down")', () => {
+    for (const q of ['lat pull d', 'lat pull dow', 'lat pull down']) expect(ids(q)).toContain(id('lat-pulldown'));
+    for (const q of ['tricep push d', 'tricep push dow']) expect(ids(q)).toContain(id('tricep-pushdown'));
+  });
+
+  it('sees a renamed exercise at once (nothing cached by id)', () => {
+    const before = { id: 'custom-x', name: 'Zercher Squat', primary_muscle: 'quads' as Muscle };
+    expect(rankExercises([before], 'zercher')).toHaveLength(1);
+    const after = { ...before, name: 'Anderson Squat' };
+    expect(rankExercises([after], 'zercher')).toHaveLength(0);
+    expect(rankExercises([after], 'anderson')).toHaveLength(1);
+  });
+
   it('"Both arms" / "Both legs" add nothing to the search text', () => {
     expect(ids('both')).toEqual([]);
   });

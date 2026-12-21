@@ -36,6 +36,7 @@ export type ExerciseListRow<E extends SearchExercise> =
 
 // ───────── Search engine (spec: __tests__/exerciseSearchSpec.test.ts) ─────────
 
+/** Multi-word spellings folded to one word before splitting ("pull down" → "pulldown"). */
 const PHRASES: [RegExp, string][] = [
   [/\bpull down\b/g, 'pulldown'],
   [/\b(?:push down|press down|pressdown)\b/g, 'pushdown'],
@@ -61,70 +62,81 @@ function stem(w: string): string {
   return w.slice(0, -1);
 }
 
-/** Lower case, punctuation to spaces, phrase and word synonyms applied, plurals dropped. */
+/** Lower case, punctuation to spaces, synonyms applied, plurals dropped. Same for both sides. */
 function tokens(text: string): string[] {
   let t = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!t) return [];
   for (const [re, to] of PHRASES) t = t.replace(re, to);
-  return t
-    .split(' ')
-    .filter(Boolean)
-    .map((w) => WORD_SYNONYMS[w] ?? stem(WORD_SYNONYMS[w] ?? w));
+  return t.split(' ').map((w) => WORD_SYNONYMS[w] ?? stem(w));
 }
 
-const canon = (text: string) => tokens(text).join(' ');
+/**
+ * One query word and the forms it may match as: itself, and joined to the word before it, so a
+ * split word still being typed ("lat pull dow") keeps matching "pulldown" before PHRASES can
+ * fold it. Every form is matched as the start of a word.
+ */
+type Term = readonly string[];
+const termsOf = (words: readonly string[]): Term[] => words.map((w, i) => (i > 0 ? [w, words[i - 1] + w] : [w]));
+const hits = (toks: readonly string[], term: Term) => term.some((q) => toks.some((t) => t.startsWith(q)));
+/** True when every word of `toks` starts with some query form: the query names it. */
+const covers = (toks: readonly string[], terms: readonly Term[]) => toks.length > 0 && toks.every((t) => terms.some((term) => term.some((q) => t.startsWith(q))));
 
 const WAY_OF = new Map<string, { movement: string; values: Record<string, string> }>();
-const MOVEMENT_SIZE = new Map<string, number>();
-for (const m of MOVEMENTS) {
-  MOVEMENT_SIZE.set(m.name, m.options.length);
-  for (const o of m.options) WAY_OF.set(seedExerciseId(o.slug), { movement: m.name, values: o.values });
+for (const m of MOVEMENTS) for (const o of m.options) WAY_OF.set(seedExerciseId(o.slug), { movement: m.name, values: o.values });
+
+interface AxisValue {
+  axis: string;
+  value: string;
+  toks: string[];
 }
 
 interface Info {
-  name: string;
-  canonName: string;
-  canonAliases: string[];
-  canonMovement: string;
+  /** Lower-cased name, for sorting. */
+  sortName: string;
+  /** The whole query equal to one of these (name, an alias, the movement) is an exact match. */
+  exact: Set<string>;
   nameToks: string[];
   moveToks: string[];
   aliasToks: string[];
+  /** Whole words only (see matchesExercise: "ab" must not pull in Abductors by label). */
   muscleToks: string[];
-  values: { axis: string; value: string; toks: string[] }[];
+  /** "Both arms" / "Both legs" left out: they add nothing. */
+  values: AxisValue[];
+  valueToks: string[];
   movement: string | null;
 }
 
-const INFO = new Map<string, Info>();
+/**
+ * Keyed on the row object: the picker's list keeps its objects between keystrokes, and a reloaded
+ * list (an edited or joined custom exercise) brings new objects, so nothing goes stale.
+ */
+const INFO = new WeakMap<SearchExercise, Info>();
 
 function infoOf(e: SearchExercise): Info {
-  const key = `${e.id}|${e.name}|${e.primary_muscle}`;
-  const cached = INFO.get(key);
+  const cached = INFO.get(e);
   if (cached) return cached;
   const way = WAY_OF.get(e.id);
   const aliases = seedAliases(e.id);
-  const values = way
-    ? Object.entries(way.values)
-        .filter(([, v]) => !/^both\b/i.test(v))
-        .map(([axis, value]) => ({ axis, value, toks: tokens(value) }))
-    : [];
+  const values = Object.entries(way?.values ?? {})
+    .filter(([, v]) => !/^both\b/i.test(v))
+    .map(([axis, value]) => ({ axis, value, toks: tokens(value) }));
+  const canon = (s: string) => tokens(s).join(' ');
   const info: Info = {
-    name: e.name,
-    canonName: canon(e.name),
-    canonAliases: aliases.map(canon),
-    canonMovement: way ? canon(way.movement) : '',
+    sortName: e.name.toLowerCase(),
+    exact: new Set([canon(e.name), ...aliases.map(canon), ...(way ? [canon(way.movement)] : [])]),
     nameToks: tokens(e.name),
     moveToks: way ? tokens(way.movement) : [],
     aliasToks: aliases.flatMap(tokens),
     muscleToks: [...MUSCLE_LABEL[e.primary_muscle].split(/\s+/), ...(MUSCLE_ALIASES[e.primary_muscle] ?? [])].flatMap(tokens),
     values,
+    valueToks: values.flatMap((v) => v.toks),
     movement: way?.movement ?? null,
   };
-  INFO.set(key, info);
+  INFO.set(e, info);
   return info;
 }
 
-const starts = (toks: readonly string[], q: string) => toks.some((t) => t.startsWith(q));
-
-interface Ranked<E> {
+interface Match<E> {
   e: E;
   info: Info;
   exact: boolean;
@@ -134,45 +146,46 @@ interface Ranked<E> {
   aliasOnly: boolean;
 }
 
-function rankWith<E extends SearchExercise>(all: readonly E[], query: string): Ranked<E>[] {
-  const words = tokens(query);
-  if (!words.length) return [];
-  const q = words.join(' ');
-  const out: Ranked<E>[] = [];
-  for (const e of all) {
-    const info = infoOf(e);
-    const valueToks = info.values.flatMap((v) => v.toks);
-    let matched = true;
-    let needsAlias = false;
-    for (const w of words) {
-      const plain = starts(info.nameToks, w) || starts(info.moveToks, w) || starts(valueToks, w) || info.muscleToks.includes(w);
-      if (plain) continue;
-      if (starts(info.aliasToks, w)) needsAlias = true;
-      else {
-        matched = false;
-        break;
-      }
-    }
-    if (!matched) continue;
-    out.push({
-      e,
-      info,
-      exact: q === info.canonName || q === info.canonMovement || info.canonAliases.includes(q),
-      moveMatched: words.filter((w) => starts(info.moveToks, w)).length,
-      covered: info.moveToks.length > 0 && info.moveToks.every((t) => words.some((w) => t.startsWith(w))),
-      named: info.values.filter((v) => v.toks.every((t) => words.some((w) => t.startsWith(w)))).length,
-      aliasOnly: needsAlias,
-    });
-  }
-  return out.sort(
-    (a, b) =>
-      Number(b.exact) - Number(a.exact) ||
-      b.moveMatched - a.moveMatched ||
-      Number(b.covered) - Number(a.covered) ||
-      b.named - a.named ||
-      Number(a.aliasOnly) - Number(b.aliasOnly) ||
-      a.info.name.toLowerCase().localeCompare(b.info.name.toLowerCase()),
+/** Ranking rules 1-6 of the spec, in order. */
+function byRank<E>(a: Match<E>, b: Match<E>): number {
+  return (
+    Number(b.exact) - Number(a.exact) ||
+    b.moveMatched - a.moveMatched ||
+    Number(b.covered) - Number(a.covered) ||
+    b.named - a.named ||
+    Number(a.aliasOnly) - Number(b.aliasOnly) ||
+    a.info.sortName.localeCompare(b.info.sortName)
   );
+}
+
+function match<E extends SearchExercise>(e: E, words: readonly string[], terms: readonly Term[]): Match<E> | null {
+  const info = infoOf(e);
+  let aliasOnly = false;
+  for (let i = 0; i < terms.length; i++) {
+    const term = terms[i];
+    if (hits(info.nameToks, term) || hits(info.moveToks, term) || hits(info.valueToks, term) || info.muscleToks.includes(words[i])) continue;
+    if (!hits(info.aliasToks, term)) return null;
+    aliasOnly = true;
+  }
+  return {
+    e,
+    info,
+    exact: info.exact.has(words.join(' ')),
+    moveMatched: terms.filter((term) => hits(info.moveToks, term)).length,
+    covered: covers(info.moveToks, terms),
+    named: info.values.filter((v) => covers(v.toks, terms)).length,
+    aliasOnly,
+  };
+}
+
+function ranked<E extends SearchExercise>(all: readonly E[], words: readonly string[]): Match<E>[] {
+  const terms = termsOf(words);
+  const out: Match<E>[] = [];
+  for (const e of all) {
+    const m = match(e, words, terms);
+    if (m) out.push(m);
+  }
+  return out.sort(byRank);
 }
 
 /**
@@ -180,7 +193,8 @@ function rankWith<E extends SearchExercise>(all: readonly E[], query: string): R
  * __tests__/exerciseSearchSpec.test.ts for matching and ranking). An empty query matches nothing.
  */
 export function rankExercises<E extends SearchExercise>(all: readonly E[], query: string): E[] {
-  return rankWith(all, query).map((r) => r.e);
+  const words = tokens(query);
+  return words.length ? ranked(all, words).map((m) => m.e) : [];
 }
 
 function lastOf<E extends SearchExercise>(ways: readonly E[], lastDone: ReadonlyMap<string, number>): E | null {
@@ -208,38 +222,47 @@ export function exerciseListRows<E extends SearchExercise>(
   query: string,
   lastDone: ReadonlyMap<string, number> = new Map(),
 ): ExerciseListRow<E>[] {
-  const searching = tokens(query).length > 0;
-  const ranked: Ranked<E>[] = searching
-    ? rankWith(all, query)
-    : all.map((e) => ({ e, info: infoOf(e), exact: false, moveMatched: 0, covered: false, named: 0, aliasOnly: false }));
-
-  const byMovement = new Map<string, Ranked<E>[]>();
-  for (const r of ranked) if (r.info.movement) byMovement.set(r.info.movement, [...(byMovement.get(r.info.movement) ?? []), r]);
-
   const words = tokens(query);
+  const terms = termsOf(words);
+  const searching = words.length > 0;
+  const items: { e: E; info: Info }[] = searching ? ranked(all, words) : all.map((e) => ({ e, info: infoOf(e) }));
+
+  const waysInAll = new Map<string, number>();
+  for (const e of all) {
+    const m = infoOf(e).movement;
+    if (m) waysInAll.set(m, (waysInAll.get(m) ?? 0) + 1);
+  }
+  const byMovement = new Map<string, { e: E; info: Info }[]>();
+  for (const it of items) {
+    const m = it.info.movement;
+    if (!m) continue;
+    const group = byMovement.get(m);
+    if (group) group.push(it);
+    else byMovement.set(m, [it]);
+  }
+
   const rows: { shown: string; row: ExerciseListRow<E> }[] = [];
-  const done = new Set<string>();
-  for (const r of ranked) {
-    const m = r.info.movement;
-    const group = m ? byMovement.get(m)! : null;
+  for (const it of items) {
+    const m = it.info.movement;
+    const group = m ? byMovement.get(m) : undefined;
     if (!m || !group || group.length < 2) {
-      rows.push({ shown: r.e.name, row: { kind: 'exercise', exercise: r.e } });
+      rows.push({ shown: it.info.sortName, row: { kind: 'exercise', exercise: it.e } });
       continue;
     }
-    if (done.has(m)) continue;
-    done.add(m);
-    const ways = group.map((g) => g.e);
-    const inAll = all.filter((e) => infoOf(e).movement === m).length;
+    if (group[0] !== it) continue; // the movement row sits at its best (first) way
     const preset: Record<string, string> = {};
-    if (searching) {
-      for (const v of r.info.values) {
-        const named = v.toks.every((t) => words.some((w) => t.startsWith(w)));
-        if (named && group.every((g) => g.info.values.some((x) => x.axis === v.axis && x.value === v.value))) preset[v.axis] = v.value;
-      }
+    for (const v of it.info.values) {
+      const shared = group.every((g) => g.info.values.some((x) => x.axis === v.axis && x.value === v.value));
+      if (shared && covers(v.toks, terms)) preset[v.axis] = v.value;
     }
-    rows.push({ shown: m, row: { kind: 'movement', name: m, ways, scoped: group.length < inAll, preset, last: lastOf(ways, lastDone) } });
+    const ways = group.map((g) => g.e);
+    rows.push({
+      shown: m.toLowerCase(),
+      row: { kind: 'movement', name: m, ways, scoped: group.length < waysInAll.get(m)!, preset, last: lastOf(ways, lastDone) },
+    });
   }
-  return searching ? rows.map((x) => x.row) : rows.sort((a, b) => a.shown.toLowerCase().localeCompare(b.shown.toLowerCase())).map((x) => x.row);
+  if (!searching) rows.sort((a, b) => a.shown.localeCompare(b.shown));
+  return rows.map((r) => r.row);
 }
 
 /**
