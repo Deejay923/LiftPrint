@@ -243,18 +243,6 @@ export async function insertDemoLogs(db: Db): Promise<void> {
       id('waist', w), monday, inches * 2.54, inches, at, at,
     );
   }
-  // Two watch sessions on Thu 26 Nov 2026 (the day the Health flow pages to): a 40-minute walk that
-  // counts toward the weekly score and a 20-minute Sauna that doesn't (under 30 minutes).
-  for (const [sid, type, title, start, end] of [
-    ['walk', 79, null, '2026-11-26T14:00:00.000Z', '2026-11-26T14:40:00.000Z'],
-    ['sauna', 0, 'Sauna', '2026-11-26T16:00:00.000Z', '2026-11-26T16:20:00.000Z'],
-  ] as const) {
-    await db.runAsync(
-      `INSERT INTO watch_sessions (id, date, start_time, end_time, exercise_type, title, source, auto_recorded, created_at, updated_at)
-       VALUES (?, '2026-11-26', ?, ?, ?, ?, 'demo', 0, ?, ?)`,
-      id('watch', sid), start, end, type, title, start, start,
-    );
-  }
   // migrateDb seeded one goal_history row dated 'today'; move it to the first day (UPDATE leaves
   // no tombstone, DELETE would) and add the later change.
   const at = '2026-08-03T00:00:00.000Z';

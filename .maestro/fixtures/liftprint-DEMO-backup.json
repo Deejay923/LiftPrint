@@ -31280,32 +31280,7 @@
     "bone_mass_kg": null
    }
   ],
-  "watch_sessions": [
-   {
-    "id": "demo-watch-walk",
-    "date": "2026-11-26",
-    "start_time": "2026-11-26T14:00:00.000Z",
-    "end_time": "2026-11-26T14:40:00.000Z",
-    "exercise_type": 79,
-    "title": null,
-    "source": "demo",
-    "auto_recorded": 0,
-    "created_at": "2026-11-26T14:00:00.000Z",
-    "updated_at": "2026-11-26T14:00:00.000Z"
-   },
-   {
-    "id": "demo-watch-sauna",
-    "date": "2026-11-26",
-    "start_time": "2026-11-26T16:00:00.000Z",
-    "end_time": "2026-11-26T16:20:00.000Z",
-    "exercise_type": 0,
-    "title": "Sauna",
-    "source": "demo",
-    "auto_recorded": 0,
-    "created_at": "2026-11-26T16:00:00.000Z",
-    "updated_at": "2026-11-26T16:00:00.000Z"
-   }
-  ],
+  "watch_sessions": [],
   "goal_history": [
    {
     "date": "2026-08-03",
