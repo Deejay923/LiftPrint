@@ -1,4 +1,5 @@
-import { MOVEMENTS, SEED_EXERCISES, seedExerciseId, variantIds, wayOf } from '@/data/exercises';
+import { MOVEMENTS, SEED_EXERCISES, seedExerciseId } from '@/data/exercises';
+import { SEED_VIEW } from '@/lib/movementView';
 import {
   BUILTIN_SCHEMES,
   describeSets,
@@ -144,11 +145,11 @@ describe('exercise lists', () => {
   });
 
   it('finds the equipment options for an exercise', () => {
-    const c = wayOf(seedExerciseId('dumbbell-bench-press'))!;
+    const c = SEED_VIEW.wayOf(seedExerciseId('dumbbell-bench-press'))!;
     expect(c.movement.name).toBe('Bench press');
     expect(c.way.label).toBe('Dumbbell');
-    expect(variantIds(seedExerciseId('dumbbell-bench-press'))).toContain(seedExerciseId('barbell-bench-press'));
-    expect(wayOf('custom-id')).toBeNull();
+    expect(SEED_VIEW.variantIds(seedExerciseId('dumbbell-bench-press'))).toContain(seedExerciseId('barbell-bench-press'));
+    expect(SEED_VIEW.wayOf('custom-id')).toBeNull();
   });
 });
 

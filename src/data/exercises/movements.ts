@@ -49,11 +49,19 @@ const eq = (values: string[]): Axis => ({ id: 'equipment', label: 'Equipment', v
 const arms: Axis = { id: 'arms', label: 'Arms', values: ['Both arms', 'One arm'], base: 'Both arms' };
 const legs: Axis = { id: 'legs', label: 'Legs', values: ['Both legs', 'One leg'], base: 'Both legs' };
 
-/** "Cable · One arm": the way's values in axis order, the plain ones left out. */
-export function wayLabel(axes: readonly Axis[], values: Record<string, string>): string {
+/** What an axis' absent value reads as when the axis has no base ("Standard" handle). */
+export const STANDARD = 'Standard';
+
+/**
+ * "Cable · One arm": the way's values in axis order, the plain ones left out. All plain → the
+ * first one ("Both arms"); none at all (a custom on every absent chip) → the first axis' plain
+ * value or "Standard".
+ */
+export function wayLabel(axes: readonly Axis[], values: Readonly<Record<string, string>>): string {
   const present = axes.filter((a) => values[a.id] !== undefined);
-  const shown = present.filter((a) => values[a.id] !== a.base).map((a) => values[a.id]);
-  return (shown.length ? shown : present.slice(0, 1).map((a) => values[a.id])).join(' · ');
+  if (!present.length) return axes[0]?.base ?? STANDARD;
+  const shown = present.filter((a) => values[a.id] !== a.base);
+  return (shown.length ? shown : present.slice(0, 1)).map((a) => values[a.id]).join(' · ');
 }
 
 type WayDef = [slug: string, values: Record<string, string>];
@@ -536,21 +544,4 @@ const MOVEMENT_BY_ID = new Map<string, SeedMovement>(MOVEMENTS.map((m) => [m.id,
 /** A built-in movement by its permanent id (custom exercises store it). */
 export function movementById(id: string): SeedMovement | undefined {
   return MOVEMENT_BY_ID.get(id);
-}
-
-const WAY_BY_ID = new Map<string, { movement: SeedMovement; way: SeedWay }>();
-for (const m of MOVEMENTS) for (const w of m.options) WAY_BY_ID.set(w.id, { movement: m, way: w });
-
-/**
- * The movement and way a seed exercise is (null for custom exercises and one-offs). Built-ins only:
- * screens use the MovementView from src/lib/movementView.ts, which adds joined custom exercises.
- */
-export function wayOf(exerciseId: string): { movement: SeedMovement; way: SeedWay } | null {
-  return WAY_BY_ID.get(exerciseId) ?? null;
-}
-
-/** Exercise ids of the same built-in movement in other ways (built-ins only, like wayOf). */
-export function variantIds(exerciseId: string): string[] {
-  const mine = WAY_BY_ID.get(exerciseId);
-  return mine ? mine.movement.options.map((o) => o.id).filter((id) => id !== exerciseId) : [];
 }

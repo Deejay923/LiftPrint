@@ -8,6 +8,7 @@ import type { Movement, MovementWay } from '@/data/exercises';
 import { getExercise, type ExerciseRow } from '@/db/exercises';
 import { lastSession } from '@/db/history';
 import { formatDateLabel } from '@/lib/dates';
+import { logError } from '@/lib/errorLog';
 import { formatLastWorkingSet } from '@/lib/setFormat';
 import { useMovementView } from '@/state/MovementsContext';
 import { useSettings } from '@/state/SettingsContext';
@@ -33,11 +34,18 @@ export interface WayChooserProps {
 export function WayChooser(props: WayChooserProps) {
   // The shared view, so a custom exercise that joined the movement is a way like any built-in.
   const view = useMovementView();
-  const found = props.wayIds.map((id) => view.wayOf(id)).filter((x) => x != null);
-  const movement = found[0]?.movement;
+  // Keyed on the ids' content (callers pass a new array each render), so the ways stay one object
+  // and the chip state below isn't recomputed every render.
+  const idsKey = props.wayIds.join('|');
+  const { movement, ways } = useMemo(() => {
+    const found = props.wayIds.map((id) => view.wayOf(id)).filter((x) => x != null);
+    const m = found[0]?.movement;
+    return { movement: m, ways: found.filter((f) => f.movement === m).map((f) => f.way) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, idsKey]);
   return (
     <BottomSheet visible={props.visible} onClose={props.onClose} closeLabel="Close" testID="way-chooser" animation="slide" style={styles.sheet}>
-      {props.visible && movement ? <Body {...props} movement={movement} ways={found.filter((f) => f.movement === movement).map((f) => f.way)} /> : null}
+      {props.visible && movement ? <Body {...props} movement={movement} ways={ways} /> : null}
     </BottomSheet>
   );
 }
@@ -72,7 +80,7 @@ function Body({
       const text = row && session ? formatLastWorkingSet(session.sets, row, settings.unit) : null;
       // lastDone counts the workout in progress, finished sessions don't: done only today, say so.
       setLast(text && session ? `${text}, ${formatDateLabel(session.localDate)}` : doneNow ? 'in this workout' : null);
-    })();
+    })().catch((e: unknown) => logError('way chooser', e));
     return () => {
       live = false;
     };

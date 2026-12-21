@@ -5,7 +5,7 @@
  * is the built-in view, so nothing needs wrapping just to render.
  */
 import { useSQLiteContext } from 'expo-sqlite';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { listJoinedCustoms } from '@/db/exercises';
 import { logError } from '@/lib/errorLog';
@@ -23,32 +23,24 @@ const MovementsContext = createContext<MovementsValue>({ view: SEED_VIEW, refres
 export function MovementsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [rows, setRows] = useState<readonly JoinRow[]>([]);
+  const latest = useRef(0);
 
-  const refresh = useCallback(async () => {
-    try {
-      setRows(await listJoinedCustoms(db));
-    } catch (e) {
-      // The built-in movements still work; joined customs show as plain rows until the next load.
-      logError('movement view', e);
-    }
+  // Never rejects: on a failed load the built-in movements still work and joined customs show as
+  // plain rows until the next one. Only the latest of overlapping loads is applied.
+  const refresh = useCallback(() => {
+    const n = ++latest.current;
+    return listJoinedCustoms(db).then(
+      (loaded) => {
+        if (n === latest.current) setRows(loaded);
+      },
+      (e: unknown) => logError('movement view', e),
+    );
   }, [db]);
 
   useEffect(() => {
-    let alive = true;
-    const load = () =>
-      listJoinedCustoms(db).then(
-        (r) => {
-          if (alive) setRows(r);
-        },
-        (e: unknown) => logError('movement view', e),
-      );
-    void load();
-    const unsubscribe = exerciseEvents.subscribe(() => void load());
-    return () => {
-      alive = false;
-      unsubscribe();
-    };
-  }, [db]);
+    void refresh();
+    return exerciseEvents.subscribe(() => void refresh());
+  }, [refresh]);
 
   const value = useMemo(() => ({ view: movementView(rows), refresh }), [rows, refresh]);
   return <MovementsContext.Provider value={value}>{children}</MovementsContext.Provider>;

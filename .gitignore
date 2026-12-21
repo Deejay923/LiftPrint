@@ -51,4 +51,9 @@ CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
 .mcp.json
+GEMINI.md
+.gemini/
+# handoff docs and plans for AI agents
+docs/gemini-handoff.md
+docs/plans/
 scripts/.cache/

@@ -134,6 +134,26 @@ describe('sibling-grip hint on the workout card', () => {
     expect(await screen.findByTestId('way-chooser')).toBeOnTheScreen();
   });
 
+  it("reads the sibling's sets by the sibling's own flags, not the card's", async () => {
+    // A custom logged as plain weight on Bodyweight · Close; the card is Pull-Up (bodyweight reps),
+    // whose flags would misread the 60 kg as "BW +60 kg".
+    const custom = await createCustomExercise(mockDb, {
+      name: 'Close Pull-Up Total',
+      primary_muscle: 'lats',
+      equipment: 'bodyweight',
+      log_type: 'weight_reps',
+      load_type: 'total',
+      is_compound: true,
+      is_unilateral: false,
+      way: { movementId: 'vertical-pull', values: { equipment: 'Bodyweight', arms: 'Both arms', grip: 'Close' } },
+    });
+    await logSet(custom.id, '2026-03-08T10:00:00Z');
+    const entry = await activeEntry(seedExerciseId('pull-up'));
+    expect(entry.exercise.log_type).toBe('bodyweight_reps');
+    await show(<Card entry={entry} />);
+    expect(await screen.findByTestId('sibling-hint')).toHaveTextContent('Last on close grip: 60 kg × 8');
+  });
+
   it('outside the provider (built-in movements only) a joined custom has no hint', async () => {
     await logSet(seedExerciseId('seated-cable-row'), '2026-03-08T10:00:00Z');
     const custom = await createCustomExercise(mockDb, {

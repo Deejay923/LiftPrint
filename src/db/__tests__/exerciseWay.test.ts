@@ -13,6 +13,7 @@ import {
   listJoinedCustoms,
   resolveExerciseWay,
   setExerciseWay,
+  WayError,
   type NewCustomExercise,
 } from '../exercises';
 import { migrateDb } from '../schema';
@@ -91,6 +92,18 @@ describe('createCustomExercise with a way', () => {
     await db.runAsync(`UPDATE exercises SET archived = 1 WHERE id = ?`, first.id);
     const second = await createCustomExercise(db, input({ name: 'Other Row', way: { movementId: 'row', values: { equipment: 'cable', style: 'kneeling' } } }));
     expect(second.movement_id).toBe('row');
+  });
+
+  it('an unknown movement or an over-long typed value is a WayError (not a duplicate), and nothing is written', async () => {
+    const gone = await rejection(createCustomExercise(db, input({ way: { movementId: 'no-such-movement', values: {} } })));
+    expect(gone).toBeInstanceOf(WayError);
+    expect(gone).not.toBeInstanceOf(DuplicateWayError);
+    const long = await rejection(createCustomExercise(db, input({ way: { movementId: 'row', values: { style: 'x'.repeat(31) } } })));
+    expect(long).toBeInstanceOf(WayError);
+    expect((long as Error).message).toBe('Keep each choice to 30 characters.');
+    // A duplicate is a WayError too, so screens route every way problem to the movement section.
+    expect(await rejection(createCustomExercise(db, input({ way: { movementId: 'row', values: SEATED_VALUES } })))).toBeInstanceOf(WayError);
+    expect((await listExercises(db)).filter((x) => x.is_custom)).toEqual([]);
   });
 
   it('a second custom reuses the first one\'s typed spelling', async () => {

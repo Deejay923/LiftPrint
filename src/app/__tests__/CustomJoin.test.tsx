@@ -180,6 +180,23 @@ describe('exercise page: a custom joins, changes and leaves', () => {
     expect(screen.queryByTestId('way-chip')).toBeNull();
   });
 
+  it('Remove then Save in the editor takes it out (Save is only off with nothing to save)', async () => {
+    const ex = await newCustom('Kneeling Cable Row', KNEELING);
+    mockParams = { id: ex.id };
+    await show(<ExercisePage />);
+    expect(await screen.findByTestId('movement-card-text')).toHaveTextContent('Row · Cable · Kneeling');
+    await fireEvent.press(screen.getByTestId('movement-card-change'));
+    await fireEvent.press(screen.getByTestId('join-remove'));
+    expect(screen.getByTestId('join-save')).not.toBeDisabled();
+    await fireEvent.press(screen.getByTestId('join-save'));
+    await waitFor(() => expect(screen.getByTestId('movement-card-text')).toHaveTextContent(/^Not part of a movement\./));
+    expect(await getExercise(mockDb, ex.id)).toMatchObject({ movement_id: null, axis_values: null });
+
+    // Unjoined, the editor has nothing to save until a movement is picked.
+    await fireEvent.press(screen.getByTestId('movement-card-change'));
+    expect(screen.getByTestId('join-save')).toBeDisabled();
+  });
+
   it('a built-in shows none of it', async () => {
     mockParams = { id: SEATED };
     await show(<ExercisePage />);

@@ -8,7 +8,7 @@
  * the axis' plain `base` value when it is one of its values (an Incline press with no angle is
  * at Incline), else NONE, labelled "Standard".
  */
-import type { Axis } from '@/data/exercises';
+import { STANDARD, type Axis } from '@/data/exercises';
 
 /** The value a way has on an axis it leaves out (and no base stands in). */
 export const NONE = '';
@@ -38,9 +38,11 @@ export interface AxisView {
   chips: ChipView[];
 }
 
-/** A way's value on an axis, absent ones as the base (when it is a value of the axis) or NONE. */
-export const valueOn = (way: ChooserWay, axis: Axis): string =>
-  way.values[axis.id] ?? (axis.base && axis.values.includes(axis.base) ? axis.base : NONE);
+/** What a way that leaves `axis` out has there: the base when it is one of the axis' values, else NONE (the "Standard" chip). */
+export const absentValue = (axis: Axis): string => (axis.base && axis.values.includes(axis.base) ? axis.base : NONE);
+
+/** A way's value on an axis, absent ones as absentValue. */
+export const valueOn = (way: ChooserWay, axis: Axis): string => way.values[axis.id] ?? absentValue(axis);
 
 /** A way's values on every axis of the movement. */
 export function valuesOf(movement: ChooserMovement, way: ChooserWay): Values {
@@ -48,7 +50,21 @@ export function valuesOf(movement: ChooserMovement, way: ChooserWay): Values {
 }
 
 /** A chip's text: the value, or for NONE the axis base, else "Standard". */
-export const chipLabel = (axis: Axis, value: string): string => (value === NONE ? (axis.base ?? 'Standard') : value);
+export const chipLabel = (axis: Axis, value: string): string => (value === NONE ? (axis.base ?? STANDARD) : value);
+
+/** The item in `items` done most recently per `lastDone` (id → time), or null when none was done. */
+export function mostRecent<T extends { id: string }>(items: readonly T[], lastDone: ReadonlyMap<string, number>): T | null {
+  let best: T | null = null;
+  let at = -Infinity;
+  for (const it of items) {
+    const t = lastDone.get(it.id);
+    if (t !== undefined && t > at) {
+      best = it;
+      at = t;
+    }
+  }
+  return best;
+}
 
 /** The way with exactly these values, or null. */
 export function findWay<W extends ChooserWay>(movement: ChooserMovement, ways: readonly W[], values: Values): W | null {
@@ -95,15 +111,7 @@ export function initialValues(
   preset: Readonly<Record<string, string>>,
   lastDone: ReadonlyMap<string, number> = new Map(),
 ): Values {
-  let start = ways[0];
-  let at = -Infinity;
-  for (const w of ways) {
-    const t = lastDone.get(w.id);
-    if (t !== undefined && t > at) {
-      start = w;
-      at = t;
-    }
-  }
+  const start = mostRecent(ways, lastDone) ?? ways[0];
   const presetOn = movement.axes.filter((a) => preset[a.id] !== undefined);
   const fits = ways.filter((w) => presetOn.every((a) => valueOn(w, a) === preset[a.id]));
   return valuesOf(movement, closest(movement, fits.length ? fits : ways, { ...valuesOf(movement, start), ...preset }));

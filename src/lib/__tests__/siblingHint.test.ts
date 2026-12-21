@@ -1,4 +1,5 @@
-import { seedExerciseId } from '@/data/exercises';
+import { MOVEMENTS, seedExerciseId } from '@/data/exercises';
+import { GRIP_AXES } from '@/lib/wayChooser';
 import { gripPhrase, siblingGripIds } from '../siblingHint';
 
 const id = seedExerciseId;
@@ -37,5 +38,11 @@ describe('sibling grips on absent values', () => {
   });
   it('never reads a bare "standard" for a handle', () => {
     expect(gripPhrase(id('single-arm-pushdown'))).toBe('standard handle');
+  });
+});
+
+describe('data the phrase relies on', () => {
+  it('no movement has more than one grip/handle axis (gripPhrase reads the first)', () => {
+    expect(MOVEMENTS.filter((m) => m.axes.filter((a) => GRIP_AXES.includes(a.id)).length > 1).map((m) => m.id)).toEqual([]);
   });
 });

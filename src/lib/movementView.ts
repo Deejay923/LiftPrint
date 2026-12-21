@@ -8,7 +8,7 @@
  * of (unknown movement, bad JSON, a combination that already exists) just isn't joined.
  */
 import { movementById, MOVEMENTS, wayLabel, type Axis, type Movement, type MovementWay } from '@/data/exercises';
-import { chipLabel, NONE, valueOn, type ChooserWay } from '@/lib/wayChooser';
+import { absentValue, chipLabel, NONE, valueOn, type ChooserWay } from '@/lib/wayChooser';
 
 /** The columns a join needs (ExerciseRow has them). */
 export interface JoinRow {
@@ -43,8 +43,7 @@ export function canonicalValue(axis: Axis, raw: string): string {
   const lower = v.toLowerCase();
   const known = axis.values.find((x) => x.toLowerCase() === lower);
   if (known) return known;
-  const hasNoneChip = !(axis.base && axis.values.includes(axis.base));
-  if (hasNoneChip && chipLabel(axis, NONE).toLowerCase() === lower) return NONE;
+  if (absentValue(axis) === NONE && chipLabel(axis, NONE).toLowerCase() === lower) return NONE;
   return v;
 }
 
@@ -91,7 +90,7 @@ export function customWay(row: Pick<JoinRow, 'is_custom' | 'movement_id' | 'axis
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const strings: Record<string, string> = {};
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof v === 'string') strings[k] = v.slice(0, MAX_VALUE_LENGTH);
+      if (typeof v === 'string') strings[k] = cleanValue(v).slice(0, MAX_VALUE_LENGTH);
     }
     return { movementId: movement.id, values: normaliseValues(movement, strings) };
   } catch {
@@ -137,9 +136,7 @@ export function buildMovements(rows: readonly JoinRow[]): readonly Movement[] {
     if (movement.options.length === seed.options.length) return seed;
     changed = true;
     // Labels after every typed value is in, so they all read the same way.
-    movement.options = movement.options.map((o) =>
-      o.slug === null ? { ...o, label: wayLabel(movement.axes, o.values) || chipLabel(movement.axes[0], NONE) } : o,
-    );
+    movement.options = movement.options.map((o) => (o.slug === null ? { ...o, label: wayLabel(movement.axes, o.values) } : o));
     return movement;
   });
   return changed ? out : MOVEMENTS;

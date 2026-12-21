@@ -37,6 +37,7 @@ import {
   type ChartMetric,
   type Session,
 } from '@/lib/exerciseStats';
+import { logError } from '@/lib/errorLog';
 import { SORENESS_NOTE } from '@/lib/guidance';
 import { deletePhoto, photoUri, pickPhoto, PhotoPermissionError } from '@/lib/photos';
 import { bestsFor, E1RM_MAX_REPS, formatRecordValue, recordLabel, recordUnit, type PrRecord } from '@/lib/prs';
@@ -176,22 +177,20 @@ function MovementCard({ ex, onReload }: { ex: ExerciseRow; onReload: () => Promi
       ? 'Its choices are the same as another exercise in that movement, so it isn\'t shown there. Change them or leave.'
       : 'Not part of a movement. Join one to switch between it and the built-in ways in one tap.';
 
-  /** Saved: every screen's movements, this page and the workout in progress catch up. */
-  const after = async () => {
+  /** Saves, then every screen's movements, this page and the workout in progress catch up. */
+  const save = async (way: ExerciseWay | null) => {
+    await setExerciseWay(db, ex.id, way);
     await refreshMovements();
     try {
       await onReload();
       if (aw.full) await aw.reload();
-    } catch {
+    } catch (e) {
       // Saved; the screens catch up on their next load.
+      logError('movement card reload', e);
     }
   };
-  const save = async (way: ExerciseWay | null) => {
-    await setExerciseWay(db, ex.id, way);
-    await after();
-  };
   const leave = () => {
-    const name = found?.movement.name ?? view.movement(stored?.movementId ?? '')?.name ?? 'the movement';
+    const name = (stored && view.movement(stored.movementId)?.name) ?? 'the movement';
     Dialog.alert(`Take it out of ${name}?`, `${ex.name} keeps its history. It just won't be one of ${name}'s ways any more.`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -220,7 +219,7 @@ function MovementCard({ ex, onReload }: { ex: ExerciseRow; onReload: () => Promi
         />
         {stored ? <Button title="Leave" variant="ghost" onPress={leave} testID="movement-card-leave" /> : null}
       </Row>
-      <MovementJoinModal visible={editing} exerciseName={ex.name} initial={stored} onSave={(way) => save(way)} onClose={() => setEditing(false)} />
+      <MovementJoinModal visible={editing} exerciseName={ex.name} initial={stored} onSave={save} onClose={() => setEditing(false)} />
     </Card>
   );
 }

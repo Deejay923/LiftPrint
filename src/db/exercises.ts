@@ -59,11 +59,16 @@ export interface NewCustomExercise {
 
 export class DuplicateExerciseError extends Error {}
 
+/** A way a custom exercise can't join with (unknown movement, a typed value too long). */
+export class WayError extends Error {
+  name = 'WayError';
+}
+
 /** The way a custom exercise would join is already in the list: use `existing` instead. */
-export class DuplicateWayError extends Error {
+export class DuplicateWayError extends WayError {
+  name = 'DuplicateWayError';
   constructor(readonly existing: { id: string; name: string }) {
     super(`That's ${existing.name}, already in the list.`);
-    this.name = 'DuplicateWayError';
   }
 }
 
@@ -78,17 +83,17 @@ export async function listJoinedCustoms(db: Db): Promise<JoinRow[]> {
 /**
  * Checks a way before a custom exercise joins with it, and returns it as it will be stored: the
  * movement's own axes only, typed values trimmed and spelled like an existing value when they
- * match one ("cable" → "Cable"). Throws for an unknown movement or a typed value over
+ * match one ("cable" → "Cable"). Throws WayError for an unknown movement or a typed value over
  * MAX_VALUE_LENGTH, and DuplicateWayError when a built-in way or another custom (`selfId` aside)
  * is already that combination.
  */
 export async function resolveExerciseWay(db: Db, way: ExerciseWay, selfId?: string): Promise<ExerciseWay> {
-  if (!movementById(way.movementId)) throw new Error('That movement no longer exists.');
+  if (!movementById(way.movementId)) throw new WayError('That movement no longer exists.');
+  for (const v of Object.values(way.values)) {
+    if (typeof v === 'string' && cleanValue(v).length > MAX_VALUE_LENGTH) throw new WayError(`Keep each choice to ${MAX_VALUE_LENGTH} characters.`);
+  }
   const others = (await listJoinedCustoms(db)).filter((r) => r.id !== selfId);
   const movement = buildMovements(others).find((m) => m.id === way.movementId)!;
-  for (const v of Object.values(way.values)) {
-    if (typeof v === 'string' && cleanValue(v).length > MAX_VALUE_LENGTH) throw new Error(`Keep each choice to ${MAX_VALUE_LENGTH} characters.`);
-  }
   const values = normaliseValues(movement, way.values);
   const same = sameWay(movement, values, selfId);
   if (same) {

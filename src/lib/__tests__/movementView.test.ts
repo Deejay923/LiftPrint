@@ -151,3 +151,10 @@ describe('movementView', () => {
     expect(SEED_VIEW.wayOf('c1')).toBeNull();
   });
 });
+
+describe('customWay length cap', () => {
+  it('trims before capping, so leading spaces never cost characters', () => {
+    const v = 'x'.repeat(30);
+    expect(customWay(row({ axis_values: JSON.stringify({ equipment: 'Cable', style: `   ${v}` }) }))!.values.style).toBe(v);
+  });
+});

@@ -8,10 +8,9 @@ import {
   SEED_EXERCISES,
   seedExerciseId,
   seedFlags,
-  variantIds,
-  wayOf,
   type Muscle,
 } from '../exercises';
+import { SEED_VIEW } from '@/lib/movementView';
 
 const LOG_TYPES = ['weight_reps', 'bodyweight_reps', 'duration', 'distance_duration', 'weight_duration'];
 
@@ -201,9 +200,9 @@ describe('built-in exercise library', () => {
   });
 
   it('offers a way chip only where there is more than one way', () => {
-    expect(variantIds(seedExerciseId('front-squat'))).toEqual([]);
-    expect(variantIds(seedExerciseId('back-squat'))).toHaveLength(2);
-    expect(wayOf(seedExerciseId('back-squat'))?.movement.options).toHaveLength(3);
+    expect(SEED_VIEW.variantIds(seedExerciseId('front-squat'))).toEqual([]);
+    expect(SEED_VIEW.variantIds(seedExerciseId('back-squat'))).toHaveLength(2);
+    expect(SEED_VIEW.wayOf(seedExerciseId('back-squat'))?.movement.options).toHaveLength(3);
   });
 
   it('places the daily-lift seeds in their movements', () => {

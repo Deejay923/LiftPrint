@@ -16,7 +16,7 @@ import { nowIso } from '@/lib/dates';
 import { customWay, type ExerciseWay } from '@/lib/movementView';
 import { BUILTIN_SCHEMES } from '@/lib/schemes';
 
-import { createCustomExercise, getExercise, resolveExerciseWay } from './exercises';
+import { createCustomExercise, getExercise, resolveExerciseWay, WayError } from './exercises';
 import { draftFromRoutine, getRoutine, validateDraft, writeRoutine, type DraftSet, type RoutineDraft } from './routines';
 import { getScheme, listCustomSchemes, saveScheme } from './schemes';
 import type { Db } from './types';
@@ -114,13 +114,13 @@ export async function importPack(db: Db, input: string | Pack): Promise<ImportOu
         exIds.push(clash.id);
         continue;
       }
-      // Join its movement when this app has it and the way isn't taken here; never fail an import over a join.
+      // Join its movement when this app has it and the way isn't taken here; a way problem never fails the import.
       let way: ExerciseWay | null = null;
       if (e.movement && e.values) {
         try {
           way = await resolveExerciseWay(db, { movementId: e.movement, values: e.values });
-        } catch {
-          way = null;
+        } catch (err) {
+          if (!(err instanceof WayError)) throw err;
         }
       }
       const row = await createCustomExercise(db, {

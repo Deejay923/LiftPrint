@@ -1,8 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
-import type { ExerciseRow } from '@/db/exercises';
+import { getExercise, type ExerciseRow } from '@/db/exercises';
 import { lastSession } from '@/db/history';
+import { logError } from '@/lib/errorLog';
 import { formatLastWorkingSet } from '@/lib/setFormat';
 import { gripPhrase, siblingGripIds } from '@/lib/siblingHint';
 import type { WeightUnit } from '@/lib/units';
@@ -31,14 +32,16 @@ export function useSiblingHints(
         let best: { id: string; startedAt: string; text: string } | null = null;
         for (const sib of siblingGripIds(exercise.id, view)) {
           const s = await lastSession(db, sib);
-          const text = s && formatLastWorkingSet(s.sets, exercise, fallbackUnit);
-          if (!s || !text || (best && best.startedAt >= s.startedAt)) continue;
-          best = { id: sib, startedAt: s.startedAt, text };
+          if (!s || (best && best.startedAt >= s.startedAt)) continue;
+          // Read by the sibling's own flags: a joined custom may log or load differently.
+          const row = await getExercise(db, sib);
+          const text = row && formatLastWorkingSet(s.sets, row, fallbackUnit);
+          if (text) best = { id: sib, startedAt: s.startedAt, text };
         }
         if (best) out[exercise.id] = `Last on ${gripPhrase(best.id, view)}: ${best.text}`;
       }
       if (live) setHints(out);
-    })();
+    })().catch((e: unknown) => logError('sibling hints', e));
     return () => {
       live = false;
     };

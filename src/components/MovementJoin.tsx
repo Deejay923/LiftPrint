@@ -12,10 +12,10 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Field, Row, T } from '@/components/ui';
-import { wayLabel, type Axis, type Movement } from '@/data/exercises';
-import { DuplicateWayError } from '@/db/exercises';
+import { wayLabel, type Movement } from '@/data/exercises';
+import { DuplicateWayError, WayError } from '@/db/exercises';
 import { MAX_VALUE_LENGTH, normaliseValues, type ExerciseWay, type MovementView } from '@/lib/movementView';
-import { chipLabel, NONE } from '@/lib/wayChooser';
+import { absentValue, chipLabel, NONE } from '@/lib/wayChooser';
 import { useMovementView } from '@/state/MovementsContext';
 import { radius, space, touch, useTheme } from '@/theme';
 
@@ -26,20 +26,16 @@ export interface WayDraft {
   typed: Record<string, boolean>;
 }
 
-/** An axis offers the absent chip ("Standard") unless its base is one of its values. */
-const hasNoneChip = (axis: Axis) => !(axis.base && axis.values.includes(axis.base));
-const startValue = (axis: Axis) => (hasNoneChip(axis) ? NONE : axis.base!);
-
 /** A new draft on a movement: every axis on its plain value. */
 export function defaultDraft(movement: Movement): WayDraft {
-  return { movementId: movement.id, values: Object.fromEntries(movement.axes.map((a) => [a.id, startValue(a)])), typed: {} };
+  return { movementId: movement.id, values: Object.fromEntries(movement.axes.map((a) => [a.id, absentValue(a)])), typed: {} };
 }
 
 /** The draft for a stored way (null when there is none or its movement is gone). */
 export function draftFromWay(view: MovementView, way: ExerciseWay | null): WayDraft | null {
   const movement = way ? view.movement(way.movementId) : undefined;
   if (!way || !movement) return null;
-  const values = Object.fromEntries(movement.axes.map((a) => [a.id, way.values[a.id] ?? startValue(a)]));
+  const values = Object.fromEntries(movement.axes.map((a) => [a.id, way.values[a.id] ?? absentValue(a)]));
   const typed = Object.fromEntries(movement.axes.filter((a) => values[a.id] !== NONE && !a.values.includes(values[a.id])).map((a) => [a.id, true]));
   return { movementId: movement.id, values, typed };
 }
@@ -64,8 +60,7 @@ export function draftProblem(view: MovementView, draft: WayDraft | null): string
 export function draftTitle(view: MovementView, draft: WayDraft): string {
   const movement = view.movement(draft.movementId);
   if (!movement) return '';
-  const label = wayLabel(movement.axes, normaliseValues(movement, wayFromDraft(draft).values));
-  return `${movement.name} · ${label || chipLabel(movement.axes[0], NONE)}`;
+  return `${movement.name} · ${wayLabel(movement.axes, normaliseValues(movement, wayFromDraft(draft).values))}`;
 }
 
 const idPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -105,7 +100,15 @@ export function MovementJoinEditor({ draft, onChange }: { draft: WayDraft | null
           <T variant="small" muted weight="600">
             Pick a movement
           </T>
-          <Button title="Cancel" variant="ghost" onPress={() => setChoosing(false)} testID="join-movement-cancel" />
+          <Button
+            title="Cancel"
+            variant="ghost"
+            onPress={() => {
+              setChoosing(false);
+              if (draft && !movement) onChange(null);
+            }}
+            testID="join-movement-cancel"
+          />
         </Row>
         <Field value={filter} onChangeText={setFilter} placeholder="Filter, e.g. row" accessibilityLabel="Filter movements" autoCorrect={false} testID="join-movement-filter" />
         <View style={styles.wrap}>
@@ -166,7 +169,7 @@ export function MovementJoinEditor({ draft, onChange }: { draft: WayDraft | null
         <Button title="Remove" variant="ghost" onPress={() => onChange(null)} testID="join-remove" accessibilityLabel="Not part of a movement" />
       </Row>
       {movement.axes.map((axis) => {
-        const chips = [...(hasNoneChip(axis) ? [NONE] : []), ...axis.values];
+        const chips = [...(absentValue(axis) === NONE ? [NONE] : []), ...axis.values];
         const typed = draft.typed[axis.id] === true;
         return (
           <View key={axis.id} style={{ gap: space.xs }}>
@@ -214,7 +217,7 @@ export function MovementJoinEditor({ draft, onChange }: { draft: WayDraft | null
 }
 
 /** The duplicate-way message, with a button to use the exercise that already is that way. */
-export function DuplicateWayNotice({ error, actionLabel, onUse }: { error: string | DuplicateWayError; actionLabel?: string; onUse?: (id: string) => void }) {
+export function DuplicateWayNotice({ error, actionLabel, onUse }: { error: string | WayError; actionLabel?: string; onUse?: (id: string) => void }) {
   const { c } = useTheme();
   const dup = error instanceof DuplicateWayError ? error : null;
   return (
@@ -231,7 +234,7 @@ export function DuplicateWayNotice({ error, actionLabel, onUse }: { error: strin
 
 /**
  * Full-screen editor for an existing custom exercise's join (its page: Join / Change). `onSave`
- * stores it (setExerciseWay); its DuplicateWayError or other error shows inline and keeps the
+ * stores it (setExerciseWay; null after Remove takes it out); an error shows inline and keeps the
  * editor open.
  */
 export function MovementJoinModal({
@@ -244,7 +247,7 @@ export function MovementJoinModal({
   visible: boolean;
   exerciseName: string;
   initial: ExerciseWay | null;
-  onSave: (way: ExerciseWay) => Promise<void>;
+  onSave: (way: ExerciseWay | null) => Promise<void>;
   onClose: () => void;
 }) {
   return (
@@ -254,23 +257,25 @@ export function MovementJoinModal({
   );
 }
 
-function JoinModalBody({ exerciseName, initial, onSave, onClose }: { exerciseName: string; initial: ExerciseWay | null; onSave: (way: ExerciseWay) => Promise<void>; onClose: () => void }) {
+function JoinModalBody({ exerciseName, initial, onSave, onClose }: { exerciseName: string; initial: ExerciseWay | null; onSave: (way: ExerciseWay | null) => Promise<void>; onClose: () => void }) {
   const { c } = useTheme();
   const view = useMovementView();
   const [draft, setDraft] = useState<WayDraft | null>(() => draftFromWay(view, initial));
-  const [error, setError] = useState<string | DuplicateWayError | null>(null);
+  const [error, setError] = useState<string | WayError | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Nothing to save: no join before and none now.
+  const unchanged = !draft && !initial;
   const save = async () => {
-    if (!draft) return;
+    if (unchanged) return;
     const problem = draftProblem(view, draft);
     if (problem) return setError(problem);
     setSaving(true);
     try {
-      await onSave(wayFromDraft(draft));
+      await onSave(draft ? wayFromDraft(draft) : null);
       onClose();
     } catch (e) {
-      setError(e instanceof DuplicateWayError ? e : e instanceof Error ? e.message : String(e));
+      setError(e instanceof WayError ? e : e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -283,7 +288,7 @@ function JoinModalBody({ exerciseName, initial, onSave, onClose }: { exerciseNam
         <T variant="title" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
           {exerciseName}
         </T>
-        <Button title="Save" variant="ghost" onPress={save} loading={saving} disabled={!draft} testID="join-save" />
+        <Button title="Save" variant="ghost" onPress={save} loading={saving} disabled={unchanged} testID="join-save" />
       </Row>
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 }} keyboardShouldPersistTaps="handled">
         <MovementJoinEditor

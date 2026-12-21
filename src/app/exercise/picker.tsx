@@ -11,7 +11,7 @@ import { draftProblem, DuplicateWayNotice, MovementJoinEditor, wayFromDraft, typ
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { WayChooser } from '@/components/WayChooser';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
-import { createCustomExercise, DuplicateExerciseError, DuplicateWayError, listExercises, loadLastDone, type ExerciseRow } from '@/db/exercises';
+import { createCustomExercise, listExercises, loadLastDone, WayError, type ExerciseRow } from '@/db/exercises';
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
 import { similarExercises } from '@/lib/similar';
@@ -164,7 +164,7 @@ export default function ExercisePicker() {
 
         <FlatList
           data={filter.rows}
-          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.name}` : r.exercise.id)}
+          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.id}` : r.exercise.id)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 3 }}
           ListEmptyComponent={
@@ -314,7 +314,7 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
   const { c } = useTheme();
   const view = useMovementView();
   const [draft, setDraft] = useState<WayDraft | null>(null);
-  const [wayError, setWayError] = useState<string | DuplicateWayError | null>(null);
+  const [wayError, setWayError] = useState<string | WayError | null>(null);
   const [name, setName] = useState(initialName.trim());
   const [muscle, setMuscle] = useState<Muscle>('chest');
   const [equipment, setEquipment] = useState<Equipment>('barbell');
@@ -351,9 +351,8 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
       });
       onClose();
     } catch (e) {
-      // A way problem shows by the movement section; anything else (the name) by the name.
-      if (e instanceof DuplicateWayError) setWayError(e);
-      else if (draft && !(e instanceof DuplicateExerciseError) && name.trim()) setWayError(e instanceof Error ? e.message : String(e));
+      // A way problem shows by the movement section; anything else (the name, the database) by the name.
+      if (e instanceof WayError) setWayError(e);
       else setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
@@ -364,72 +363,72 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <Row style={{ justifyContent: 'space-between', paddingHorizontal: space.lg }}>
-            <Button title="Cancel" variant="ghost" onPress={onClose} />
-            <T variant="title">New exercise</T>
-            <Button title="Save" variant="ghost" onPress={save} loading={saving} />
-          </Row>
-          <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 }} keyboardShouldPersistTaps="handled">
-            <Field label="Name" value={name} onChangeText={(t) => { setName(t); setError(null); }} error={error} placeholder="e.g. Landmine Press" />
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Row style={{ justifyContent: 'space-between', paddingHorizontal: space.lg }}>
+          <Button title="Cancel" variant="ghost" onPress={onClose} />
+          <T variant="title">New exercise</T>
+          <Button title="Save" variant="ghost" onPress={save} loading={saving} />
+        </Row>
+        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 }} keyboardShouldPersistTaps="handled">
+          <Field label="Name" value={name} onChangeText={(t) => { setName(t); setError(null); }} error={error} placeholder="e.g. Landmine Press" />
 
-            <T variant="small" muted weight="600">Main muscle</T>
-            <View style={styles.wrap}>
-              {MUSCLES.map((m) => (
-                <Chip key={m} label={MUSCLE_LABEL[m]} active={muscle === m} onPress={() => setMuscle(m)} />
-              ))}
-            </View>
+          <T variant="small" muted weight="600">Main muscle</T>
+          <View style={styles.wrap}>
+            {MUSCLES.map((m) => (
+              <Chip key={m} label={MUSCLE_LABEL[m]} active={muscle === m} onPress={() => setMuscle(m)} />
+            ))}
+          </View>
 
-            <T variant="small" muted weight="600">Equipment</T>
-            <View style={styles.wrap}>
-              {EQUIPMENT.map((e) => (
-                <Chip key={e} label={EQUIPMENT_LABEL[e]} active={equipment === e} onPress={() => pickEquipment(e)} />
-              ))}
-            </View>
+          <T variant="small" muted weight="600">Equipment</T>
+          <View style={styles.wrap}>
+            {EQUIPMENT.map((e) => (
+              <Chip key={e} label={EQUIPMENT_LABEL[e]} active={equipment === e} onPress={() => pickEquipment(e)} />
+            ))}
+          </View>
 
-            <T variant="small" muted weight="600">What you log</T>
-            <Segmented options={LOG_OPTIONS} value={logType} onChange={setLogType} />
+          <T variant="small" muted weight="600">What you log</T>
+          <Segmented options={LOG_OPTIONS} value={logType} onChange={setLogType} />
 
-            {weighted ? (
-              <>
-                <T variant="small" muted weight="600">The weight you type is…</T>
-                <Segmented
-                  options={[
-                    { label: 'Total', value: 'total' as LoadType },
-                    { label: 'Per hand', value: 'per_hand' as LoadType },
-                    { label: 'BW +', value: 'bodyweight_plus' as LoadType },
-                    { label: 'Assisted', value: 'assisted' as LoadType },
-                  ]}
-                  value={loadType}
-                  onChange={setLoadType}
-                />
-                <T variant="caption" muted>{LOAD_HELP[loadType]}</T>
+          {weighted ? (
+            <>
+              <T variant="small" muted weight="600">The weight you type is…</T>
+              <Segmented
+                options={[
+                  { label: 'Total', value: 'total' as LoadType },
+                  { label: 'Per hand', value: 'per_hand' as LoadType },
+                  { label: 'BW +', value: 'bodyweight_plus' as LoadType },
+                  { label: 'Assisted', value: 'assisted' as LoadType },
+                ]}
+                value={loadType}
+                onChange={setLoadType}
+              />
+              <T variant="caption" muted>{LOAD_HELP[loadType]}</T>
 
-                <Toggle
-                  label="Compound lift"
-                  hint="Moves more than one joint, like a squat, press or row. Used for default rep ranges."
-                  value={compound}
-                  onChange={setCompound}
-                />
-                <Toggle
-                  label="One side at a time"
-                  hint="Single-arm or single-leg: you log left and right reps separately."
-                  value={oneSide}
-                  onChange={setOneSide}
-                />
-              </>
-            ) : null}
+              <Toggle
+                label="Compound lift"
+                hint="Moves more than one joint, like a squat, press or row. Used for default rep ranges."
+                value={compound}
+                onChange={setCompound}
+              />
+              <Toggle
+                label="One side at a time"
+                hint="Single-arm or single-leg: you log left and right reps separately."
+                value={oneSide}
+                onChange={setOneSide}
+              />
+            </>
+          ) : null}
 
-            <MovementJoinEditor
-              draft={draft}
-              onChange={(d) => {
-                setDraft(d);
-                setWayError(null);
-              }}
-            />
-            {wayError ? <DuplicateWayNotice error={wayError} actionLabel={useLabel} onUse={onUseExisting} /> : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
+          <MovementJoinEditor
+            draft={draft}
+            onChange={(d) => {
+              setDraft(d);
+              setWayError(null);
+            }}
+          />
+          {wayError ? <DuplicateWayNotice error={wayError} actionLabel={useLabel} onUse={onUseExisting} /> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -1,5 +1,6 @@
 import { MUSCLE_LABEL, seedAliases, type Muscle } from '@/data/exercises';
 import { SEED_VIEW, type MovementView } from '@/lib/movementView';
+import { mostRecent } from '@/lib/wayChooser';
 
 /** Extra words that mean a muscle, on top of its label ("core" finds both abs and obliques). */
 const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
@@ -22,6 +23,8 @@ export type ExerciseListRow<E extends SearchExercise> =
   | { kind: 'exercise'; exercise: E }
   | {
       kind: 'movement';
+      /** The movement's permanent id ("row"): the row's key. */
+      id: string;
       /** The movement's name ("Row"). */
       name: string;
       /** The movement's ways in `all` that the query matched (every way in `all` with no query). */
@@ -100,7 +103,7 @@ interface Info {
   /** "Both arms" / "Both legs" left out: they add nothing. */
   values: AxisValue[];
   valueToks: string[];
-  movement: string | null;
+  movement: { id: string; name: string } | null;
 }
 
 /**
@@ -119,22 +122,22 @@ function infoOf(e: SearchExercise, view: MovementView): Info {
   const cached = perView.get(e);
   if (cached) return cached;
   const found = view.wayOf(e.id);
-  const way = found ? { movement: found.movement.name, values: found.way.values } : null;
+  const movement = found ? { id: found.movement.id, name: found.movement.name } : null;
   const aliases = seedAliases(e.id);
-  const values = Object.entries(way?.values ?? {})
+  const values = Object.entries(found?.way.values ?? {})
     .filter(([, v]) => !/^both\b/i.test(v))
     .map(([axis, value]) => ({ axis, value, toks: tokens(value) }));
   const canon = (s: string) => tokens(s).join(' ');
   const info: Info = {
     sortName: e.name.toLowerCase(),
-    exact: new Set([canon(e.name), ...aliases.map(canon), ...(way ? [canon(way.movement)] : [])]),
+    exact: new Set([canon(e.name), ...aliases.map(canon), ...(movement ? [canon(movement.name)] : [])]),
     nameToks: tokens(e.name),
-    moveToks: way ? tokens(way.movement) : [],
+    moveToks: movement ? tokens(movement.name) : [],
     aliasToks: aliases.flatMap(tokens),
     muscleToks: [...MUSCLE_LABEL[e.primary_muscle].split(/\s+/), ...(MUSCLE_ALIASES[e.primary_muscle] ?? [])].flatMap(tokens),
     values,
     valueToks: values.flatMap((v) => v.toks),
-    movement: way?.movement ?? null,
+    movement,
   };
   perView.set(e, info);
   return info;
@@ -203,19 +206,6 @@ export function rankExercises<E extends SearchExercise>(all: readonly E[], query
   return words.length ? ranked(all, words, view).map((m) => m.e) : [];
 }
 
-function lastOf<E extends SearchExercise>(ways: readonly E[], lastDone: ReadonlyMap<string, number>): E | null {
-  let best: E | null = null;
-  let at = -Infinity;
-  for (const w of ways) {
-    const t = lastDone.get(w.id);
-    if (t !== undefined && t > at) {
-      best = w;
-      at = t;
-    }
-  }
-  return best;
-}
-
 /**
  * The list rows for the picker and library. `all` is already narrowed by the muscle-group chip.
  * No query: every exercise, a movement with 2+ ways in `all` as one full movement row, sorted by
@@ -238,21 +228,21 @@ export function exerciseListRows<E extends SearchExercise>(
   const waysInAll = new Map<string, number>();
   for (const e of all) {
     const m = infoOf(e, view).movement;
-    if (m) waysInAll.set(m, (waysInAll.get(m) ?? 0) + 1);
+    if (m) waysInAll.set(m.id, (waysInAll.get(m.id) ?? 0) + 1);
   }
   const byMovement = new Map<string, { e: E; info: Info }[]>();
   for (const it of items) {
     const m = it.info.movement;
     if (!m) continue;
-    const group = byMovement.get(m);
+    const group = byMovement.get(m.id);
     if (group) group.push(it);
-    else byMovement.set(m, [it]);
+    else byMovement.set(m.id, [it]);
   }
 
   const rows: { shown: string; row: ExerciseListRow<E> }[] = [];
   for (const it of items) {
     const m = it.info.movement;
-    const group = m ? byMovement.get(m) : undefined;
+    const group = m ? byMovement.get(m.id) : undefined;
     if (!m || !group || group.length < 2) {
       rows.push({ shown: it.info.sortName, row: { kind: 'exercise', exercise: it.e } });
       continue;
@@ -265,8 +255,8 @@ export function exerciseListRows<E extends SearchExercise>(
     }
     const ways = group.map((g) => g.e);
     rows.push({
-      shown: m.toLowerCase(),
-      row: { kind: 'movement', name: m, ways, scoped: group.length < waysInAll.get(m)!, preset, last: lastOf(ways, lastDone) },
+      shown: m.name.toLowerCase(),
+      row: { kind: 'movement', id: m.id, name: m.name, ways, scoped: group.length < waysInAll.get(m.id)!, preset, last: mostRecent(ways, lastDone) },
     });
   }
   if (!searching) rows.sort((a, b) => a.shown.localeCompare(b.shown));

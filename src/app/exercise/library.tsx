@@ -58,7 +58,7 @@ export default function ExerciseLibrary() {
         </View>
         <FlatList
           data={filter.rows}
-          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.name}` : r.exercise.id)}
+          keyExtractor={(r) => (r.kind === 'movement' ? `m:${r.id}` : r.exercise.id)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 }}
           ListEmptyComponent={
