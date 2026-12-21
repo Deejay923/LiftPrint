@@ -1,0 +1,111 @@
+import type { LogType } from '@/db/types';
+
+export type Muscle =
+  | 'chest'
+  | 'lats'
+  | 'upper_back'
+  | 'lower_back'
+  | 'shoulders'
+  | 'rear_delts'
+  | 'biceps'
+  | 'triceps'
+  | 'forearms'
+  | 'traps'
+  | 'abs'
+  | 'obliques'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'adductors'
+  | 'abductors'
+  | 'cardio';
+
+export type MuscleGroup = 'Chest' | 'Back' | 'Shoulders' | 'Arms' | 'Legs' | 'Core' | 'Cardio';
+
+export const MUSCLE_GROUP: Record<Muscle, MuscleGroup> = {
+  chest: 'Chest',
+  lats: 'Back',
+  upper_back: 'Back',
+  lower_back: 'Back',
+  traps: 'Back',
+  shoulders: 'Shoulders',
+  rear_delts: 'Shoulders',
+  biceps: 'Arms',
+  triceps: 'Arms',
+  forearms: 'Arms',
+  abs: 'Core',
+  obliques: 'Core',
+  quads: 'Legs',
+  hamstrings: 'Legs',
+  glutes: 'Legs',
+  calves: 'Legs',
+  adductors: 'Legs',
+  abductors: 'Legs',
+  cardio: 'Cardio',
+};
+
+export const MUSCLE_LABEL: Record<Muscle, string> = {
+  chest: 'Chest',
+  lats: 'Lats',
+  upper_back: 'Upper back',
+  lower_back: 'Lower back',
+  shoulders: 'Shoulders',
+  rear_delts: 'Rear delts',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  traps: 'Traps',
+  abs: 'Abs',
+  obliques: 'Obliques',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  calves: 'Calves',
+  adductors: 'Adductors',
+  abductors: 'Abductors',
+  cardio: 'Cardio',
+};
+
+export type Equipment =
+  | 'barbell'
+  | 'dumbbell'
+  | 'cable'
+  | 'machine'
+  | 'bodyweight'
+  | 'ez_bar'
+  | 'smith'
+  | 'kettlebell'
+  | 'sandbag'
+  | 'cardio_machine'
+  | 'other';
+
+export const EQUIPMENT_LABEL: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  cable: 'Cable',
+  machine: 'Machine',
+  bodyweight: 'Bodyweight',
+  ez_bar: 'EZ bar',
+  smith: 'Smith machine',
+  kettlebell: 'Kettlebell',
+  sandbag: 'Sandbag',
+  cardio_machine: 'Cardio machine',
+  other: 'Other',
+};
+
+export interface SeedExercise {
+  slug: string;
+  name: string;
+  primary: Muscle;
+  secondary?: Muscle[];
+  equipment: Equipment;
+  logType?: LogType;
+  steps?: string[];
+  cues?: string[];
+  mistakes?: string[];
+}
+
+export function seedExerciseId(slug: string): string {
+  return `seed:${slug}`;
+}

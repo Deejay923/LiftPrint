@@ -1,0 +1,71 @@
+import type { LoadType } from '@/db/types';
+import type { SeedExercise } from './types';
+
+/* ───────── Training flags ─────────
+ * Kept as lists so they're easy to skim and correct. These are seed-owned: a seed update rewrites
+ * them, but the user's own per-exercise overrides (compound_override, unilateral_override) survive.
+ */
+
+/** Multi-joint lifts. They get the "compound" scheme and failure window by default. */
+export const COMPOUND_SLUGS = new Set<string>([
+  'barbell-bench-press', 'incline-barbell-bench-press', 'dumbbell-bench-press', 'incline-dumbbell-press',
+  'push-up', 'machine-chest-press', 'dips', 'decline-bench-press', 'smith-bench-press', 'close-grip-bench-press',
+  'deadlift', 'rack-pull', 'pull-up', 'chin-up', 'lat-pulldown', 'assisted-pull-up', 'barbell-row', 'dumbbell-row',
+  'seated-cable-row', 't-bar-row', 'chest-supported-row', 'machine-row', 'single-arm-cable-row', 'single-arm-lat-pulldown',
+  'overhead-press', 'seated-dumbbell-press', 'arnold-press', 'machine-shoulder-press',
+  'back-squat', 'front-squat', 'smith-squat', 'hack-squat', 'goblet-squat', 'leg-press', 'single-leg-press',
+  'romanian-deadlift', 'single-leg-rdl', 'sumo-deadlift', 'trap-bar-deadlift', 'good-morning', 'hip-thrust',
+  'bulgarian-split-squat', 'walking-lunge', 'step-up',
+  'machine-incline-press', 'smith-incline-press', 'smith-overhead-press', 'machine-lat-pulldown', 'seated-dip-machine',
+  'assisted-dip', 'machine-hip-thrust', 'smith-hip-thrust', 'dumbbell-romanian-deadlift', 'smith-romanian-deadlift',
+  'smith-split-squat',
+]);
+
+/** One side at a time: logged as separate left and right reps. */
+export const UNILATERAL_SLUGS = new Set<string>([
+  'dumbbell-row', 'concentration-curl', 'cable-lateral-raise', 'bulgarian-split-squat', 'walking-lunge', 'step-up',
+  'single-arm-cable-row', 'single-arm-lat-pulldown', 'single-arm-lateral-raise', 'single-arm-cable-curl',
+  'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
+  'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat', 'cable-rear-delt-fly',
+]);
+
+/** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
+const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
+  // One dumbbell, typed weight is the whole load.
+  'goblet-squat': 'total',
+  'dumbbell-overhead-extension': 'total',
+  'dumbbell-row': 'total',
+  'concentration-curl': 'total',
+  'single-arm-lateral-raise': 'total',
+  'single-leg-rdl': 'total',
+  'single-leg-calf-raise': 'total',
+  'dumbbell-preacher-curl': 'total',
+  // Body weight plus optional added weight (belt, vest, plate).
+  'push-up': 'bodyweight_plus',
+  dips: 'bodyweight_plus',
+  'pull-up': 'bodyweight_plus',
+  'chin-up': 'bodyweight_plus',
+  'bench-dip': 'bodyweight_plus',
+  'back-extension': 'bodyweight_plus',
+  // Assistance is subtracted from body weight.
+  'assisted-pull-up': 'assisted',
+  'assisted-dip': 'assisted',
+};
+
+export interface SeedFlags {
+  isCompound: boolean;
+  isUnilateral: boolean;
+  loadType: LoadType;
+}
+
+export function seedFlags(ex: SeedExercise): SeedFlags {
+  const byEquipment: LoadType = ex.equipment === 'dumbbell' || ex.equipment === 'kettlebell' ? 'per_hand' : 'total';
+  return {
+    isCompound: COMPOUND_SLUGS.has(ex.slug),
+    isUnilateral: UNILATERAL_SLUGS.has(ex.slug),
+    loadType: LOAD_TYPE_OVERRIDES[ex.slug] ?? byEquipment,
+  };
+}
+
+/** Exported for tests: every slug a flag list mentions must exist. */
+export const FLAGGED_SLUGS = [...COMPOUND_SLUGS, ...UNILATERAL_SLUGS, ...Object.keys(LOAD_TYPE_OVERRIDES)];
