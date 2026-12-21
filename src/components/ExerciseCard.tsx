@@ -46,7 +46,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   schemeName,
   onScheme,
   siblingHint,
-  onEquipment,
+  onSwitchWay,
   onWarmups,
   guided,
   plates,
@@ -72,7 +72,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   onScheme: () => void;
   /** "Last on wide grip: 60 kg × 8": plain text, only for an exercise with no history of its own. */
   siblingHint?: string | null;
-  onEquipment: (exerciseId: string) => void;
+  onSwitchWay: (exerciseId: string) => void;
   onWarmups: () => void;
   guided: boolean;
   plates: { bar: Record<WeightUnit, number>; plates: Record<WeightUnit, number[]> };
@@ -145,7 +145,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             {perSide ? ' · each side' : ''}
           </T>
           <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-            <WayChip exerciseId={ex.id} onChange={onEquipment} />
+            <WayChip exerciseId={ex.id} onChange={onSwitchWay} />
             {hasWeight ? (
               <Pressable onPress={onScheme} accessibilityRole="button" accessibilityLabel="Change scheme" testID="scheme-label" hitSlop={6}>
                 <T variant="small" muted>

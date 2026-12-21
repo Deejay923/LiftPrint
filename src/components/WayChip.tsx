@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { T } from '@/components/ui';
 import { WayChooser } from '@/components/WayChooser';
-import { seedExerciseId, wayOf } from '@/data/exercises';
+import { wayOf } from '@/data/exercises';
 import { valuesOf } from '@/lib/wayChooser';
 import { radius, space, useTheme } from '@/theme';
 
@@ -33,7 +33,7 @@ export function WayChip({ exerciseId, onChange }: { exerciseId: string; onChange
       </Pressable>
       <WayChooser
         visible={open}
-        wayIds={movement.options.map((o) => seedExerciseId(o.slug))}
+        wayIds={movement.options.map((o) => o.id)}
         preset={valuesOf(movement, way)}
         actionLabel="Switch"
         onChoose={(id) => {

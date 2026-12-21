@@ -1,5 +1,5 @@
-import { seedExerciseId, siblingGripIds } from '@/data/exercises';
-import { gripPhrase } from '../siblingHint';
+import { seedExerciseId } from '@/data/exercises';
+import { gripPhrase, siblingGripIds } from '../siblingHint';
 
 const id = seedExerciseId;
 
@@ -24,5 +24,18 @@ describe('gripPhrase', () => {
   it('reads "wide grip" for grips and the bare value for handles', () => {
     expect(gripPhrase(id('lat-pulldown'))).toBe('wide grip');
     expect(gripPhrase(id('rope-pushdown'))).toBe('rope');
+  });
+});
+
+describe('sibling grips on absent values', () => {
+  it('treats an absent grip as its own grip ("standard grip"), and finds named-grip siblings', () => {
+    // Machine Row names no grip; the overhand one is its sibling and vice versa.
+    expect(siblingGripIds(id('machine-row'))).toEqual(expect.arrayContaining([id('machine-row-overhand'), id('machine-row-neutral'), id('machine-row-underhand')]));
+    expect(siblingGripIds(id('machine-row-overhand'))).toContain(id('machine-row'));
+    expect(siblingGripIds(id('machine-row'))).not.toContain(id('seated-cable-row')); // other equipment
+    expect(gripPhrase(id('machine-row'))).toBe('standard grip');
+  });
+  it('never reads a bare "standard" for a handle', () => {
+    expect(gripPhrase(id('single-arm-pushdown'))).toBe('standard handle');
   });
 });

@@ -290,7 +290,7 @@ export default function ActiveWorkout() {
               schemeName={schemes.find((x) => x.id === entry.we.scheme_id)?.name ?? null}
               onScheme={() => setSchemeFor(entry)}
               siblingHint={siblingHints[entry.exercise.id] ?? null}
-              onEquipment={(id) => run(aw.replaceExercise(entry.we.id, id), 'change the equipment')}
+              onSwitchWay={(id) => run(aw.replaceExercise(entry.we.id, id), 'switch the exercise')}
               onWarmups={() => addWarmups(entry)}
               guided={settings.guidedMode}
               plates={{ bar: settings.barWeight, plates: settings.plates }}

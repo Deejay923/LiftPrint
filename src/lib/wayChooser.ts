@@ -1,17 +1,30 @@
 /**
  * The way chooser's state, as pure functions (no React): which chips show, which are available,
- * and what a tap does. A "way" is one exercise of a movement (see data/exercises/movements.ts);
- * `values` is the current chip selection, one entry per axis of the movement.
+ * and what a tap does. A "way" is one exercise of a movement (see data/exercises/movements.ts),
+ * keyed by its exercise id so custom ways can join later; `values` is the current chip selection,
+ * one entry per axis of the movement.
  *
  * Many ways leave an axis out (a machine row has no grip). Absent counts as a real chip value:
- * the axis' plain `base` value when it has one ("Both arms"), else NONE, labelled "Standard".
+ * the axis' plain `base` value when it is one of its values (an Incline press with no angle is
+ * at Incline), else NONE, labelled "Standard".
  */
-import { seedExerciseId, type Axis, type Movement, type MovementWay } from '@/data/exercises';
+import type { Axis } from '@/data/exercises';
 
-/** The value a way has on an axis it leaves out. */
+/** The value a way has on an axis it leaves out (and no base stands in). */
 export const NONE = '';
 
 export type Values = Record<string, string>;
+
+/** What the chooser needs of a movement: its axes in order. */
+export interface ChooserMovement {
+  axes: readonly Axis[];
+}
+
+/** What the chooser needs of a way: its exercise id and the values it names. */
+export interface ChooserWay {
+  id: string;
+  values: Readonly<Record<string, string>>;
+}
 
 export interface ChipView {
   value: string;
@@ -25,49 +38,43 @@ export interface AxisView {
   chips: ChipView[];
 }
 
-/**
- * A way's value on an axis. A way that leaves out an axis whose plain value (`base`) is one of its
- * values has that plain value ("Incline press" with no angle is at the base, Incline); an axis
- * with no base keeps NONE, shown as "Standard".
- */
-const valueOn = (way: MovementWay, axis: Axis): string => way.values[axis.id] ?? (axis.base && axis.values.includes(axis.base) ? axis.base : NONE);
+/** A way's value on an axis, absent ones as the base (when it is a value of the axis) or NONE. */
+export const valueOn = (way: ChooserWay, axis: Axis): string =>
+  way.values[axis.id] ?? (axis.base && axis.values.includes(axis.base) ? axis.base : NONE);
 
-/** A way's values on every axis of the movement, absent ones as NONE. */
-export function valuesOf(movement: Movement, way: MovementWay): Values {
+/** A way's values on every axis of the movement. */
+export function valuesOf(movement: ChooserMovement, way: ChooserWay): Values {
   return Object.fromEntries(movement.axes.map((a) => [a.id, valueOn(way, a)]));
 }
 
-const labelOf = (axis: Axis, value: string): string => (value === NONE ? (axis.base ?? 'Standard') : value);
+/** A chip's text: the value, or for NONE the axis base, else "Standard". */
+export const chipLabel = (axis: Axis, value: string): string => (value === NONE ? (axis.base ?? 'Standard') : value);
 
 /** The way with exactly these values, or null. */
-export function findWay(movement: Movement, ways: readonly MovementWay[], values: Values): MovementWay | null {
+export function findWay<W extends ChooserWay>(movement: ChooserMovement, ways: readonly W[], values: Values): W | null {
   return ways.find((w) => movement.axes.every((a) => valueOn(w, a) === values[a.id])) ?? null;
 }
 
 /** Axes with 2+ different values among `ways`: a scoped row hides the axes it has already settled. */
-export function shownAxes(movement: Movement, ways: readonly MovementWay[]): Axis[] {
+export function shownAxes(movement: ChooserMovement, ways: readonly ChooserWay[]): Axis[] {
   return movement.axes.filter((a) => new Set(ways.map((w) => valueOn(w, a))).size >= 2);
 }
 
 /**
  * The way among `candidates` closest to `wanted`: most axes equal; on a tie the way that matches
- * on the earlier axis; then the movement's own order.
+ * on the earlier axis; then the order of `candidates`.
  */
-function closest(movement: Movement, candidates: readonly MovementWay[], wanted: Values): MovementWay {
-  const score = (w: MovementWay) => movement.axes.map((a) => (valueOn(w, a) === wanted[a.id] ? 1 : 0));
+function closest<W extends ChooserWay>(movement: ChooserMovement, candidates: readonly W[], wanted: Values): W {
+  const score = (w: W) => movement.axes.map((a) => (valueOn(w, a) === wanted[a.id] ? 1 : 0));
+  const total = (v: number[]) => v.reduce((n, x) => n + x, 0);
   let best = candidates[0];
   let bestScore = score(best);
-  const total = (v: number[]) => v.reduce((n, x) => n + x, 0);
   for (const w of candidates.slice(1)) {
     const s = score(w);
     let better = total(s) > total(bestScore);
     if (total(s) === total(bestScore)) {
-      for (let i = 0; i < s.length; i++) {
-        if (s[i] !== bestScore[i]) {
-          better = s[i] > bestScore[i];
-          break;
-        }
-      }
+      const i = s.findIndex((x, k) => x !== bestScore[k]);
+      better = i >= 0 && s[i] > bestScore[i];
     }
     if (better) {
       best = w;
@@ -83,39 +90,40 @@ function closest(movement: Movement, candidates: readonly MovementWay[], wanted:
  * `lastDone` is exercise id → last done time.
  */
 export function initialValues(
-  movement: Movement,
-  ways: readonly MovementWay[],
+  movement: ChooserMovement,
+  ways: readonly ChooserWay[],
   preset: Readonly<Record<string, string>>,
   lastDone: ReadonlyMap<string, number> = new Map(),
 ): Values {
-  let base = ways[0];
+  let start = ways[0];
   let at = -Infinity;
   for (const w of ways) {
-    const t = lastDone.get(seedExerciseId(w.slug));
+    const t = lastDone.get(w.id);
     if (t !== undefined && t > at) {
-      base = w;
+      start = w;
       at = t;
     }
   }
-  const wanted = { ...valuesOf(movement, base), ...preset };
-  const fits = ways.filter((w) => Object.entries(preset).every(([id, v]) => valueOn(w, movement.axes.find((a) => a.id === id)!) === v));
-  return valuesOf(movement, closest(movement, fits.length ? fits : ways, wanted));
+  const presetOn = movement.axes.filter((a) => preset[a.id] !== undefined);
+  const fits = ways.filter((w) => presetOn.every((a) => valueOn(w, a) === preset[a.id]));
+  return valuesOf(movement, closest(movement, fits.length ? fits : ways, { ...valuesOf(movement, start), ...preset }));
 }
 
 /** Every chip of every shown axis with its state, for the current `values`. */
-export function chipState(movement: Movement, ways: readonly MovementWay[], values: Values): AxisView[] {
+export function chipState(movement: ChooserMovement, ways: readonly ChooserWay[], values: Values): AxisView[] {
   return shownAxes(movement, ways).map((axis) => {
     const present = new Set(ways.map((w) => valueOn(w, axis)));
-    const order = [NONE, ...axis.values].filter((v) => present.has(v));
-    const chips = order.map((value): ChipView => {
-      const state: ChipView['state'] =
-        values[axis.id] === value
-          ? 'selected'
-          : ways.some((w) => movement.axes.every((a) => valueOn(w, a) === (a.id === axis.id ? value : values[a.id])))
-            ? 'available'
-            : 'greyed';
-      return { value, label: labelOf(axis, value), state };
-    });
+    const chips = [NONE, ...axis.values]
+      .filter((v) => present.has(v))
+      .map((value): ChipView => {
+        const state: ChipView['state'] =
+          values[axis.id] === value
+            ? 'selected'
+            : findWay(movement, ways, { ...values, [axis.id]: value })
+              ? 'available'
+              : 'greyed';
+        return { value, label: chipLabel(axis, value), state };
+      });
     return { axis, chips };
   });
 }
@@ -124,9 +132,25 @@ export function chipState(movement: Movement, ways: readonly MovementWay[], valu
  * Tap a chip. If a way has the new value together with the other picked values, that is it;
  * otherwise the way that has this value and keeps the most of the other chips (earlier axes first).
  */
-export function pick(movement: Movement, ways: readonly MovementWay[], values: Values, axisId: string, value: string): Values {
+export function pick(movement: ChooserMovement, ways: readonly ChooserWay[], values: Values, axisId: string, value: string): Values {
   const axis = movement.axes.find((a) => a.id === axisId);
   const candidates = axis ? ways.filter((w) => valueOn(w, axis) === value) : [];
   if (!candidates.length) return values;
   return valuesOf(movement, closest(movement, candidates, { ...values, [axisId]: value }));
+}
+
+/** Axes that split history by grip or handle: a sibling on another grip is only a hint, never previous-set numbers. */
+export const GRIP_AXES: readonly string[] = ['grip', 'handle'];
+
+/**
+ * Ways of the movement that match `way` on every axis except grip/handle, and differ there
+ * ("Lat Pulldown (Cable)" for the close-grip one). Empty when the movement has no grip axis.
+ */
+export function siblingGrips<W extends ChooserWay>(movement: ChooserMovement, ways: readonly W[], way: ChooserWay): W[] {
+  const grips = movement.axes.filter((a) => GRIP_AXES.includes(a.id));
+  if (!grips.length) return [];
+  const rest = movement.axes.filter((a) => !GRIP_AXES.includes(a.id));
+  return ways.filter(
+    (o) => o.id !== way.id && rest.every((a) => valueOn(o, a) === valueOn(way, a)) && grips.some((a) => valueOn(o, a) !== valueOn(way, a)),
+  );
 }

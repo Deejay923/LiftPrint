@@ -1,4 +1,4 @@
-import { MOVEMENTS, MUSCLE_LABEL, seedAliases, seedExerciseId, type Muscle } from '@/data/exercises';
+import { MOVEMENTS, MUSCLE_LABEL, seedAliases, type Muscle } from '@/data/exercises';
 
 /** Extra words that mean a muscle, on top of its label ("core" finds both abs and obliques). */
 const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
@@ -81,7 +81,7 @@ const hits = (toks: readonly string[], term: Term) => term.some((q) => toks.some
 const covers = (toks: readonly string[], terms: readonly Term[]) => toks.length > 0 && toks.every((t) => terms.some((term) => term.some((q) => t.startsWith(q))));
 
 const WAY_OF = new Map<string, { movement: string; values: Record<string, string> }>();
-for (const m of MOVEMENTS) for (const o of m.options) WAY_OF.set(seedExerciseId(o.slug), { movement: m.name, values: o.values });
+for (const m of MOVEMENTS) for (const o of m.options) WAY_OF.set(o.id, { movement: m.name, values: o.values });
 
 interface AxisValue {
   axis: string;

@@ -1,12 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
-import { siblingGripIds } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
 import { lastSession } from '@/db/history';
-import { formatLoggedSet } from '@/lib/setFormat';
-import { gripPhrase } from '@/lib/siblingHint';
-import { exerciseUnit, type WeightUnit } from '@/lib/units';
+import { formatLastWorkingSet } from '@/lib/setFormat';
+import { gripPhrase, siblingGripIds } from '@/lib/siblingHint';
+import type { WeightUnit } from '@/lib/units';
 
 /**
  * "Last on wide grip: 60 kg × 8" for exercises with no history of their own, taken from the most
@@ -30,9 +29,9 @@ export function useSiblingHints(
         let best: { id: string; startedAt: string; text: string } | null = null;
         for (const sib of siblingGripIds(exercise.id)) {
           const s = await lastSession(db, sib);
-          const sets = s?.sets.filter((x) => x.type !== 'warmup') ?? [];
-          if (!s || !sets.length || (best && best.startedAt >= s.startedAt)) continue;
-          best = { id: sib, startedAt: s.startedAt, text: formatLoggedSet(sets[sets.length - 1], exercise, exerciseUnit(s.sets, [], fallbackUnit)) };
+          const text = s && formatLastWorkingSet(s.sets, exercise, fallbackUnit);
+          if (!s || !text || (best && best.startedAt >= s.startedAt)) continue;
+          best = { id: sib, startedAt: s.startedAt, text };
         }
         if (best) out[exercise.id] = `Last on ${gripPhrase(best.id)}: ${best.text}`;
       }

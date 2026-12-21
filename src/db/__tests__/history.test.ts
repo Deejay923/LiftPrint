@@ -4,7 +4,7 @@
 import { seedExerciseId } from '@/data/exercises';
 import { createTestDb } from '@/test/nodeDb';
 
-import { exerciseHistory, listWorkouts, prCountsFor, workoutCountsByMonth, workoutPrs } from '../history';
+import { exerciseHistory, lastSession, listWorkouts, prCountsFor, workoutCountsByMonth, workoutPrs } from '../history';
 import { loadLastDone } from '../exercises';
 import { startFromWorkout } from '../routines';
 import { migrateDb } from '../schema';
@@ -288,5 +288,36 @@ describe('loadLastDone', () => {
     const m = await loadLastDone(db);
     expect(m.has(CURL)).toBe(false);
     expect(m.get(BENCH)).toBe(Date.parse('2026-03-01T10:00:00Z'));
+  });
+});
+
+describe('lastSession', () => {
+  it('returns the completed sets of the latest finished workout with this exercise', async () => {
+    const db = await freshDb();
+    expect(await lastSession(db, BENCH)).toBeNull();
+    await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
+    await logged(db, '2026-03-08T10:00:00Z', [[105, 5], [110, 3]]);
+    await logged(db, '2026-03-09T10:00:00Z', [[20, 10]], CURL);
+    const s = (await lastSession(db, BENCH))!;
+    expect(s.startedAt).toBe(new Date('2026-03-08T10:00:00Z').toISOString());
+    expect(s.localDate).toMatch(/^2026-03-0[78]$/);
+    expect(s.sets.map((x) => [x.weight_kg, x.reps])).toEqual([
+      [105, 5],
+      [110, 3],
+    ]);
+  });
+
+  it('skips a later workout where the exercise was added but nothing completed, and the active one', async () => {
+    const db = await freshDb();
+    await logged(db, '2026-03-01T10:00:00Z', [[100, 5]]);
+    const skipped = await startWorkout(db, { now: new Date('2026-03-08T10:00:00Z') });
+    await addExercise(db, skipped.id, BENCH, plan(2), 'kg');
+    await finishWorkout(db, skipped.id, new Date('2026-03-08T11:00:00Z'));
+    const active = await startWorkout(db, { now: new Date('2026-03-09T10:00:00Z') });
+    await addExercise(db, active.id, BENCH, plan(1), 'kg');
+    const set = (await loadWorkout(db, active.id))!.exercises[0].sets[0];
+    await updateSet(db, set.id, { weight_kg: 120, weight_input: 120, input_unit: 'kg', reps: 1 });
+    await completeSet(db, set.id, true, new Date('2026-03-09T10:05:00Z'));
+    expect((await lastSession(db, BENCH))!.sets.map((x) => x.weight_kg)).toEqual([100]);
   });
 });

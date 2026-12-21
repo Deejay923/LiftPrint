@@ -3,7 +3,7 @@ import type { SetPatch, SetRow } from '@/db/workouts';
 import { formatDuration } from '@/lib/dates';
 import { isPerSide } from '@/lib/load';
 import { trackMode } from '@/lib/exercise';
-import { carryTo, carryUnitFor, displayWeight, distanceUnitFor, formatNumber, metresTo, type WeightUnit } from '@/lib/units';
+import { carryTo, carryUnitFor, displayWeight, distanceUnitFor, exerciseUnit, formatNumber, metresTo, type WeightUnit } from '@/lib/units';
 
 import { formatMachine } from './cardio';
 
@@ -136,4 +136,15 @@ export function repTarget(set: Pick<SetRow, 'target_rep_min' | 'target_rep_max' 
 /** Myo-reps mini-set: rest-pause, not to failure, small rep target (≤ 6). */
 function isMiniSet(s: { to_failure?: number | boolean; rep_max?: number | null }): boolean {
   return !s.to_failure && s.rep_max != null && s.rep_max <= 6;
+}
+
+/** A session's last working set ("60 kg × 8", warm-ups skipped) in the unit it was logged in, or null. */
+export function formatLastWorkingSet(
+  sets: readonly SetRow[],
+  ex: Parameters<typeof formatLoggedSet>[1],
+  fallbackUnit: WeightUnit,
+): string | null {
+  const working = sets.filter((s) => s.type !== 'warmup');
+  const top = working[working.length - 1];
+  return top ? formatLoggedSet(top, ex, exerciseUnit(sets, [], fallbackUnit)) : null;
 }

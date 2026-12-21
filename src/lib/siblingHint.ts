@@ -1,11 +1,17 @@
-import { GRIP_AXES, wayOf } from '@/data/exercises';
+import { wayOf } from '@/data/exercises';
+import { chipLabel, GRIP_AXES, siblingGrips, valueOn } from '@/lib/wayChooser';
 
-/** "wide grip", "rope": how a sibling way differs from this one on the grip/handle axis. */
+/** Exercise ids of the same movement on another grip/handle, everything else equal (none outside a movement). */
+export function siblingGripIds(exerciseId: string): string[] {
+  const mine = wayOf(exerciseId);
+  return mine ? siblingGrips(mine.movement, mine.movement.options, mine.way).map((w) => w.id) : [];
+}
+
+/** "wide grip", "rope", "standard handle": how a sibling way reads on the grip/handle axis. */
 export function gripPhrase(siblingId: string): string {
   const found = wayOf(siblingId);
-  if (!found) return 'another grip';
-  const axis = found.movement.axes.find((a) => GRIP_AXES.includes(a.id));
-  if (!axis) return 'another grip';
-  const value = (found.way.values[axis.id] ?? axis.base ?? 'standard').toLowerCase();
-  return axis.id === 'grip' ? `${value} grip` : value;
+  const axis = found?.movement.axes.find((a) => GRIP_AXES.includes(a.id));
+  if (!found || !axis) return 'another grip';
+  const label = chipLabel(axis, valueOn(found.way, axis)).toLowerCase();
+  return axis.id === 'grip' || label === 'standard' ? `${label} ${axis.id}` : label;
 }

@@ -154,7 +154,16 @@ describe('built-in exercise library', () => {
         expect(combos.has(key)).toBe(false);
         combos.add(key);
         expect(o.label.length).toBeGreaterThan(0);
+        expect(o.id).toBe(seedExerciseId(o.slug));
       }
+    }
+  });
+
+  it('names the equipment on every way (an absent one would show a "Standard" equipment chip)', () => {
+    for (const m of MOVEMENTS) {
+      if (!m.axes.some((a) => a.id === 'equipment')) continue;
+      const unnamed = m.options.filter((o) => o.values.equipment === undefined).map((o) => o.slug);
+      expect({ movement: m.name, unnamed }).toEqual({ movement: m.name, unnamed: [] });
     }
   });
 
@@ -174,7 +183,8 @@ describe('built-in exercise library', () => {
     expect(label('decline-bench-press')).toBe('Barbell · Decline');
     expect(label('single-arm-lat-pulldown')).toBe('Cable · One arm');
     expect(label('close-grip-lat-pulldown')).toBe('Cable · Close');
-    expect(label('leg-extension')).toBe('Both legs');
+    expect(label('leg-extension')).toBe('Machine');
+    expect(label('single-leg-extension')).toBe('Machine · One leg');
     expect(label('single-leg-press')).toBe('Leg press · One leg');
   });
 

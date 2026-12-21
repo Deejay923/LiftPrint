@@ -4,12 +4,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/components/Sheet';
 import { Button, T } from '@/components/ui';
-import { seedExerciseId, wayOf, type Movement, type MovementWay } from '@/data/exercises';
+import { wayOf, type Movement, type MovementWay } from '@/data/exercises';
 import { getExercise, type ExerciseRow } from '@/db/exercises';
 import { lastSession } from '@/db/history';
+import { formatDateLabel } from '@/lib/dates';
+import { formatLastWorkingSet } from '@/lib/setFormat';
 import { useSettings } from '@/state/SettingsContext';
-import { formatLoggedSet } from '@/lib/setFormat';
-import { exerciseUnit } from '@/lib/units';
 import { chipState, findWay, initialValues, pick, type Values } from '@/lib/wayChooser';
 import { radius, space, touch, useTheme } from '@/theme';
 
@@ -55,7 +55,7 @@ function Body({
   const [values, setValues] = useState<Values>(() => initialValues(movement, ways, preset, lastDone));
   const axes = useMemo(() => chipState(movement, ways, values), [movement, ways, values]);
   const way = findWay(movement, ways, values) ?? ways[0];
-  const exerciseId = seedExerciseId(way.slug);
+  const exerciseId = way.id;
 
   const [ex, setEx] = useState<ExerciseRow | null>(null);
   const [last, setLast] = useState<string | null>(null);
@@ -65,12 +65,8 @@ function Body({
       const [row, session] = await Promise.all([getExercise(db, exerciseId), lastSession(db, exerciseId)]);
       if (!live) return;
       setEx(row);
-      const sets = session?.sets.filter((s) => s.type !== 'warmup') ?? [];
-      const top = sets[sets.length - 1];
-      if (!session || !top || !row) return setLast(null);
-      const unit = exerciseUnit(session.sets, [], settings.unit);
-      const date = new Date(session.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-      setLast(`${formatLoggedSet(top, row, unit)}, ${date}`);
+      const text = row && session ? formatLastWorkingSet(session.sets, row, settings.unit) : null;
+      setLast(text && session ? `${text}, ${formatDateLabel(session.localDate)}` : null);
     })();
     return () => {
       live = false;

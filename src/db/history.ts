@@ -40,12 +40,32 @@ export async function exerciseHistory(
   );
 }
 
-/** The sets of the latest finished workout that has completed sets of this exercise (null if none). */
-export async function lastSession(db: Db, exerciseId: string): Promise<{ startedAt: string; sets: HistorySet[] } | null> {
-  const all = await exerciseHistory(db, exerciseId);
-  if (!all.length) return null;
-  const last = all[all.length - 1];
-  return { startedAt: last.started_at, sets: all.filter((s) => s.workout_id === last.workout_id) };
+export interface LastSession {
+  startedAt: string;
+  localDate: string;
+  /** Completed sets, in order (warm-ups included). */
+  sets: SetRow[];
+}
+
+/** The completed sets of the latest finished workout that has any of this exercise (null if none). Two small queries. */
+export async function lastSession(db: Db, exerciseId: string): Promise<LastSession | null> {
+  const w = await db.getFirstAsync<{ id: string; started_at: string; local_date: string }>(
+    `SELECT w.id, w.started_at, w.local_date FROM sets s
+     JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     JOIN workouts w ON w.id = we.workout_id
+     WHERE we.exercise_id = ? AND w.status = 'done' AND s.completed = 1
+     ORDER BY w.started_at DESC, w.id DESC LIMIT 1`,
+    exerciseId,
+  );
+  if (!w) return null;
+  const sets = await db.getAllAsync<SetRow>(
+    `SELECT s.* FROM sets s JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     WHERE we.workout_id = ? AND we.exercise_id = ? AND s.completed = 1
+     ORDER BY we.position, s.position`,
+    w.id,
+    exerciseId,
+  );
+  return { startedAt: w.started_at, localDate: w.local_date, sets };
 }
 
 /** Names and dates of some workouts, by id (for an exercise's history list). */
