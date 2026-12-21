@@ -72,6 +72,7 @@ export type Equipment =
   | 'dumbbell'
   | 'cable'
   | 'machine'
+  | 'plate_loaded'
   | 'bodyweight'
   | 'ez_bar'
   | 'smith'
@@ -85,6 +86,7 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   dumbbell: 'Dumbbell',
   cable: 'Cable',
   machine: 'Machine',
+  plate_loaded: 'Plate-loaded',
   bodyweight: 'Bodyweight',
   ez_bar: 'EZ bar',
   smith: 'Smith machine',
@@ -104,6 +106,8 @@ export interface SeedExercise {
   steps?: string[];
   cues?: string[];
   mistakes?: string[];
+  /** Extra search words ("hyperextension", "iso lateral"): found by search, never shown. */
+  aliases?: string[];
 }
 
 export function seedExerciseId(slug: string): string {

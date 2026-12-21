@@ -38,7 +38,8 @@ export function platesFor(total: number, bar: number, plates: readonly number[])
 /** "45 + 25 + 5 per side", "Just the bar", "Below the 45 lb bar". */
 export function describePlates(r: PlateResult, bar: number, unit: WeightUnit): string {
   if (r.belowBar) return `Below the ${formatNumber(bar)} ${unit} bar`;
-  const load = r.perSide.length ? `${groupPlates(r.perSide)} per side` : 'Just the bar';
+  // Plate-loaded machines have no bar (bar 0): nothing on the sled isn't "just the bar".
+  const load = r.perSide.length ? `${groupPlates(r.perSide)} per side` : bar === 0 ? 'No plates' : 'Just the bar';
   return r.remainder > 0 ? `${load} (${formatNumber(r.remainder)} ${unit} can't be loaded)` : load;
 }
 

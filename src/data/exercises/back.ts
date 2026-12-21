@@ -219,7 +219,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     name: 'Chest-Supported Row (Plate-Loaded)',
     primary: 'upper_back',
     secondary: ['lats', 'rear_delts', 'biceps'],
-    equipment: 'machine',
+    equipment: 'plate_loaded',
     steps: [
       'Set the chest pad so the handles are within reach with your arms straight, and load the plates.',
       'Lie or sit with your chest firmly on the pad and take the handles.',
@@ -259,6 +259,7 @@ export const BACK_EXERCISES: SeedExercise[] = [
     secondary: ['glutes', 'hamstrings'],
     equipment: 'bodyweight',
     logType: 'bodyweight_reps',
+    aliases: ['45', '45 degree', 'hyperextension', 'hyper', 'roman chair', 'lower back'],
     steps: [
       'Set the pad just below your hip bones and hook your heels under the foot pads.',
       'Cross your arms over your chest (or hold a plate) and start with your body straight.',

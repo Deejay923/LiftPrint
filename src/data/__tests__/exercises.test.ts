@@ -5,6 +5,9 @@ import {
   MOVEMENTS,
   MUSCLE_GROUP,
   MUSCLE_LABEL,
+  STANDALONE_SLUGS,
+  equipmentChoice,
+  seedAliases,
   SEED_EXERCISES,
   seedExerciseId,
   seedFlags,
@@ -122,7 +125,82 @@ describe('built-in exercise library', () => {
     const listed = MOVEMENTS.flatMap((m) => m.options.map((o) => o.slug));
     for (const s of listed) expect(slugs).toContain(s);
     expect(new Set(listed).size).toBe(listed.length);
-    for (const m of MOVEMENTS) expect(m.options.length).toBeGreaterThanOrEqual(2);
+    for (const m of MOVEMENTS) expect(m.options.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives every movement valid axes and a unique combination per way', () => {
+    for (const m of MOVEMENTS) {
+      const axisIds = m.axes.map((a) => a.id);
+      expect(new Set(axisIds).size).toBe(axisIds.length);
+      for (const a of m.axes) {
+        expect(a.values.length).toBeGreaterThan(0);
+        expect(new Set(a.values).size).toBe(a.values.length);
+        if (a.base) expect(a.values).toContain(a.base);
+      }
+      const combos = new Set<string>();
+      for (const o of m.options) {
+        for (const [axis, value] of Object.entries(o.values)) {
+          expect(axisIds).toContain(axis);
+          expect(m.axes.find((a) => a.id === axis)!.values).toContain(value);
+        }
+        const key = m.axes.map((a) => o.values[a.id] ?? '-').join('|');
+        expect(combos.has(key)).toBe(false);
+        combos.add(key);
+        expect(o.label.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('puts every non-cardio exercise in a movement or on the standalone list, never both', () => {
+    const inMovement = new Set(MOVEMENTS.flatMap((m) => m.options.map((o) => o.slug)));
+    for (const s of STANDALONE_SLUGS) {
+      expect(SEED_EXERCISES.map((e) => e.slug)).toContain(s);
+      expect(inMovement.has(s)).toBe(false);
+    }
+    const loose = SEED_EXERCISES.filter((e) => e.primary !== 'cardio' && !inMovement.has(e.slug) && !STANDALONE_SLUGS.has(e.slug)).map((e) => e.slug);
+    expect(loose).toEqual([]);
+  });
+
+  it('derives way labels from the axes, leaving the plain value out', () => {
+    const label = (slug: string) => MOVEMENTS.flatMap((m) => m.options).find((o) => o.slug === slug)!.label;
+    expect(label('barbell-bench-press')).toBe('Barbell');
+    expect(label('decline-bench-press')).toBe('Barbell · Decline');
+    expect(label('single-arm-lat-pulldown')).toBe('Cable · One arm');
+    expect(label('close-grip-lat-pulldown')).toBe('Cable · Close');
+    expect(label('leg-extension')).toBe('Both legs');
+    expect(label('single-leg-press')).toBe('Leg press · One leg');
+  });
+
+  it('joins the one-offs to their movements and keeps Leg press apart from Squat', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    expect(movementOf('chin-up')).toBe('Vertical pull');
+    expect(movementOf('arnold-press')).toBe('Overhead press');
+    expect(movementOf('hammer-curl')).toBe('Biceps curl');
+    expect(movementOf('single-leg-press')).toBe('Leg press');
+    expect(movementOf('hack-squat')).toBe('Leg press');
+    expect(movementOf('back-squat')).toBe('Squat');
+    expect(movementOf('front-squat')).toBe('Front squat');
+    expect(movementOf('back-extension')).toBe('Back extension');
+  });
+
+  it('offers a way chip only where there is more than one way', () => {
+    expect(equipmentChoice(seedExerciseId('front-squat'))).toBeNull();
+    expect(equipmentChoice(seedExerciseId('back-extension'))).toBeNull();
+    expect(equipmentChoice(seedExerciseId('back-squat'))?.options.length).toBe(3);
+  });
+
+  it('finds Back Extension by its aliases', () => {
+    const be = SEED_EXERCISES.find((e) => e.slug === 'back-extension')!;
+    for (const w of ['45', 'hyperextension', 'roman chair']) expect(be.aliases!.join(' ')).toContain(w);
+    expect(seedAliases(seedExerciseId('back-extension'))).toEqual(be.aliases);
+    expect(seedAliases('custom-id')).toEqual([]);
+  });
+
+  it('knows the plate-loaded equipment type', () => {
+    expect(EQUIPMENT_LABEL.plate_loaded).toBe('Plate-loaded');
+    const row = SEED_EXERCISES.find((e) => e.slug === 'plate-loaded-chest-supported-row')!;
+    expect(row.equipment).toBe('plate_loaded');
+    expect(seedFlags(row).loadType).toBe('total');
   });
 
   it('offers machine or Smith options for the common free-weight lifts', () => {

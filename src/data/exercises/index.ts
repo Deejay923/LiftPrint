@@ -15,9 +15,9 @@ import { CHEST_EXERCISES } from './chest';
 import { CORE_EXERCISES } from './core';
 import { LEGS_EXERCISES } from './legs';
 import { SHOULDERS_EXERCISES } from './shoulders';
-import type { SeedExercise } from './types';
+import { seedExerciseId, type SeedExercise } from './types';
 
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 export const SEED_EXERCISES: SeedExercise[] = [
   ...CHEST_EXERCISES,
@@ -28,6 +28,13 @@ export const SEED_EXERCISES: SeedExercise[] = [
   ...CORE_EXERCISES,
   ...CARDIO_EXERCISES,
 ];
+
+/** Extra search words per seed exercise id (aliases are never stored in the database). */
+const ALIASES = new Map<string, string[]>(SEED_EXERCISES.filter((e) => e.aliases?.length).map((e) => [seedExerciseId(e.slug), e.aliases!]));
+
+export function seedAliases(exerciseId: string): readonly string[] {
+  return ALIASES.get(exerciseId) ?? [];
+}
 
 export * from './types';
 export * from './flags';

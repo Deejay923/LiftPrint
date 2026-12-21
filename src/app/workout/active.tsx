@@ -497,8 +497,9 @@ const ExerciseCard = memo(function ExerciseCard({
     isCompound(ex) && ex.log_type === 'weight_reps' && nothingDone && !entry.sets.some((s) => s.type === 'warmup');
   const lastOpen = [...entry.sets].reverse().find((s) => !s.completed);
   const barbell = ex.equipment === 'barbell' || ex.equipment === 'smith';
-  const usesPlates = barbell && ex.log_type === 'weight_reps';
-  const bar = plates.bar[unit];
+  // Plate-loaded machines show plates per side too, with no bar.
+  const usesPlates = (barbell || ex.equipment === 'plate_loaded') && ex.log_type === 'weight_reps';
+  const bar = ex.equipment === 'plate_loaded' ? 0 : plates.bar[unit];
   const plateList = plates.plates[unit];
   // Stable, so SetRow's memo still skips rows that didn't change.
   const plateSetup = useMemo(() => (usesPlates ? { bar, plates: plateList } : undefined), [usesPlates, bar, plateList]);

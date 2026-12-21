@@ -52,3 +52,15 @@ describe('warmupRamp', () => {
     expect(warmupRamp(0, 'kg', 20)).toEqual([]);
   });
 });
+
+describe('plate-loaded machines (no bar)', () => {
+  it('shows plates per side from zero', () => {
+    const r = platesFor(60, 0, [25, 20, 15, 10, 5, 2.5, 1.25]);
+    expect(r.perSide).toEqual([25, 5]);
+    expect(describePlates(r, 0, 'kg')).toBe('25 + 5 per side');
+  });
+  it('says "No plates", not "Just the bar", when nothing is loaded', () => {
+    expect(describePlates(platesFor(1, 0, [25, 20, 15, 10, 5, 2.5, 1.25]), 0, 'kg')).toBe("No plates (1 kg can't be loaded)");
+    expect(describePlates({ perSide: [], remainder: 0, belowBar: false }, 0, 'kg')).toBe('No plates');
+  });
+});

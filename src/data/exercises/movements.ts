@@ -1,62 +1,300 @@
 import { seedExerciseId } from './types';
 
-/* ───────── Equipment options ─────────
- * One movement, several tools. The movement stays fixed on the exercise card; the equipment is a
- * small dropdown, so a taken rack or machine is one tap. Each option is its own exercise (its
- * own history and weights), because dumbbell numbers don't carry over from a barbell.
+/* ───────── Movements and their axes ─────────
+ * One movement, several ways to do it. The movement stays fixed; each axis (equipment, one or
+ * both arms, grip, position…) is a small choice, so a taken rack or machine is one tap. Every
+ * way is its own exercise (its own history and weights), because dumbbell numbers don't carry
+ * over from a barbell and a wide grip isn't a close grip.
+ *
+ * A way names the values it has on some axes; an axis it leaves out doesn't apply to it (a
+ * machine row has no grip). No two ways of a movement may have the same values.
  */
+export interface Axis {
+  id: string;
+  label: string;
+  values: string[];
+  /** The plain value of this axis ("Both arms", "Flat", "Standing"): left out of a way's label. */
+  base?: string;
+}
+
+export interface MovementWay {
+  slug: string;
+  values: Record<string, string>;
+  /** Derived from the values: "Cable · One arm". */
+  label: string;
+}
+
 export interface Movement {
   name: string;
-  options: { label: string; slug: string }[];
+  axes: Axis[];
+  options: MovementWay[];
+}
+
+const eq = (values: string[]): Axis => ({ id: 'equipment', label: 'Equipment', values });
+const arms: Axis = { id: 'arms', label: 'Arms', values: ['Both arms', 'One arm'], base: 'Both arms' };
+const legs: Axis = { id: 'legs', label: 'Legs', values: ['Both legs', 'One leg'], base: 'Both legs' };
+
+/** "Cable · One arm": the way's values in axis order, the plain ones left out. */
+export function wayLabel(axes: readonly Axis[], values: Record<string, string>): string {
+  const present = axes.filter((a) => values[a.id] !== undefined);
+  const shown = present.filter((a) => values[a.id] !== a.base).map((a) => values[a.id]);
+  return (shown.length ? shown : present.slice(0, 1).map((a) => values[a.id])).join(' · ');
+}
+
+type WayDef = [slug: string, values: Record<string, string>];
+
+function movement(name: string, axes: Axis[], ways: WayDef[]): Movement {
+  return { name, axes, options: ways.map(([slug, values]) => ({ slug, values, label: wayLabel(axes, values) })) };
 }
 
 export const MOVEMENTS: Movement[] = [
-  { name: 'Bench press', options: [{ label: 'Barbell', slug: 'barbell-bench-press' }, { label: 'Dumbbell', slug: 'dumbbell-bench-press' }, { label: 'Machine', slug: 'machine-chest-press' }, { label: 'Smith machine', slug: 'smith-bench-press' }] },
-  { name: 'Incline press', options: [{ label: 'Barbell', slug: 'incline-barbell-bench-press' }, { label: 'Dumbbell', slug: 'incline-dumbbell-press' }, { label: 'Machine', slug: 'machine-incline-press' }, { label: 'Smith machine', slug: 'smith-incline-press' }] },
-  { name: 'Chest fly', options: [{ label: 'Cable', slug: 'cable-fly' }, { label: 'Cable (high to low)', slug: 'high-to-low-cable-fly' }, { label: 'Cable (low to high)', slug: 'low-to-high-cable-fly' }, { label: 'Machine', slug: 'pec-deck' }, { label: 'Dumbbell', slug: 'dumbbell-fly' }] },
-  { name: 'Vertical pull', options: [{ label: 'Cable', slug: 'lat-pulldown' }, { label: 'Cable (close grip)', slug: 'close-grip-lat-pulldown' }, { label: 'Bodyweight', slug: 'pull-up' }, { label: 'Machine', slug: 'machine-lat-pulldown' }, { label: 'Assisted machine', slug: 'assisted-pull-up' }] },
-  { name: 'Row', options: [{ label: 'Barbell', slug: 'barbell-row' }, { label: 'Dumbbell', slug: 'dumbbell-row' }, { label: 'Cable', slug: 'seated-cable-row' }, { label: 'T-bar', slug: 't-bar-row' }, { label: 'Chest-supported', slug: 'chest-supported-row' }, { label: 'Machine', slug: 'machine-row' }, { label: 'Chest-supported (plate)', slug: 'plate-loaded-chest-supported-row' }] },
-  { name: 'Overhead press', options: [{ label: 'Barbell', slug: 'overhead-press' }, { label: 'Dumbbell', slug: 'seated-dumbbell-press' }, { label: 'Machine', slug: 'machine-shoulder-press' }, { label: 'Smith machine', slug: 'smith-overhead-press' }] },
-  { name: 'Lateral raise', options: [{ label: 'Dumbbell', slug: 'lateral-raise' }, { label: 'Cable', slug: 'cable-lateral-raise' }, { label: 'Machine', slug: 'machine-lateral-raise' }, { label: 'One-arm dumbbell', slug: 'single-arm-lateral-raise' }] },
-  { name: 'Rear delt', options: [{ label: 'Cable (single arm)', slug: 'cable-rear-delt-fly' }, { label: 'Machine', slug: 'reverse-pec-deck' }, { label: 'Dumbbell', slug: 'reverse-dumbbell-fly' }, { label: 'Cable (face pull)', slug: 'face-pull' }] },
-  { name: 'Pullover', options: [{ label: 'Machine', slug: 'machine-pullover' }, { label: 'Cable', slug: 'straight-arm-pulldown' }] },
-  { name: 'Biceps curl', options: [{ label: 'Barbell', slug: 'barbell-curl' }, { label: 'Dumbbell', slug: 'dumbbell-curl' }, { label: 'Cable', slug: 'cable-curl' }, { label: 'Machine', slug: 'machine-curl' }] },
-  { name: 'Preacher curl', options: [{ label: 'EZ bar', slug: 'preacher-curl' }, { label: 'Machine', slug: 'machine-preacher-curl' }, { label: 'One-arm dumbbell', slug: 'dumbbell-preacher-curl' }] },
-  { name: 'Triceps extension', options: [{ label: 'Cable (overhead)', slug: 'overhead-cable-extension' }, { label: 'Dumbbell (overhead)', slug: 'dumbbell-overhead-extension' }, { label: 'EZ bar (lying)', slug: 'skull-crusher' }, { label: 'Machine', slug: 'machine-triceps-extension' }] },
-  { name: 'Dip', options: [{ label: 'Bodyweight', slug: 'dips' }, { label: 'Assisted machine', slug: 'assisted-dip' }, { label: 'Seated machine', slug: 'seated-dip-machine' }] },
-  { name: 'Triceps pushdown', options: [{ label: 'Cable', slug: 'tricep-pushdown' }, { label: 'One-arm cable', slug: 'single-arm-pushdown' }] },
-  { name: 'Squat', options: [{ label: 'Barbell', slug: 'back-squat' }, { label: 'Smith machine', slug: 'smith-squat' }, { label: 'Hack squat', slug: 'hack-squat' }, { label: 'Leg press', slug: 'leg-press' }, { label: 'Dumbbell (goblet)', slug: 'goblet-squat' }] },
-  { name: 'Deadlift', options: [{ label: 'Barbell', slug: 'deadlift' }, { label: 'Trap bar', slug: 'trap-bar-deadlift' }, { label: 'Sumo', slug: 'sumo-deadlift' }] },
-  { name: 'Romanian deadlift', options: [{ label: 'Barbell', slug: 'romanian-deadlift' }, { label: 'Dumbbell', slug: 'dumbbell-romanian-deadlift' }, { label: 'Smith machine', slug: 'smith-romanian-deadlift' }, { label: 'One-leg dumbbell', slug: 'single-leg-rdl' }] },
-  { name: 'Hip thrust', options: [{ label: 'Barbell', slug: 'hip-thrust' }, { label: 'Machine', slug: 'machine-hip-thrust' }, { label: 'Smith machine', slug: 'smith-hip-thrust' }] },
-  { name: 'Split squat', options: [{ label: 'Dumbbell', slug: 'bulgarian-split-squat' }, { label: 'Smith machine', slug: 'smith-split-squat' }] },
-  { name: 'Calf raise', options: [{ label: 'Standing machine', slug: 'standing-calf-raise' }, { label: 'Seated machine', slug: 'seated-calf-raise' }, { label: 'Leg press', slug: 'leg-press-calf-raise' }, { label: 'Smith machine', slug: 'smith-calf-raise' }, { label: 'One-leg dumbbell', slug: 'single-leg-calf-raise' }] },
-  { name: 'Leg curl', options: [{ label: 'Seated machine', slug: 'leg-curl' }, { label: 'Lying machine', slug: 'lying-leg-curl' }, { label: 'One-leg machine', slug: 'single-leg-curl' }] },
-  { name: 'Shrug', options: [{ label: 'Dumbbell', slug: 'dumbbell-shrug' }, { label: 'Barbell', slug: 'barbell-shrug' }, { label: 'Smith machine', slug: 'smith-shrug' }, { label: 'Machine', slug: 'machine-shrug' }] },
-  { name: 'Crunch', options: [{ label: 'Cable', slug: 'cable-crunch' }, { label: 'Machine', slug: 'machine-crunch' }] },
-  { name: 'Carry', options: [{ label: 'Dumbbell', slug: 'farmers-carry' }, { label: 'Kettlebell', slug: 'kettlebell-farmers-carry' }, { label: 'Sandbag (bear hug)', slug: 'sandbag-carry' }] },
-  { name: 'Leg extension', options: [{ label: 'Machine', slug: 'leg-extension' }, { label: 'One-leg machine', slug: 'single-leg-extension' }] },
+  movement(
+    'Bench press',
+    [eq(['Barbell', 'Dumbbell', 'Machine', 'Smith machine']), { id: 'angle', label: 'Angle', values: ['Flat', 'Decline'], base: 'Flat' }],
+    [
+      ['barbell-bench-press', { equipment: 'Barbell', angle: 'Flat' }],
+      ['dumbbell-bench-press', { equipment: 'Dumbbell', angle: 'Flat' }],
+      ['machine-chest-press', { equipment: 'Machine', angle: 'Flat' }],
+      ['smith-bench-press', { equipment: 'Smith machine', angle: 'Flat' }],
+      ['decline-bench-press', { equipment: 'Barbell', angle: 'Decline' }],
+    ],
+  ),
+  movement('Incline press', [eq(['Barbell', 'Dumbbell', 'Machine', 'Smith machine'])], [
+    ['incline-barbell-bench-press', { equipment: 'Barbell' }],
+    ['incline-dumbbell-press', { equipment: 'Dumbbell' }],
+    ['machine-incline-press', { equipment: 'Machine' }],
+    ['smith-incline-press', { equipment: 'Smith machine' }],
+  ]),
+  movement(
+    'Chest fly',
+    [eq(['Cable', 'Machine', 'Dumbbell']), { id: 'path', label: 'Path', values: ['Level', 'High to low', 'Low to high'], base: 'Level' }],
+    [
+      ['cable-fly', { equipment: 'Cable', path: 'Level' }],
+      ['high-to-low-cable-fly', { equipment: 'Cable', path: 'High to low' }],
+      ['low-to-high-cable-fly', { equipment: 'Cable', path: 'Low to high' }],
+      ['pec-deck', { equipment: 'Machine', path: 'Level' }],
+      ['dumbbell-fly', { equipment: 'Dumbbell', path: 'Level' }],
+    ],
+  ),
+  movement(
+    'Vertical pull',
+    [
+      eq(['Cable', 'Machine', 'Bodyweight', 'Assisted']),
+      arms,
+      { id: 'grip', label: 'Grip', values: ['Wide', 'Close', 'Underhand'], base: 'Wide' },
+    ],
+    [
+      ['lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Wide' }],
+      ['close-grip-lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Close' }],
+      ['single-arm-lat-pulldown', { equipment: 'Cable', arms: 'One arm', grip: 'Wide' }],
+      ['pull-up', { equipment: 'Bodyweight', arms: 'Both arms', grip: 'Wide' }],
+      ['chin-up', { equipment: 'Bodyweight', arms: 'Both arms', grip: 'Underhand' }],
+      ['machine-lat-pulldown', { equipment: 'Machine', arms: 'Both arms', grip: 'Wide' }],
+      ['assisted-pull-up', { equipment: 'Assisted', arms: 'Both arms', grip: 'Wide' }],
+    ],
+  ),
+  movement(
+    'Row',
+    [
+      eq(['Barbell', 'Dumbbell', 'Cable', 'T-bar', 'Machine', 'Plate-loaded']),
+      { id: 'style', label: 'Style', values: ['Bent-over', 'Seated', 'Chest-supported'], base: 'Bent-over' },
+      arms,
+      { id: 'grip', label: 'Grip', values: ['Close', 'Wide'] },
+    ],
+    [
+      ['barbell-row', { equipment: 'Barbell', style: 'Bent-over', arms: 'Both arms' }],
+      ['dumbbell-row', { equipment: 'Dumbbell', style: 'Bent-over', arms: 'One arm' }],
+      ['seated-cable-row', { equipment: 'Cable', style: 'Seated', arms: 'Both arms', grip: 'Close' }],
+      ['single-arm-cable-row', { equipment: 'Cable', style: 'Seated', arms: 'One arm' }],
+      ['t-bar-row', { equipment: 'T-bar', style: 'Bent-over', arms: 'Both arms' }],
+      ['machine-row', { equipment: 'Machine', style: 'Seated', arms: 'Both arms' }],
+      ['chest-supported-row', { equipment: 'Dumbbell', style: 'Chest-supported', arms: 'Both arms' }],
+      ['plate-loaded-chest-supported-row', { equipment: 'Plate-loaded', style: 'Chest-supported', arms: 'Both arms' }],
+    ],
+  ),
+  movement(
+    'Overhead press',
+    [eq(['Barbell', 'Dumbbell', 'Machine', 'Smith machine']), { id: 'style', label: 'Style', values: ['Standard', 'Arnold'], base: 'Standard' }],
+    [
+      ['overhead-press', { equipment: 'Barbell', style: 'Standard' }],
+      ['seated-dumbbell-press', { equipment: 'Dumbbell', style: 'Standard' }],
+      ['arnold-press', { equipment: 'Dumbbell', style: 'Arnold' }],
+      ['machine-shoulder-press', { equipment: 'Machine', style: 'Standard' }],
+      ['smith-overhead-press', { equipment: 'Smith machine', style: 'Standard' }],
+    ],
+  ),
+  movement('Lateral raise', [eq(['Dumbbell', 'Cable', 'Machine']), arms], [
+    ['lateral-raise', { equipment: 'Dumbbell', arms: 'Both arms' }],
+    ['single-arm-lateral-raise', { equipment: 'Dumbbell', arms: 'One arm' }],
+    ['cable-lateral-raise', { equipment: 'Cable', arms: 'One arm' }],
+    ['machine-lateral-raise', { equipment: 'Machine', arms: 'Both arms' }],
+  ]),
+  movement(
+    'Rear delt',
+    [eq(['Cable', 'Machine', 'Dumbbell']), arms, { id: 'style', label: 'Style', values: ['Fly', 'Face pull'], base: 'Fly' }],
+    [
+      ['cable-rear-delt-fly', { equipment: 'Cable', arms: 'One arm', style: 'Fly' }],
+      ['reverse-pec-deck', { equipment: 'Machine', arms: 'Both arms', style: 'Fly' }],
+      ['reverse-dumbbell-fly', { equipment: 'Dumbbell', arms: 'Both arms', style: 'Fly' }],
+      ['face-pull', { equipment: 'Cable', arms: 'Both arms', style: 'Face pull' }],
+    ],
+  ),
+  movement('Pullover', [eq(['Machine', 'Cable'])], [
+    ['machine-pullover', { equipment: 'Machine' }],
+    ['straight-arm-pulldown', { equipment: 'Cable' }],
+  ]),
+  movement(
+    'Biceps curl',
+    [
+      eq(['Barbell', 'Dumbbell', 'Cable', 'Machine']),
+      { id: 'grip', label: 'Grip', values: ['Standard', 'Hammer'], base: 'Standard' },
+      { id: 'position', label: 'Position', values: ['Standing', 'Incline', 'Concentration'], base: 'Standing' },
+      arms,
+    ],
+    [
+      ['barbell-curl', { equipment: 'Barbell', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+      ['dumbbell-curl', { equipment: 'Dumbbell', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+      ['hammer-curl', { equipment: 'Dumbbell', grip: 'Hammer', position: 'Standing', arms: 'Both arms' }],
+      ['incline-dumbbell-curl', { equipment: 'Dumbbell', grip: 'Standard', position: 'Incline', arms: 'Both arms' }],
+      ['concentration-curl', { equipment: 'Dumbbell', grip: 'Standard', position: 'Concentration', arms: 'One arm' }],
+      ['cable-curl', { equipment: 'Cable', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+      ['single-arm-cable-curl', { equipment: 'Cable', grip: 'Standard', position: 'Standing', arms: 'One arm' }],
+      ['machine-curl', { equipment: 'Machine', grip: 'Standard', position: 'Standing', arms: 'Both arms' }],
+    ],
+  ),
+  movement('Preacher curl', [eq(['EZ bar', 'Machine', 'Dumbbell'])], [
+    ['preacher-curl', { equipment: 'EZ bar' }],
+    ['machine-preacher-curl', { equipment: 'Machine' }],
+    ['dumbbell-preacher-curl', { equipment: 'Dumbbell' }],
+  ]),
+  movement(
+    'Triceps extension',
+    [eq(['Cable', 'Dumbbell', 'EZ bar', 'Machine']), { id: 'position', label: 'Position', values: ['Overhead', 'Lying'] }],
+    [
+      ['overhead-cable-extension', { equipment: 'Cable', position: 'Overhead' }],
+      ['dumbbell-overhead-extension', { equipment: 'Dumbbell', position: 'Overhead' }],
+      ['skull-crusher', { equipment: 'EZ bar', position: 'Lying' }],
+      ['machine-triceps-extension', { equipment: 'Machine' }],
+    ],
+  ),
+  movement('Dip', [eq(['Bodyweight', 'Assisted', 'Seated machine'])], [
+    ['dips', { equipment: 'Bodyweight' }],
+    ['assisted-dip', { equipment: 'Assisted' }],
+    ['seated-dip-machine', { equipment: 'Seated machine' }],
+  ]),
+  movement('Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }, arms], [
+    ['tricep-pushdown', { handle: 'Bar', arms: 'Both arms' }],
+    ['single-arm-pushdown', { arms: 'One arm' }],
+  ]),
+  movement('Squat', [eq(['Barbell', 'Smith machine', 'Dumbbell'])], [
+    ['back-squat', { equipment: 'Barbell' }],
+    ['smith-squat', { equipment: 'Smith machine' }],
+    ['goblet-squat', { equipment: 'Dumbbell' }],
+  ]),
+  movement('Front squat', [eq(['Barbell'])], [['front-squat', { equipment: 'Barbell' }]]),
+  movement(
+    'Leg press',
+    [{ id: 'machine', label: 'Machine', values: ['Leg press', 'Hack squat'] }, legs],
+    [
+      ['leg-press', { machine: 'Leg press', legs: 'Both legs' }],
+      ['single-leg-press', { machine: 'Leg press', legs: 'One leg' }],
+      ['hack-squat', { machine: 'Hack squat', legs: 'Both legs' }],
+    ],
+  ),
+  movement(
+    'Deadlift',
+    [eq(['Barbell', 'Trap bar']), { id: 'style', label: 'Style', values: ['Conventional', 'Sumo'], base: 'Conventional' }],
+    [
+      ['deadlift', { equipment: 'Barbell', style: 'Conventional' }],
+      ['sumo-deadlift', { equipment: 'Barbell', style: 'Sumo' }],
+      ['trap-bar-deadlift', { equipment: 'Trap bar', style: 'Conventional' }],
+    ],
+  ),
+  movement('Romanian deadlift', [eq(['Barbell', 'Dumbbell', 'Smith machine']), legs], [
+    ['romanian-deadlift', { equipment: 'Barbell', legs: 'Both legs' }],
+    ['dumbbell-romanian-deadlift', { equipment: 'Dumbbell', legs: 'Both legs' }],
+    ['smith-romanian-deadlift', { equipment: 'Smith machine', legs: 'Both legs' }],
+    ['single-leg-rdl', { equipment: 'Dumbbell', legs: 'One leg' }],
+  ]),
+  movement('Hip thrust', [eq(['Barbell', 'Machine', 'Smith machine'])], [
+    ['hip-thrust', { equipment: 'Barbell' }],
+    ['machine-hip-thrust', { equipment: 'Machine' }],
+    ['smith-hip-thrust', { equipment: 'Smith machine' }],
+  ]),
+  movement('Split squat', [eq(['Dumbbell', 'Smith machine'])], [
+    ['bulgarian-split-squat', { equipment: 'Dumbbell' }],
+    ['smith-split-squat', { equipment: 'Smith machine' }],
+  ]),
+  movement(
+    'Calf raise',
+    [eq(['Machine', 'Smith machine', 'Dumbbell']), { id: 'position', label: 'Position', values: ['Standing', 'Seated', 'Leg press'], base: 'Standing' }, legs],
+    [
+      ['standing-calf-raise', { equipment: 'Machine', position: 'Standing', legs: 'Both legs' }],
+      ['seated-calf-raise', { equipment: 'Machine', position: 'Seated', legs: 'Both legs' }],
+      ['leg-press-calf-raise', { equipment: 'Machine', position: 'Leg press', legs: 'Both legs' }],
+      ['smith-calf-raise', { equipment: 'Smith machine', position: 'Standing', legs: 'Both legs' }],
+      ['single-leg-calf-raise', { equipment: 'Dumbbell', position: 'Standing', legs: 'One leg' }],
+    ],
+  ),
+  movement('Leg curl', [{ id: 'position', label: 'Position', values: ['Seated', 'Lying'], base: 'Seated' }, legs], [
+    ['leg-curl', { position: 'Seated', legs: 'Both legs' }],
+    ['lying-leg-curl', { position: 'Lying', legs: 'Both legs' }],
+    ['single-leg-curl', { position: 'Seated', legs: 'One leg' }],
+  ]),
+  movement('Shrug', [eq(['Dumbbell', 'Barbell', 'Smith machine', 'Machine'])], [
+    ['dumbbell-shrug', { equipment: 'Dumbbell' }],
+    ['barbell-shrug', { equipment: 'Barbell' }],
+    ['smith-shrug', { equipment: 'Smith machine' }],
+    ['machine-shrug', { equipment: 'Machine' }],
+  ]),
+  movement('Crunch', [eq(['Cable', 'Machine'])], [
+    ['cable-crunch', { equipment: 'Cable' }],
+    ['machine-crunch', { equipment: 'Machine' }],
+  ]),
+  movement('Carry', [eq(['Dumbbell', 'Kettlebell', 'Sandbag'])], [
+    ['farmers-carry', { equipment: 'Dumbbell' }],
+    ['kettlebell-farmers-carry', { equipment: 'Kettlebell' }],
+    ['sandbag-carry', { equipment: 'Sandbag' }],
+  ]),
+  movement('Leg extension', [legs], [
+    ['leg-extension', { legs: 'Both legs' }],
+    ['single-leg-extension', { legs: 'One leg' }],
+  ]),
+  // 45° is the only angle seeded so far; Horizontal and Reverse hyper arrive with the next seeds.
+  movement('Back extension', [{ id: 'angle', label: 'Angle', values: ['45°'] }], [['back-extension', { angle: '45°' }]]),
 ];
+
+/**
+ * Seed exercises that deliberately sit in no movement (no sibling to swap with, or a different
+ * lift people program on its own). A test fails for any other exercise outside a movement, so a
+ * new seed has to be placed on purpose.
+ */
+export const STANDALONE_SLUGS = new Set<string>([
+  'push-up', 'close-grip-bench-press', 'bench-dip', 'rack-pull', 'good-morning', 'hip-abduction', 'hip-adduction',
+  'walking-lunge', 'step-up', 'front-raise', 'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
+  'dead-bug', 'rotary-torso-machine',
+]);
 
 export interface EquipmentChoice {
   movement: string;
-  /** The label of the exercise's own option, e.g. "Barbell". */
+  /** The label of the exercise's own way, e.g. "Barbell". */
   current: string;
   options: { label: string; exerciseId: string }[];
 }
 
-/** The movement an exercise belongs to and its equipment options; null for custom or one-off exercises. */
+/** The movement an exercise belongs to and its ways; null for custom, one-off or one-way exercises. */
 export function equipmentChoice(exerciseId: string): EquipmentChoice | null {
   for (const m of MOVEMENTS) {
     const mine = m.options.find((o) => seedExerciseId(o.slug) === exerciseId);
     if (mine) {
+      if (m.options.length < 2) return null;
       return { movement: m.name, current: mine.label, options: m.options.map((o) => ({ label: o.label, exerciseId: seedExerciseId(o.slug) })) };
     }
   }
   return null;
 }
 
-/** Exercise ids of the same movement on other equipment. */
+/** Exercise ids of the same movement in other ways. */
 export function variantIds(exerciseId: string): string[] {
   return (equipmentChoice(exerciseId)?.options ?? []).map((o) => o.exerciseId).filter((id) => id !== exerciseId);
 }

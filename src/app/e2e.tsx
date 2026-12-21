@@ -3,15 +3,16 @@ import { openDatabaseAsync, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 
 import { Screen, T } from '@/components/ui';
-import { setFakeHealth } from '@/health/fakeHealth';
+import { FAKE_TYPES, setFakeHealth } from '@/health/fakeHealth';
 import { useHealthOnFocus } from '@/health/HealthContext';
+import { syncHealthType } from '@/health/syncHealth';
 import { exportBackup, importBackup } from '@/db/backup';
 import { migrateDb } from '@/db/schema';
 import { saveSettings } from '@/db/settings';
 import type { Db } from '@/db/types';
 import { isEmulator } from '@/lib/emulator';
 import { useActiveWorkout } from '@/state/ActiveWorkoutContext';
-import { photoEvents } from '@/state/events';
+import { photoEvents, weightEvents } from '@/state/events';
 import { useSettings } from '@/state/SettingsContext';
 import { buildDemoDb } from '@/test/demoData';
 import { buildSeedDb } from '@/test/seedData';
@@ -64,9 +65,14 @@ export default function E2eSeed() {
         }
       }
       // health=1 (with or without a state): answer the Health Connect reads from src/health/fakeHealth.ts and sync now.
+      // The launch sync already did its full import from the real (empty) Health Connect, so a plain
+      // syncNow would only re-read the last 7 days and miss the fake's November data: import the
+      // fake's types in full here.
       if (fakeHealth === '1') {
         setFakeHealth(true);
         await health.syncNow();
+        for (const type of FAKE_TYPES) await syncHealthType(db, type, true);
+        weightEvents.emit();
       }
       // Same refresh as Profile → Import backup.
       await reload();

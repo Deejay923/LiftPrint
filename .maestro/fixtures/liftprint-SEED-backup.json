@@ -6,7 +6,7 @@
   "settings": [
    {
     "key": "seedVersion",
-    "value": "9",
+    "value": "10",
     "updated_at": "2026-12-01T00:00:00.000Z"
    },
    {
@@ -818,7 +818,7 @@
     "name": "Chest-Supported Row (Plate-Loaded)",
     "primary_muscle": "upper_back",
     "secondary_muscles": "[\"lats\",\"rear_delts\",\"biceps\"]",
-    "equipment": "machine",
+    "equipment": "plate_loaded",
     "log_type": "weight_reps",
     "steps": "[\"Set the chest pad so the handles are within reach with your arms straight, and load the plates.\",\"Lie or sit with your chest firmly on the pad and take the handles.\",\"Row the handles back, driving your elbows toward your hips and squeezing your shoulder blades together.\",\"Return slowly to a full stretch without letting the plates rest.\"]",
     "cues": "[\"Chest stays on the pad\",\"Squeeze shoulder blades together\",\"Control the plates on the way back\"]",

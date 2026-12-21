@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Field, T } from '@/components/ui';
-import { MUSCLE_GROUP, type MuscleGroup } from '@/data/exercises';
+import { MUSCLE_GROUP, seedAliases, type MuscleGroup } from '@/data/exercises';
 import type { ExerciseRow } from '@/db/exercises';
 import { matchesExercise } from '@/lib/exerciseSearch';
 import { movementRows } from '@/lib/movementRows';
@@ -31,7 +31,7 @@ export function useExerciseFilter(all: readonly ExerciseRow[]) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
   const shown = useMemo(
-    () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesExercise(e.name, e.primary_muscle, query))),
+    () => all.filter((e) => (!group || MUSCLE_GROUP[e.primary_muscle] === group) && (!query.trim() || matchesExercise(e.name, e.primary_muscle, query, seedAliases(e.id)))),
     [all, group, query],
   );
   // Movements ("Row · 7 ways") open in place; a search lists every match flat.

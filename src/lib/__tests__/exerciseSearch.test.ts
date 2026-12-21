@@ -22,3 +22,16 @@ describe('matchesExercise', () => {
     expect(matchesExercise('Cable Row', 'upper_back', 'cable abs')).toBe(false);
   });
 });
+
+describe('matchesExercise with aliases', () => {
+  const aliases = ['45', '45 degree', 'hyperextension', 'roman chair'];
+  it('finds a seed by its alias words', () => {
+    for (const q of ['45', 'hyperextension', 'roman chair', '45 degree', 'hyper']) {
+      expect(matchesExercise('Back Extension', 'lower_back', q, aliases)).toBe(true);
+    }
+  });
+  it('does not match them without the aliases', () => {
+    expect(matchesExercise('Back Extension', 'lower_back', '45')).toBe(false);
+    expect(matchesExercise('Back Extension', 'lower_back', 'hyperextension')).toBe(false);
+  });
+});
