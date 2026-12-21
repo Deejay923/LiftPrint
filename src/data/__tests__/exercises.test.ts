@@ -185,8 +185,24 @@ describe('built-in exercise library', () => {
 
   it('offers a way chip only where there is more than one way', () => {
     expect(equipmentChoice(seedExerciseId('front-squat'))).toBeNull();
-    expect(equipmentChoice(seedExerciseId('back-extension'))).toBeNull();
     expect(equipmentChoice(seedExerciseId('back-squat'))?.options.length).toBe(3);
+  });
+
+  it('places the daily-lift seeds in their movements', () => {
+    const movementOf = (slug: string) => MOVEMENTS.find((m) => m.options.some((o) => o.slug === slug))?.name;
+    expect(movementOf('pendulum-squat')).toBe('Machine squat');
+    expect(movementOf('pendulum-reverse-lunge')).toBe('Lunge');
+    expect(movementOf('walking-lunge')).toBe('Lunge');
+    expect(movementOf('pendulum-hip-press')).toBe('Hip thrust');
+    expect(movementOf('reverse-grip-lat-pulldown')).toBe('Vertical pull');
+    expect(movementOf('wide-grip-seated-row')).toBe('Row');
+    expect(movementOf('rope-pushdown')).toBe('Triceps pushdown');
+    expect(movementOf('reverse-hyper')).toBe('Back extension');
+    const label = (slug: string) => MOVEMENTS.flatMap((m) => m.options).find((o) => o.slug === slug)!.label;
+    expect(label('rope-pushdown')).toBe('Rope');
+    expect(label('back-extension')).toBe('45°');
+    expect(label('horizontal-back-extension')).toBe('Horizontal');
+    expect(label('reverse-grip-lat-pulldown')).toBe('Cable · Underhand');
   });
 
   it('finds Back Extension by its aliases', () => {

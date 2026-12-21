@@ -17,7 +17,7 @@ import { LEGS_EXERCISES } from './legs';
 import { SHOULDERS_EXERCISES } from './shoulders';
 import { seedExerciseId, type SeedExercise } from './types';
 
-export const SEED_VERSION = 10;
+export const SEED_VERSION = 11;
 
 export const SEED_EXERCISES: SeedExercise[] = [
   ...CHEST_EXERCISES,

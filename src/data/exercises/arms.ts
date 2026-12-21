@@ -48,11 +48,12 @@ export const ARMS_EXERCISES: SeedExercise[] = [
   },
   {
     slug: 'tricep-pushdown',
-    name: 'Triceps Pushdown (Cable)',
+    name: 'Triceps Pushdown (Bar)',
     primary: 'triceps',
     equipment: 'cable',
+    aliases: ['bar pushdown', 'tricep pushdown', 'triceps pushdown', 'straight bar pushdown'],
     steps: [
-      'Attach a bar or rope to a high pulley.',
+      'Attach a straight or V bar to a high pulley and take it with an overhand grip, hands shoulder width.',
       'Stand tall with elbows tucked at your sides.',
       'Push down until your arms are fully straight.',
       'Let your forearms rise until your elbows are bent about 90°, then repeat.',
@@ -390,5 +391,20 @@ export const ARMS_EXERCISES: SeedExercise[] = [
     ],
     cues: ['Grip the middle of the handle', 'Stand tall, ribs down', 'Keep the bells from swinging'],
     mistakes: ['Letting the bells bang against your legs', 'Leaning to one side', 'Shrugging your shoulders up'],
+  },
+  {
+    slug: 'rope-pushdown',
+    name: 'Triceps Pushdown (Rope)',
+    primary: 'triceps',
+    equipment: 'cable',
+    aliases: ['rope pulldown', 'tricep rope', 'triceps rope', 'rope extension', 'rope pushdown'],
+    steps: [
+      'Attach a rope to a high pulley and take an end in each hand, thumbs up.',
+      'Stand tall with elbows tucked at your sides.',
+      'Push down and spread the ends of the rope apart at the bottom until your arms are fully straight.',
+      'Let your forearms rise until your elbows are bent about 90°, then repeat.',
+    ],
+    cues: ['Spread the rope at the bottom', 'Only your forearms move', 'Elbows glued to your sides'],
+    mistakes: ['Leaning over the weight', 'Elbows flaring out', 'Letting the rope pull your elbows forward'],
   },
 ];

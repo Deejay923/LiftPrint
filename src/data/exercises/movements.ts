@@ -79,9 +79,9 @@ export const MOVEMENTS: Movement[] = [
   movement(
     'Vertical pull',
     [
-      eq(['Cable', 'Machine', 'Bodyweight', 'Assisted']),
+      eq(['Cable', 'Machine', 'Plate-loaded', 'Bodyweight', 'Weighted', 'Assisted']),
       arms,
-      { id: 'grip', label: 'Grip', values: ['Wide', 'Close', 'Underhand'], base: 'Wide' },
+      { id: 'grip', label: 'Grip', values: ['Wide', 'Close', 'Neutral', 'Underhand'], base: 'Wide' },
     ],
     [
       ['lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Wide' }],
@@ -91,6 +91,13 @@ export const MOVEMENTS: Movement[] = [
       ['chin-up', { equipment: 'Bodyweight', arms: 'Both arms', grip: 'Underhand' }],
       ['machine-lat-pulldown', { equipment: 'Machine', arms: 'Both arms', grip: 'Wide' }],
       ['assisted-pull-up', { equipment: 'Assisted', arms: 'Both arms', grip: 'Wide' }],
+      ['neutral-grip-lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Neutral' }],
+      ['reverse-grip-lat-pulldown', { equipment: 'Cable', arms: 'Both arms', grip: 'Underhand' }],
+      ['weighted-pull-up', { equipment: 'Weighted', arms: 'Both arms', grip: 'Wide' }],
+      ['front-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'Both arms', grip: 'Neutral' }],
+      ['wide-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'Both arms', grip: 'Wide' }],
+      ['single-arm-front-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'One arm', grip: 'Neutral' }],
+      ['single-arm-wide-pulldown-plate-loaded', { equipment: 'Plate-loaded', arms: 'One arm', grip: 'Wide' }],
     ],
   ),
   movement(
@@ -110,6 +117,7 @@ export const MOVEMENTS: Movement[] = [
       ['machine-row', { equipment: 'Machine', style: 'Seated', arms: 'Both arms' }],
       ['chest-supported-row', { equipment: 'Dumbbell', style: 'Chest-supported', arms: 'Both arms' }],
       ['plate-loaded-chest-supported-row', { equipment: 'Plate-loaded', style: 'Chest-supported', arms: 'Both arms' }],
+      ['wide-grip-seated-row', { equipment: 'Cable', style: 'Seated', arms: 'Both arms', grip: 'Wide' }],
     ],
   ),
   movement(
@@ -184,6 +192,7 @@ export const MOVEMENTS: Movement[] = [
   ]),
   movement('Triceps pushdown', [{ id: 'handle', label: 'Handle', values: ['Bar', 'Rope'] }, arms], [
     ['tricep-pushdown', { handle: 'Bar', arms: 'Both arms' }],
+    ['rope-pushdown', { handle: 'Rope', arms: 'Both arms' }],
     ['single-arm-pushdown', { arms: 'One arm' }],
   ]),
   movement('Squat', [eq(['Barbell', 'Smith machine', 'Dumbbell'])], [
@@ -191,6 +200,28 @@ export const MOVEMENTS: Movement[] = [
     ['smith-squat', { equipment: 'Smith machine' }],
     ['goblet-squat', { equipment: 'Dumbbell' }],
   ]),
+  movement(
+    'Machine squat',
+    [{ id: 'machine', label: 'Machine', values: ['Pendulum', 'Belt', 'V-squat', 'Hip hack', 'Reverse V', 'Power', 'Ground-base'] }],
+    [
+      ['pendulum-squat', { machine: 'Pendulum' }],
+      ['belt-squat', { machine: 'Belt' }],
+      ['v-squat', { machine: 'V-squat' }],
+      ['hip-hack-squat', { machine: 'Hip hack' }],
+      ['reverse-v-squat', { machine: 'Reverse V' }],
+      ['power-squat', { machine: 'Power' }],
+      ['ground-base-squat', { machine: 'Ground-base' }],
+    ],
+  ),
+  movement(
+    'Lunge',
+    [{ id: 'style', label: 'Style', values: ['Walking', 'Step-up', 'Reverse'], base: 'Walking' }, eq(['Dumbbell', 'Plate-loaded'])],
+    [
+      ['walking-lunge', { style: 'Walking', equipment: 'Dumbbell' }],
+      ['step-up', { style: 'Step-up', equipment: 'Dumbbell' }],
+      ['pendulum-reverse-lunge', { style: 'Reverse', equipment: 'Plate-loaded' }],
+    ],
+  ),
   movement('Front squat', [eq(['Barbell'])], [['front-squat', { equipment: 'Barbell' }]]),
   movement(
     'Leg press',
@@ -216,10 +247,11 @@ export const MOVEMENTS: Movement[] = [
     ['smith-romanian-deadlift', { equipment: 'Smith machine', legs: 'Both legs' }],
     ['single-leg-rdl', { equipment: 'Dumbbell', legs: 'One leg' }],
   ]),
-  movement('Hip thrust', [eq(['Barbell', 'Machine', 'Smith machine'])], [
+  movement('Hip thrust', [eq(['Barbell', 'Machine', 'Plate-loaded', 'Smith machine'])], [
     ['hip-thrust', { equipment: 'Barbell' }],
     ['machine-hip-thrust', { equipment: 'Machine' }],
     ['smith-hip-thrust', { equipment: 'Smith machine' }],
+    ['pendulum-hip-press', { equipment: 'Plate-loaded' }],
   ]),
   movement('Split squat', [eq(['Dumbbell', 'Smith machine'])], [
     ['bulgarian-split-squat', { equipment: 'Dumbbell' }],
@@ -260,8 +292,20 @@ export const MOVEMENTS: Movement[] = [
     ['leg-extension', { legs: 'Both legs' }],
     ['single-leg-extension', { legs: 'One leg' }],
   ]),
-  // 45° is the only angle seeded so far; Horizontal and Reverse hyper arrive with the next seeds.
-  movement('Back extension', [{ id: 'angle', label: 'Angle', values: ['45°'] }], [['back-extension', { angle: '45°' }]]),
+  movement(
+    'Back extension',
+    [
+      { id: 'angle', label: 'Angle', values: ['45°', 'Horizontal'], base: '45°' },
+      { id: 'type', label: 'Type', values: ['Standard', 'Reverse hyper', 'Machine', 'Posterior chain'], base: 'Standard' },
+    ],
+    [
+      ['back-extension', { angle: '45°', type: 'Standard' }],
+      ['horizontal-back-extension', { angle: 'Horizontal', type: 'Standard' }],
+      ['reverse-hyper', { type: 'Reverse hyper' }],
+      ['machine-back-extension', { type: 'Machine' }],
+      ['posterior-chain-machine', { type: 'Posterior chain' }],
+    ],
+  ),
 ];
 
 /**
@@ -271,7 +315,7 @@ export const MOVEMENTS: Movement[] = [
  */
 export const STANDALONE_SLUGS = new Set<string>([
   'push-up', 'close-grip-bench-press', 'bench-dip', 'rack-pull', 'good-morning', 'hip-abduction', 'hip-adduction',
-  'walking-lunge', 'step-up', 'front-raise', 'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
+  'front-raise', 'plank', 'hanging-leg-raise', 'ab-wheel', 'russian-twist', 'side-plank',
   'dead-bug', 'rotary-torso-machine',
 ]);
 

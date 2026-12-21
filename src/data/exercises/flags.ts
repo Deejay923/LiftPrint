@@ -19,6 +19,10 @@ export const COMPOUND_SLUGS = new Set<string>([
   'machine-incline-press', 'smith-incline-press', 'smith-overhead-press', 'machine-lat-pulldown', 'seated-dip-machine',
   'assisted-dip', 'machine-hip-thrust', 'smith-hip-thrust', 'dumbbell-romanian-deadlift', 'smith-romanian-deadlift',
   'smith-split-squat',
+  'pendulum-squat', 'belt-squat', 'v-squat', 'hip-hack-squat', 'reverse-v-squat', 'power-squat', 'ground-base-squat',
+  'pendulum-reverse-lunge', 'pendulum-hip-press', 'neutral-grip-lat-pulldown', 'reverse-grip-lat-pulldown',
+  'weighted-pull-up', 'front-pulldown-plate-loaded', 'wide-pulldown-plate-loaded',
+  'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded', 'wide-grip-seated-row',
 ]);
 
 /** One side at a time: logged as separate left and right reps. */
@@ -27,6 +31,7 @@ export const UNILATERAL_SLUGS = new Set<string>([
   'single-arm-cable-row', 'single-arm-lat-pulldown', 'single-arm-lateral-raise', 'single-arm-cable-curl',
   'single-arm-pushdown', 'single-leg-extension', 'single-leg-curl', 'single-leg-press', 'single-leg-rdl',
   'single-leg-calf-raise', 'dumbbell-preacher-curl', 'smith-split-squat', 'cable-rear-delt-fly',
+  'pendulum-reverse-lunge', 'single-arm-front-pulldown-plate-loaded', 'single-arm-wide-pulldown-plate-loaded',
 ]);
 
 /** Load types that differ from the equipment default (dumbbell/kettlebell → per_hand, else total). */
@@ -47,6 +52,8 @@ const LOAD_TYPE_OVERRIDES: Record<string, LoadType> = {
   'chin-up': 'bodyweight_plus',
   'bench-dip': 'bodyweight_plus',
   'back-extension': 'bodyweight_plus',
+  'horizontal-back-extension': 'bodyweight_plus',
+  'weighted-pull-up': 'bodyweight_plus',
   // Assistance is subtracted from body weight.
   'assisted-pull-up': 'assisted',
   'assisted-dip': 'assisted',
