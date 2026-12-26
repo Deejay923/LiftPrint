@@ -9,7 +9,7 @@ import type { WatchSession } from '@/db/watchSessions';
 export const MIN_SCORE_MINUTES = 30;
 
 /** Health Connect's exercise type numbers we name; anything else reads "Workout". */
-const TYPE_LABEL: Record<number, string> = {
+export const TYPE_LABEL: Record<number, string> = {
   0: 'Other workout',
   8: 'Biking',
   9: 'Stationary bike',

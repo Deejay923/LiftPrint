@@ -39,7 +39,7 @@ export interface SleepSessionLike {
 type Interval = [start: number, end: number];
 
 /** The session's span minus its awake / out-of-bed stages (the whole span when it has no stages). */
-function asleepIntervals(s: SleepSessionLike): Interval[] {
+export function asleepIntervals(s: SleepSessionLike): Interval[] {
   const start = new Date(s.startTime).getTime();
   const end = new Date(s.endTime).getTime();
   if (!(end > start)) return [];
