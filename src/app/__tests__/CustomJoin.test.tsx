@@ -139,6 +139,88 @@ describe('picker: the New form joins a movement', () => {
     await fireEvent.press(screen.getByText('Save'));
     await waitFor(async () => expect(await mockDb.getFirstAsync(`SELECT movement_id FROM exercises WHERE name = 'Banded Row'`)).toEqual({ movement_id: null }));
   });
+
+  it('joining a One-arm way sets One side at a time and infers shared equipment unless the user already changed them', async () => {
+    mockParams = { for: 'routine' };
+    await show(<ExercisePicker />);
+    await screen.findAllByTestId('movement-row');
+    await fireEvent.press(screen.getByLabelText('Create custom exercise'));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Single-Arm Rope Pushdown');
+    await fireEvent.press(screen.getByTestId('join-movement'));
+    await fireEvent.press(screen.getByTestId('join-movement-triceps-pushdown'));
+    await fireEvent.press(screen.getByTestId('join-chip-handle-rope'));
+    await fireEvent.press(screen.getByTestId('join-chip-arms-one-arm'));
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByTestId('join-editor')).toBeNull());
+    const id = await idByName('Single-Arm Rope Pushdown');
+    expect(await getExercise(mockDb, id)).toMatchObject({
+      equipment: 'cable',
+      load_type: 'total',
+      is_unilateral: 1,
+    });
+  });
+
+  it('joining a way does not overwrite equipment or One side at a time once the user chose them', async () => {
+    mockParams = { for: 'routine' };
+    await show(<ExercisePicker />);
+    await screen.findAllByTestId('movement-row');
+    await fireEvent.press(screen.getByLabelText('Create custom exercise'));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Two-Hand Rope Pushdown');
+    await fireEvent.press(screen.getByText('Machine'));
+    await fireEvent.press(screen.getByLabelText('One side at a time'));
+    await fireEvent.press(screen.getByLabelText('One side at a time'));
+    await fireEvent.press(screen.getByTestId('join-movement'));
+    await fireEvent.press(screen.getByTestId('join-movement-triceps-pushdown'));
+    await fireEvent.press(screen.getByTestId('join-chip-handle-rope'));
+    await fireEvent.press(screen.getByTestId('join-chip-arms-one-arm'));
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByTestId('join-editor')).toBeNull());
+    const id = await idByName('Two-Hand Rope Pushdown');
+    expect(await getExercise(mockDb, id)).toMatchObject({
+      equipment: 'machine',
+      is_unilateral: 0,
+    });
+  });
+
+  it('joining an Assisted way sets load_type to assisted, and removing a join resets untouched inferred defaults', async () => {
+    mockParams = { for: 'routine' };
+    await show(<ExercisePicker />);
+    await screen.findAllByTestId('movement-row');
+    await fireEvent.press(screen.getByLabelText('Create custom exercise'));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Assisted Chin-Up');
+    await fireEvent.press(screen.getByTestId('join-movement'));
+    await fireEvent.press(screen.getByTestId('join-movement-vertical-pull'));
+    await fireEvent.press(screen.getByTestId('join-chip-equipment-assisted'));
+    await fireEvent.press(screen.getByTestId('join-chip-grip-underhand'));
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByTestId('join-editor')).toBeNull());
+    const assistedId = await idByName('Assisted Chin-Up');
+    expect(await getExercise(mockDb, assistedId)).toMatchObject({
+      equipment: 'machine',
+      load_type: 'assisted',
+      is_unilateral: 0,
+    });
+
+    await fireEvent.press(screen.getByLabelText('Create custom exercise'));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Plain Custom Reset');
+    await fireEvent.press(screen.getByTestId('join-movement'));
+    await fireEvent.press(screen.getByTestId('join-movement-triceps-pushdown'));
+    await fireEvent.press(screen.getByTestId('join-chip-arms-one-arm'));
+    await fireEvent.press(screen.getByTestId('join-remove'));
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByTestId('join-editor')).toBeNull());
+    const resetId = await idByName('Plain Custom Reset');
+    expect(await getExercise(mockDb, resetId)).toMatchObject({
+      equipment: 'barbell',
+      load_type: 'total',
+      is_unilateral: 0,
+      movement_id: null,
+    });
+  });
 });
 
 describe('exercise page: a custom joins, changes and leaves', () => {

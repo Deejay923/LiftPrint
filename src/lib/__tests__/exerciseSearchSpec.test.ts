@@ -17,14 +17,19 @@
  *   finds Pendulum while typing, but "arm" doesn't find "Farmer's"). Muscle words: whole words.
  *
  * Ranking (rankExercises; a movement row takes the place of its best way), first rule first:
- * 1. Exact: the whole query equals the name, an alias or the movement name (normalised).
- * 2. More query words matched by the movement's name ("incline db": Incline press beats the
+ * 1. Exact: the whole query (words in any order) equals the name, the bare name without trailing
+ *    `(...)`, an alias or the movement name (normalised).
+ * 2. More query words matching a whole word (not prefix-only or alias-only).
+ * 3. More query words equal to a whole movement-name word ("pull": Vertical pull beats Pullover).
+ * 4. More query words matched by the movement's name ("incline db": Incline press beats the
  *    incline fly, curl and Y-raise, which match "incline" only as an axis value or name word).
- * 3. The movement's name fully covered by the query ("cable row": Row beats Upright row).
- * 4. More of the exercise's axis values named by the query (most specific first).
- * 5. Matched without needing an alias beats alias-only ("1 arm lateral": the lateral raises
+ * 5. The movement's name fully covered by the query ("cable row": Row beats Upright row).
+ * 6. More of the exercise's axis values named by the query (most specific first; filler words
+ *    like "machine", "bar", "loaded", "arm", "leg" need not be typed).
+ * 7. Fewer query words matching only an axis value (not name, movement, muscle or alias).
+ * 8. Matched without needing an alias beats alias-only ("1 arm lateral": the lateral raises
  *    beat every "iso lateral" brand alias).
- * 6. Exercise name, case-insensitive (localeCompare).
+ * 9. Name, case-insensitive (localeCompare; rows tie-break on their shown name).
  *
  * With no query, rows are sorted by the name they show (movement name or exercise name),
  * lower-cased, with localeCompare.
@@ -221,7 +226,7 @@ describe('search spec: the 1.1-1.6 seeds', () => {
 describe('search spec: synonyms, plurals and word starts', () => {
   const same: string[][] = [
     ['lat pulldown', 'lat pull-down', 'lat pull down'],
-    ['tricep pushdown', 'tricep push-down', 'tricep push down', 'tricep pressdown'],
+    ['tricep pushdown', 'tricep push-down', 'tricep push down', 'tricep pressdown', 'tricep pulldown', 'tricep pull down', 'triceps pulldown'],
     ['cable fly', 'cable flye', 'cable flyes', 'cable flies'],
     ['db curl', 'dumbbell curl'],
     ['bb squat', 'barbell squat'],
@@ -241,6 +246,10 @@ describe('search spec: synonyms, plurals and word starts', () => {
   it('a few spellings find the lift they name', () => {
     expect(ids('lat pull-down')).toContain(id('lat-pulldown'));
     expect(ids('tricep pressdown')).toContain(id('tricep-pushdown'));
+    expectExercise(rowsFor('single arm tricep pulldown')[0], 'single-arm-pushdown');
+    expectMovement(rowsFor('tricep pull down')[0], 'Triceps pushdown', { scoped: false, ways: waysOf('Triceps pushdown'), preset: {} });
+    expect(ids('lat pulldown')).toContain(id('lat-pulldown'));
+    expect(ids('lat pulldown')).not.toContain(id('tricep-pushdown'));
     expect(ids('cable flyes')).toContain(id('cable-fly'));
     expect(ids('e-z curl')).toContain(id('ez-bar-curl'));
     expect(ids('1 arm row')).toContain(id('dumbbell-row'));
@@ -365,5 +374,99 @@ describe('custom exercises (no movement yet: pass 3 adds that)', () => {
 
   it('is a plain row with no query', () => {
     expect(exerciseListRows(withCustom, '').some((r) => r.kind === 'exercise' && r.exercise.id === custom.id)).toBe(true);
+  });
+});
+
+describe('search spec: review fixes', () => {
+  it('zero-result fixes: irregular plurals, stemmed phrases/synonyms, mid-typing and joined words', () => {
+    expect(ids('push ups')).toContain(id('push-up'));
+    expect(ids('pushups')).toContain(id('push-up'));
+    expect(ids('pullups')).toContain(id('pull-up'));
+    expect([...ids('calves')].sort()).toEqual([...ids('calf')].sort());
+    expect([...ids('rdls')].sort()).toEqual([...ids('rdl')].sort());
+    expect(ids('sing')).toContain(id('single-arm-cable-row'));
+    expect(ids('benchpress')).toContain(id('barbell-bench-press'));
+    expect(ids('tbar')).toContain(id('t-bar-row'));
+    expect(ids('latpulldown')).toContain(id('lat-pulldown'));
+  });
+
+  it('gym shorthand, brand aliases and muscle aliases', () => {
+    expectExercise(rowsFor('back squat')[0], 'back-squat');
+    expectExercise(rowsFor('military press')[0], 'overhead-press');
+    expect([...ids('oh press')].sort()).toEqual([...ids('overhead press')].sort());
+    expect([...ids('dl')].sort()).toEqual([...ids('deadlift')].sort());
+    expect(rowsFor('bss')[0]).toMatchObject({ kind: 'movement', name: 'Split squat' });
+    expect(ids('cgbp')).toContain(id('close-grip-bench-press'));
+    expect([...ids('sa row')].sort()).toEqual([...ids('one arm row')].sort());
+    expect(ids('sa')).toContain(id('sandbag-carry'));
+    expect([...ids('dumbell curl')].sort()).toEqual([...ids('dumbbell curl')].sort());
+    expect(ids('rower')).toContain(id('rowing-machine'));
+    expect([...ids('arsenal row')].sort()).toEqual([...ids('plate loaded row')].sort());
+    expect([...ids('hammer strength row')].sort()).toEqual([...ids('plate loaded row')].sort());
+    expect(ids('delt')).toContain(id('lateral-raise'));
+    expect(ids('delt')).toContain(id('face-pull'));
+    expect(rowsFor('side delt')[0]).toMatchObject({ kind: 'movement', name: 'Lateral raise' });
+    expect(ids('front delt')).toContain(id('front-raise'));
+    expect(ids('pec')).toContain(id('barbell-bench-press'));
+    expect(ids('back')).toContain(id('lat-pulldown'));
+    expect(ids('back')).toContain(id('barbell-shrug'));
+    expect(ids('kb')).toContain(id('kettlebell-farmers-carry'));
+  });
+
+  it('ranking: whole words beat prefixes, 1-letter non-final guard, exact bare names, and shown-name tie-breaks', () => {
+    const pullRows = rowsFor('pull');
+    const vp = pullRows.findIndex((r) => r.kind === 'movement' && r.name === 'Vertical pull');
+    const po = pullRows.findIndex((r) => r.kind === 'movement' && r.name === 'Pullover');
+    expect(vp).toBeGreaterThanOrEqual(0);
+    expect(po).toBeGreaterThan(vp);
+
+    const abRows = rowsFor('ab');
+    const hipAbd = abRows.findIndex((r) => r.kind === 'movement' && r.name === 'Hip abduction');
+    const abWheel = abRows.findIndex((r) => r.kind === 'exercise' && r.exercise.id === id('ab-wheel'));
+    expect(abWheel).toBeGreaterThanOrEqual(0);
+    expect(hipAbd === -1 || abWheel < hipAbd).toBe(true);
+
+    const latRows = rowsFor('lat');
+    const latVp = latRows.findIndex((r) => r.kind === 'movement' && r.name === 'Vertical pull');
+    const latRaise = latRows.findIndex((r) => r.kind === 'movement' && r.name === 'Lateral raise');
+    expect(latVp).toBeGreaterThanOrEqual(0);
+    expect(latRaise).toBeGreaterThan(latVp);
+
+    expect(ids('t bar')).not.toContain(id('trap-bar-deadlift'));
+    expect(ids('t bar')).toContain(id('t-bar-row'));
+    expect(ids('v squat')).not.toContain(id('vertical-leg-press'));
+    expect(ids('v squat')).toContain(id('v-squat'));
+
+    expectExercise(rowsFor('dumbbell bench press')[0], 'dumbbell-bench-press');
+    expectExercise(rowsFor('hack squat')[0], 'hack-squat');
+
+    const chestOrder = ids('chest');
+    expect(chestOrder.indexOf(id('barbell-bench-press'))).toBeLessThan(chestOrder.indexOf(id('chest-supported-row')));
+
+    // Preset ignores alias-only ways: Vertical Row (Plate-Loaded) matches "seated row" via alias only,
+    // so Row still keeps its Seated preset.
+    const seatedRows = rowsFor('seated row');
+    expect(seatedRows[0]).toMatchObject({ kind: 'movement', name: 'Row', scoped: true, preset: { style: 'Seated' } });
+    if (seatedRows[0]?.kind === 'movement') {
+      expect(seatedRows[0].ways.map((w) => w.id)).toContain(id('vertical-row-plate-loaded'));
+      expect(seatedRows[0].total).toBe(waysOf('Row').length);
+    }
+    expectNoWayListedTwice(seatedRows);
+
+    // Maestro guard: "lat pulldown" stays a movement row.
+    expect(rowsFor('lat pulldown')[0]).toMatchObject({ kind: 'movement', name: 'Vertical pull' });
+  });
+
+  it('presets: multi-word axis values name on core words', () => {
+    const singleRow = rowsFor('single row')[0];
+    expect(singleRow).toMatchObject({ kind: 'movement', name: 'Row', scoped: true, preset: { arms: 'One arm' } });
+    const plateRow = rowsFor('plate row')[0];
+    const plateLoaded = rowsFor('plate loaded row')[0];
+    expect(plateRow?.kind).toBe('movement');
+    expect(plateLoaded?.kind).toBe('movement');
+    if (plateRow?.kind === 'movement' && plateLoaded?.kind === 'movement') {
+      expect(plateRow.ways.map((w) => w.id).sort()).toEqual(plateLoaded.ways.map((w) => w.id).sort());
+      expect(plateRow.preset).toEqual(plateLoaded.preset);
+    }
   });
 });

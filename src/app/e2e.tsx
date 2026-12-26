@@ -27,6 +27,9 @@ const BUILDERS: Record<string, (db: Db) => Promise<void>> = {
   },
 };
 
+/** Overlapping deep-link runs (two e2e screens on the stack) load one after the other. */
+let activeRun: Promise<void> = Promise.resolve();
+
 /**
  * Test-only: fitnessapp://e2e?state=onboarded|seed|demo loads a known state so Maestro flows
  * skip onboarding and the file picker. It builds the state in a throwaway in-memory database and
@@ -52,11 +55,11 @@ export default function E2eSeed() {
       router.replace('/');
       return;
     }
-    (async () => {
+    const next = activeRun.then(async () => {
       if (state) {
         const build = BUILDERS[state];
         if (!build) throw new Error(`Unknown state "${state}". Use ${Object.keys(BUILDERS).join(', ')}.`);
-        const mem = await openDatabaseAsync(':memory:');
+        const mem = await openDatabaseAsync(':memory:', { useNewConnection: true });
         try {
           await build(mem);
           await importBackup(db, await exportBackup(mem), 'replace');
@@ -84,7 +87,12 @@ export default function E2eSeed() {
       photoEvents.emit();
       exerciseEvents.emit();
       router.replace('/');
-    })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    });
+    activeRun = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    next.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [db, state, fakeHealth, reload, aw, health]);
 
   return (

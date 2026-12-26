@@ -4,7 +4,7 @@
  */
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,12 +26,9 @@ export default function ExerciseLibrary() {
   const [chooser, setChooser] = useState<MovementRow | null>(null);
   const filter = useExerciseFilter(all, lastDone);
 
-  useEffect(() => {
-    void listExercises(db).then(setAll);
-  }, [db]);
-
   useFocusEffect(
     useCallback(() => {
+      void listExercises(db).then(setAll);
       void loadLastDone(db).then(setLastDone);
     }, [db]),
   );

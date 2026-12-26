@@ -10,7 +10,7 @@ import { ExercisePreviewSheet } from '@/components/ExercisePreviewSheet';
 import { draftProblem, DuplicateWayNotice, MovementJoinEditor, wayFromDraft, type WayDraft } from '@/components/MovementJoin';
 import { Button, Field, Row, Segmented, T } from '@/components/ui';
 import { WayChooser } from '@/components/WayChooser';
-import { EQUIPMENT_LABEL, MUSCLE_LABEL, type Equipment, type Muscle } from '@/data/exercises';
+import { EQUIPMENT_LABEL, MUSCLE_LABEL, SEED_EXERCISES, seedExerciseId, type Equipment, type Muscle } from '@/data/exercises';
 import { createCustomExercise, listExercises, loadLastDone, WayError, type ExerciseRow } from '@/db/exercises';
 import type { LoadType, LogType } from '@/db/types';
 import { isUnilateral } from '@/lib/exercise';
@@ -275,6 +275,50 @@ export default function ExercisePicker() {
 const MUSCLES = Object.keys(MUSCLE_LABEL) as Muscle[];
 const EQUIPMENT = Object.keys(EQUIPMENT_LABEL) as Equipment[];
 
+const EQUIPMENT_BY_AXIS: Record<string, Equipment> = {
+  ...Object.fromEntries((Object.entries(EQUIPMENT_LABEL) as [Equipment, string][]).map(([k, v]) => [v.toLowerCase(), k])),
+  'seated machine': 'machine',
+  assisted: 'machine',
+  weighted: 'bodyweight',
+  'trap bar': 'barbell',
+  't-bar': 'barbell',
+  landmine: 'barbell',
+  plate: 'other',
+};
+const SEED_EQUIPMENT = new Map<string, Equipment>(SEED_EXERCISES.map((e) => [seedExerciseId(e.slug), e.equipment]));
+
+function inferFromDraft(
+  view: ReturnType<typeof useMovementView>,
+  draft: WayDraft,
+): { equipment: Equipment | null; loadType: LoadType | null; oneSide: boolean | null } {
+  const movement = view.movement(draft.movementId);
+  if (!movement) return { equipment: null, loadType: null, oneSide: null };
+  const sideVal = draft.values.arms || draft.values.legs;
+  const oneSide =
+    sideVal === 'One arm' || sideVal === 'One leg'
+      ? true
+      : sideVal === 'Both arms' || sideVal === 'Both legs'
+        ? false
+        : null;
+  let equipment: Equipment | null = null;
+  let loadType: LoadType | null = null;
+  const eqVal = draft.values.equipment?.trim().toLowerCase();
+  if (eqVal) {
+    equipment = EQUIPMENT_BY_AXIS[eqVal] ?? null;
+    if (eqVal === 'assisted') loadType = 'assisted';
+  } else if (!movement.axes.some((a) => a.id === 'equipment')) {
+    const seedEqs = new Set(movement.options.map((o) => SEED_EQUIPMENT.get(o.id)).filter((e): e is Equipment => e != null));
+    if (seedEqs.size === 1) equipment = [...seedEqs][0];
+  }
+  return { equipment, loadType, oneSide };
+}
+
+function defaultLoadType(e: Equipment, isOneSide: boolean): LoadType {
+  if (e === 'dumbbell' || e === 'kettlebell') return isOneSide ? 'total' : 'per_hand';
+  if (e === 'bodyweight') return 'bodyweight_plus';
+  return 'total';
+}
+
 const LOG_OPTIONS: { label: string; value: LogType }[] = [
   { label: 'Weight', value: 'weight_reps' },
   { label: 'Bodyweight', value: 'bodyweight_reps' },
@@ -322,16 +366,30 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
   const [loadType, setLoadType] = useState<LoadType>('total');
   const [compound, setCompound] = useState(false);
   const [oneSide, setOneSide] = useState(false);
+  const [touchedEquipment, setTouchedEquipment] = useState(false);
+  const [touchedLogType, setTouchedLogType] = useState(false);
+  const [touchedLoadType, setTouchedLoadType] = useState(false);
+  const [touchedOneSide, setTouchedOneSide] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const pickEquipment = (e: Equipment) => {
+    setTouchedEquipment(true);
     setEquipment(e);
-    if (e === 'dumbbell' || e === 'kettlebell') setLoadType('per_hand');
-    else if (e === 'bodyweight') {
-      setLoadType('bodyweight_plus');
-      setLogType('bodyweight_reps');
-    } else setLoadType('total');
+    if (!touchedLoadType) setLoadType(defaultLoadType(e, oneSide));
+    if (e === 'bodyweight' && !touchedLogType) setLogType('bodyweight_reps');
+  };
+
+  const applyDraft = (next: WayDraft | null) => {
+    setDraft(next);
+    setWayError(null);
+    const inferred = next ? inferFromDraft(view, next) : { equipment: null, loadType: null, oneSide: null };
+    const nextOneSide = touchedOneSide ? oneSide : (inferred.oneSide ?? false);
+    if (!touchedOneSide) setOneSide(nextOneSide);
+    const nextEquipment = touchedEquipment ? equipment : (inferred.equipment ?? 'barbell');
+    if (!touchedEquipment) setEquipment(nextEquipment);
+    if (!touchedLogType) setLogType(nextEquipment === 'bodyweight' ? 'bodyweight_reps' : 'weight_reps');
+    if (!touchedLoadType) setLoadType(inferred.loadType ?? defaultLoadType(nextEquipment, nextOneSide));
   };
 
   const save = async () => {
@@ -387,7 +445,14 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
           </View>
 
           <T variant="small" muted weight="600">What you log</T>
-          <Segmented options={LOG_OPTIONS} value={logType} onChange={setLogType} />
+          <Segmented
+            options={LOG_OPTIONS}
+            value={logType}
+            onChange={(v) => {
+              setTouchedLogType(true);
+              setLogType(v);
+            }}
+          />
 
           {weighted ? (
             <>
@@ -400,7 +465,10 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
                   { label: 'Assisted', value: 'assisted' as LoadType },
                 ]}
                 value={loadType}
-                onChange={setLoadType}
+                onChange={(v) => {
+                  setTouchedLoadType(true);
+                  setLoadType(v);
+                }}
               />
               <T variant="caption" muted>{LOAD_HELP[loadType]}</T>
 
@@ -414,18 +482,16 @@ function CustomExerciseBody({ initialName, onClose, onCreate, onUseExisting, use
                 label="One side at a time"
                 hint="Single-arm or single-leg: you log left and right reps separately."
                 value={oneSide}
-                onChange={setOneSide}
+                onChange={(v) => {
+                  setTouchedOneSide(true);
+                  setOneSide(v);
+                  if (!touchedLoadType) setLoadType(defaultLoadType(equipment, v));
+                }}
               />
             </>
           ) : null}
 
-          <MovementJoinEditor
-            draft={draft}
-            onChange={(d) => {
-              setDraft(d);
-              setWayError(null);
-            }}
-          />
+          <MovementJoinEditor draft={draft} onChange={applyDraft} />
           {wayError ? <DuplicateWayNotice error={wayError} actionLabel={useLabel} onUse={onUseExisting} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>

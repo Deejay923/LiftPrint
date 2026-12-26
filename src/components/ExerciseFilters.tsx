@@ -39,9 +39,15 @@ export function useExerciseFilter(all: readonly ExerciseRow[], lastDone: Readonl
   return { query, setQuery, group, setGroup, rows, count };
 }
 
-/** The label of a movement row: "Row · 23 ways", or "Row · Cable · 3 ways" when a search scoped it. */
-export function movementRowTitle(row: MovementRow): string {
+/**
+ * The label of a movement row:
+ * - unscoped: "Row · 23 ways"
+ * - scoped with a preset: "Row · Cable · 3 ways"
+ * - scoped without a preset: "Row · 10 of 23 ways"
+ */
+export function movementRowTitle(row: Pick<MovementRow, 'name' | 'scoped' | 'preset' | 'ways' | 'total'>): string {
   const preset = Object.values(row.preset);
+  if (row.scoped && preset.length === 0) return `${row.name} · ${row.ways.length} of ${row.total} ways`;
   return [row.name, ...(row.scoped ? preset : []), `${row.ways.length} ways`].join(' · ');
 }
 
