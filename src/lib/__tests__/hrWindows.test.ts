@@ -1,4 +1,4 @@
-import type { HeartBucket } from '@/health/healthConnect';
+import type { HeartBucket } from '@/health/source';
 
 import { exerciseWindows, hrStats } from '../hrWindows';
 

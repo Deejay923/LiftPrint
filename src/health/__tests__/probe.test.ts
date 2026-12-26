@@ -1,4 +1,4 @@
-import { shapeFacts } from '../probe';
+import { shapeFacts } from '../probe.android';
 
 jest.mock('react-native-health-connect', () => ({
   SleepStageType: { AWAKE: 1, LIGHT: 4, DEEP: 5 },

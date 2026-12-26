@@ -4,7 +4,7 @@
  * watch data is stored: the screen reads Health Connect's per-minute aggregate and these functions
  * cut it into windows. Pure.
  */
-import type { HeartBucket } from '@/health/healthConnect';
+import type { HeartBucket } from '@/health/source';
 
 export interface WindowExercise {
   key: string;

@@ -66,6 +66,14 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "haste": {
+      "defaultPlatform": "android",
+      "platforms": [
+        "android",
+        "ios",
+        "native"
+      ]
+    },
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     },

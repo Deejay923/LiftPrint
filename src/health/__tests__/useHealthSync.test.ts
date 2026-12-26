@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { syncHealthType } from '@/health/syncHealth';
-import type { HealthRecordType } from '@/health/healthConnect';
+import type { HealthRecordType } from '@/health/source';
 
 import { useHealthSync } from '../useHealthSync';
 

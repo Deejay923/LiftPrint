@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { T } from '@/components/ui';
-import type { HeartBucket } from '@/health/healthConnect';
+import type { HeartBucket } from '@/health/source';
 import { fontFamily, space, useTheme } from '@/theme';
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

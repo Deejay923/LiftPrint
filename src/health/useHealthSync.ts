@@ -1,7 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { type HealthRecordType } from '@/health/healthConnect';
+import { type HealthRecordType } from '@/health/source';
 import { syncHealthType } from '@/health/syncHealth';
 import { logError } from '@/lib/errorLog';
 

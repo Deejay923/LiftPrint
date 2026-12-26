@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DialogHost, resetDialogs } from '@/components/Dialog';
 
-import { READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
+import { READ_TYPES, type HealthRecordType } from '@/health/source';
 
 import { HealthConnectSection } from '../profile';
 
@@ -17,8 +17,8 @@ jest.mock('@/db/health', () => ({
   importedHealthCount: (...a: unknown[]) => mockCount(...a),
   deleteImportedHealthData: (...a: unknown[]) => mockDelete(...a),
 }));
-jest.mock('@/health/healthConnect', () => ({
-  ...jest.requireActual<object>('@/health/healthConnect'),
+jest.mock('@/health/source', () => ({
+  ...jest.requireActual<object>('@/health/source'),
   openHealthSettings: jest.fn(),
 }));
 

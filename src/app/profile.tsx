@@ -19,7 +19,7 @@ import { WARN_PHOTO_BYTES } from '@/db/backupZip';
 import { deleteImportedHealthData, importedHealthCount } from '@/db/health';
 import { deleteScheme, duplicateScheme, listSchemes } from '@/db/schemes';
 import { ACTIVE_KCAL_SHORT, HEALTH_FRESHNESS } from '@/health/copy';
-import { openHealthSettings, READ_TYPES, type HealthRecordType } from '@/health/healthConnect';
+import { openHealthSettings, SUPPORTED_TYPES, type HealthRecordType } from '@/health/source';
 import { useHealthOnFocus, type HealthState } from '@/health/HealthContext';
 import { appVersionLabel, sendFeedback, shareFeedback } from '@/lib/appInfo';
 import { parsePlateList } from '@/lib/plates';
@@ -638,9 +638,9 @@ export function HealthConnectSection({ health }: { health: HealthState }) {
               Health Connect only shares weigh-ins from the last 30 days until you allow past data.
             </T>
           ) : null}
-          {status.granted.length < READ_TYPES.length || !status.history ? (
+          {status.granted.length < SUPPORTED_TYPES.length || !status.history ? (
             <Button
-              title={status.granted.length < READ_TYPES.length ? 'Allow the rest' : 'Allow past data'}
+              title={status.granted.length < SUPPORTED_TYPES.length ? 'Allow the rest' : 'Allow past data'}
               variant="secondary"
               onPress={health.connect}
             />

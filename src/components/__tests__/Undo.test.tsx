@@ -19,7 +19,7 @@ describe('Undo snackbar', () => {
     const undo = jest.fn();
     await render(<UndoProvider><Trigger undo={undo} /></UndoProvider>);
     expect(screen.queryByTestId('snackbar')).toBeNull();
-    await fireEvent.press(screen.getByText('go'));
+    await fireEvent.press(screen.getByText(/^go$/i));
     expect(screen.getByText('Deleted A')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('undo'));
     expect(undo).toHaveBeenCalledTimes(1);
@@ -29,7 +29,7 @@ describe('Undo snackbar', () => {
   it('commits (hides, never undoes) after 5 seconds', async () => {
     const undo = jest.fn();
     await render(<UndoProvider><Trigger undo={undo} /></UndoProvider>);
-    await fireEvent.press(screen.getByText('go'));
+    await fireEvent.press(screen.getByText(/^go$/i));
     await act(async () => {
       jest.advanceTimersByTime(UNDO_MS - 1);
     });
@@ -50,11 +50,11 @@ describe('Undo snackbar', () => {
         <Trigger undo={second} label="Deleted B" name="two" />
       </UndoProvider>,
     );
-    await fireEvent.press(screen.getByText('one'));
+    await fireEvent.press(screen.getByText(/^one$/i));
     await act(async () => {
       jest.advanceTimersByTime(3000);
     });
-    await fireEvent.press(screen.getByText('two'));
+    await fireEvent.press(screen.getByText(/^two$/i));
     expect(screen.queryByText('Deleted A')).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(3000);

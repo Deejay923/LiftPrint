@@ -13,7 +13,7 @@ import {
   readSleepSessions,
   readVo2Max,
   readWeightHistory,
-} from '../healthConnect';
+} from '../healthConnect.android';
 
 jest.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },

@@ -12,7 +12,7 @@ import type { WatchSessionInput } from '@/db/watchSessions';
 import { isEmulator } from '@/lib/emulator';
 import type { SleepSessionLike } from '@/lib/health';
 
-import type { HeartBucket, HealthRecordType } from './healthConnect';
+import type { HeartBucket, HealthRecordType } from './source/types';
 
 let on = false;
 

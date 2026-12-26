@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { HeartChart } from '@/components/HeartChart';
 import { SleepStagesBar } from '@/components/SleepStagesBar';
 import { Card, Row, T } from '@/components/ui';
-import { readOxygen, readSleepSessions } from '@/health/healthConnect';
+import { readOxygen, readSleepSessions } from '@/health/source';
 import { useHeartBuckets } from '@/hooks/useHeartBuckets';
 import { addDays, parseLocalDate } from '@/lib/dates';
 import { formatNumber, fromKg, type WeightUnit } from '@/lib/units';

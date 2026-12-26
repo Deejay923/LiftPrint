@@ -8,7 +8,7 @@ import {
   type HealthDay,
   type HealthRecordType,
   type HealthStatus,
-} from '@/health/healthConnect';
+} from '@/health/source';
 
 /**
  * Health Connect status and today's data. Read on mount and whenever the app returns to the

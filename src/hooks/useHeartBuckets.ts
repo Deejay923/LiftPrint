@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { readHeartBuckets, type HeartBucket } from '@/health/healthConnect';
+import { readHeartBuckets, type HeartBucket } from '@/health/source';
 
 /**
  * Heart rate buckets for [start, end] (ms), read live from Health Connect: never stored. `null`

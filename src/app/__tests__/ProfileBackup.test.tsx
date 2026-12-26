@@ -64,7 +64,8 @@ describe('Profile › Include photos', () => {
   it('is off by default, and disabled with nothing to include', async () => {
     await show();
     expect(await screen.findByTestId('include-photos-detail')).toHaveTextContent(/no photos/);
-    expect(screen.getByTestId('include-photos').props.disabled).toBe(true);
+    expect(screen.getByTestId('include-photos').props.enabled).toBe(false);
+    expect(screen.getByTestId('include-photos').props.accessibilityState?.disabled).toBe(true);
     await exportVia('Share');
     expect(mockShare).toHaveBeenCalledWith(mockDb, false);
   });

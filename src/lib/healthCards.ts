@@ -4,7 +4,7 @@
  */
 import { TODAY_WAITS, type HealthField } from '@/db/health';
 import type { HealthHubData } from '@/db/healthHub';
-import type { HealthRecordType } from '@/health/healthConnect';
+import type { HealthRecordType } from '@/health/source';
 import { addDays, daysBetween, formatDateLabel, parseLocalDate, toLocalDate } from '@/lib/dates';
 import { formatSleep, healthSummary, type HealthDayValue } from '@/lib/health';
 import { distanceUnitFor, formatNumber, fromKg, metresTo, type WeightUnit } from '@/lib/units';

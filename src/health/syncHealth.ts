@@ -12,7 +12,7 @@ import {
   readWeightHistory,
   type AggregateType,
   type HealthRecordType,
-} from '@/health/healthConnect';
+} from '@/health/source';
 import { addDays, parseLocalDate, toLocalDate } from '@/lib/dates';
 import { latestPerDay, sleepByWakeDate } from '@/lib/health';
 

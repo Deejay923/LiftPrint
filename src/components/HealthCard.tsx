@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { ActiveKcalNote } from '@/components/ActiveKcalNote';
 import { Button, Card, Row, T } from '@/components/ui';
 import { CONNECT_BODY, CONNECT_TITLE, NEEDS_UPDATE } from '@/health/copy';
-import type { HealthDay, HealthStatus } from '@/health/healthConnect';
+import type { HealthDay, HealthStatus } from '@/health/source';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
 import { formatNumber, fromKg, type WeightUnit } from '@/lib/units';
 import { space } from '@/theme';

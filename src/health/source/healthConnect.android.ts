@@ -23,44 +23,33 @@ import {
 } from 'react-native-health-connect';
 import type { RecordResult } from 'react-native-health-connect';
 
-import { parseLocalDate, toLocalDate, addDays } from '@/lib/dates';
+import { addDays, parseLocalDate, toLocalDate } from '@/lib/dates';
 import { logError } from '@/lib/errorLog';
 import { FAKE_TYPES, fakeHealthOn, fakeHeart, fakeOxygen, fakeSessions, fakeSleep } from '@/health/fakeHealth';
 import type { WatchSessionInput } from '@/db/watchSessions';
 import type { SleepSessionLike } from '@/lib/health';
 
-export type HealthRecordType =
-  | 'Steps'
-  | 'ActiveCaloriesBurned'
-  | 'Weight'
-  | 'SleepSession'
-  | 'RestingHeartRate'
-  | 'BodyFat'
-  | 'Vo2Max'
-  | 'Distance'
-  | 'ExerciseSession'
-  | 'HeartRate'
-  | 'OxygenSaturation'
-  | 'LeanBodyMass'
-  | 'BodyWaterMass'
-  | 'BoneMass';
+import {
+  READ_TYPES,
+  dayRange,
+  type AggregateType,
+  type HealthDay,
+  type HealthRecordType,
+  type HealthStatus,
+  type HeartBucket,
+  type LatestWeight,
+} from './types';
 
-export const READ_TYPES: HealthRecordType[] = [
-  'Steps',
-  'ActiveCaloriesBurned',
-  'Weight',
-  'SleepSession',
-  'RestingHeartRate',
-  'BodyFat',
-  'Vo2Max',
-  'Distance',
-  'ExerciseSession',
-  'HeartRate',
-  'OxygenSaturation',
-  'LeanBodyMass',
-  'BodyWaterMass',
-  'BoneMass',
-];
+export {
+  READ_TYPES,
+  dayRange,
+  type AggregateType,
+  type HealthDay,
+  type HealthRecordType,
+  type HealthStatus,
+  type HeartBucket,
+  type LatestWeight,
+};
 
 /**
  * Without this extra permission Health Connect only returns data from the 30 days before the user
@@ -69,34 +58,6 @@ export const READ_TYPES: HealthRecordType[] = [
 const HISTORY_PERMISSION = { accessType: 'read' as const, recordType: 'ReadHealthDataHistory' as const };
 
 const READ_PERMISSIONS = [...READ_TYPES.map((recordType) => ({ accessType: 'read' as const, recordType })), HISTORY_PERMISSION];
-
-export type HealthStatus =
-  /** Not Android, or Health Connect isn't on this phone. */
-  | { kind: 'unavailable' }
-  /** Health Connect is installed but needs an update from the Play Store. */
-  | { kind: 'needs_update' }
-  /** Available; `granted` lists which of our read types the user allowed (may be empty). */
-  | { kind: 'available'; granted: HealthRecordType[]; /** The user allowed reading data older than 30 days. */ history: boolean };
-
-export interface LatestWeight {
-  kg: number;
-  /** ISO timestamp of the measurement. */
-  time: string;
-}
-
-export interface HealthDay {
-  /** null = no permission or no data source. */
-  steps: number | null;
-  activeKcal: number | null;
-  weight: LatestWeight | null;
-}
-
-/** Start and end of a local calendar day as ISO strings (DST-safe: uses local midnights). */
-export function dayRange(localDate: string): { startTime: string; endTime: string } {
-  const start = parseLocalDate(localDate);
-  const end = parseLocalDate(addDays(localDate, 1));
-  return { startTime: start.toISOString(), endTime: end.toISOString() };
-}
 
 export function grantedReadTypes(granted: { accessType?: string; recordType?: string }[]): HealthRecordType[] {
   return READ_TYPES.filter((t) => granted.some((p) => p.accessType === 'read' && p.recordType === t));
@@ -247,14 +208,6 @@ export async function readExerciseSessions(since: Date, now = new Date()): Promi
   );
 }
 
-export interface HeartBucket {
-  /** Start of the bucket (ISO). */
-  time: string;
-  min: number;
-  avg: number;
-  max: number;
-}
-
 /**
  * Heart rate between two instants in buckets of `minutes`, from Health Connect's own aggregate (min,
  * average, max per bucket). Never raw samples: a watch writes thousands a day. Empty when there's none.
@@ -289,8 +242,6 @@ export async function readOxygen(start: Date, end: Date): Promise<{ value: numbe
   );
   return records && records.records.map((r) => ({ value: r.percentage, time: r.time }));
 }
-
-export type AggregateType = 'Steps' | 'ActiveCaloriesBurned' | 'RestingHeartRate' | 'Distance';
 
 /** The value out of one day's aggregate, or null when the day has none (Health Connect answers 0 for "nothing"). */
 function aggregateValue(type: AggregateType, result: any): number | null {

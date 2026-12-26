@@ -637,7 +637,7 @@ async function resolveBodyweight(db: Parameters<typeof repo.latestBodyweightKg>[
   if (Platform.OS !== 'android') return null;
   try {
     // Loaded lazily: the native module only exists in the Android build.
-    const { readLatestWeight } = await import('@/health/healthConnect');
+    const { readLatestWeight } = await import('@/health/source');
     return (await readLatestWeight())?.kg ?? null;
   } catch {
     return null;

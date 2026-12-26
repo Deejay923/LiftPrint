@@ -6,7 +6,7 @@ import { ExperiencePicker } from '@/components/ExperiencePicker';
 import { formatHealthWeight } from '@/components/HealthCard';
 import { Button, Card, Field, Row, Segmented, T } from '@/components/ui';
 import type { Settings } from '@/db/settings';
-import type { LatestWeight } from '@/health/healthConnect';
+import type { LatestWeight } from '@/health/source';
 import {
   ACTIVITY_LABEL,
   closestPace,

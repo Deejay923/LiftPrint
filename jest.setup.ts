@@ -35,3 +35,23 @@ jest.mock('react-native-reanimated', () => {
     useComposedEventHandler: () => undefined,
   };
 });
+
+// Under defaultPlatform: 'android', Jest resolves NotificationChannelManager.native.js, which loads native modules jest-expo does not mock.
+jest.mock('expo-notifications/build/NotificationChannelManager', () => ({
+  __esModule: true,
+  default: {
+    getNotificationChannelAsync: jest.fn(async () => null),
+    getNotificationChannelsAsync: jest.fn(async () => []),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    deleteNotificationChannelAsync: jest.fn(async () => undefined),
+  },
+}));
+jest.mock('expo-notifications/build/NotificationChannelGroupManager', () => ({
+  __esModule: true,
+  default: {
+    getNotificationChannelGroupAsync: jest.fn(async () => null),
+    getNotificationChannelGroupsAsync: jest.fn(async () => []),
+    setNotificationChannelGroupAsync: jest.fn(async () => null),
+    deleteNotificationChannelGroupAsync: jest.fn(async () => undefined),
+  },
+}));

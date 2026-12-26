@@ -11,7 +11,7 @@ import { TabTitle } from '@/components/TabTitle';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { firstHealthDate, type HealthHubData } from '@/db/healthHub';
 import { CONNECT_BODY, CONNECT_TITLE, HEALTH_FRESHNESS, NEEDS_UPDATE, PLAY_STORE_URL } from '@/health/copy';
-import { READ_TYPES } from '@/health/healthConnect';
+import { SUPPORTED_TYPES } from '@/health/source';
 import { useHealthOnFocus } from '@/health/HealthContext';
 import { useHealthHub } from '@/hooks/useHealthHub';
 import { formatDateLabel, toLocalDate } from '@/lib/dates';
@@ -92,7 +92,7 @@ export default function Health() {
         </Card>
       ) : (
         <>
-          {!settings.healthMoreAsked && READ_TYPES.some((t) => !health.granted.includes(t)) ? (
+          {!settings.healthMoreAsked && SUPPORTED_TYPES.some((t) => !health.granted.includes(t)) ? (
             <Card testID="health-more">
               <T weight="600">More data available</T>
               <T muted>

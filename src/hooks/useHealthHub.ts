@@ -6,7 +6,7 @@ import { toLocalDate } from '@/lib/dates';
 import type { LiveDay } from '@/lib/healthCards';
 import { useTabLoad } from '@/hooks/useTabLoad';
 import { weightEvents } from '@/state/events';
-import type { HealthDay } from '@/health/healthConnect';
+import type { HealthDay } from '@/health/source';
 
 /**
  * One day's stored health data, re-read on focus and when a sync or a weigh-in changes it. `data` is

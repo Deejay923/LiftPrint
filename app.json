@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.dj923.fitnessapp"
+      "bundleIdentifier": "com.deejay.liftprint"
     },
     "android": {
       "package": "com.dj923.fitnessapp",

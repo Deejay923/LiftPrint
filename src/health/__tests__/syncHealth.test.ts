@@ -5,13 +5,13 @@ import { healthDays } from '@/db/health';
 import { migrateDb } from '@/db/schema';
 import { createTestDb } from '@/test/nodeDb';
 
-import * as hc from '../healthConnect';
+import * as hc from '../source';
 import { syncHealthType } from '../syncHealth';
 
 jest.mock('@/lib/id', () => ({
   newId: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID(),
 }));
-jest.mock('../healthConnect', () => ({
+jest.mock('../source', () => ({
   readWeightHistory: jest.fn(),
   readDailyAggregates: jest.fn(),
   readSleepSessions: jest.fn(),
