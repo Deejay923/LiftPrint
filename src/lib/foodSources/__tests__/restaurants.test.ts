@@ -225,3 +225,71 @@ describe('restaurantSuspect', () => {
     expect(restaurantSuspect(row(900, 45, 89, 368), 'official')).toBe(false);
   });
 });
+
+describe('bundled restaurant search', () => {
+  const { join } = require('node:path') as { join: (...p: string[]) => string };
+  const { BUNDLE_FILE } = require('../bundleAsset') as { BUNDLE_FILE: string };
+  const raw = new DatabaseSync(join(process.cwd(), 'assets', BUNDLE_FILE), { readOnly: true });
+  const db = {
+    getAllAsync: async (sql: string, ...p: unknown[]) =>
+      raw.prepare(sql).all(...((Array.isArray(p[0]) ? p[0] : p) as string[])).map((r: object) => ({ ...r })),
+  } as unknown as Parameters<typeof searchRestaurants>[0];
+
+  afterAll(() => raw.close());
+
+  it('"wendys baconator" returns Baconator first', async () => {
+    const r = await searchRestaurants(db, 'wendys baconator');
+    expect(r.chain?.slug).toBe('wendys');
+    expect(r.foods[0]?.name).toBe('Baconator');
+  });
+
+  it('"popeyes chicken sandwich" returns a Chicken Sandwich first', async () => {
+    const r = await searchRestaurants(db, 'popeyes chicken sandwich');
+    expect(r.chain?.slug).toBe('popeyes');
+    expect(r.foods[0]?.name).toMatch(/^Chicken Sandwich/i);
+  });
+
+  it('"dutch" does not match dutch-bros', async () => {
+    const r = await searchRestaurants(db, 'dutch');
+    expect(r.chain).toBeNull();
+  });
+
+  it('"arbys sweet tea" returns Brewed Sweet Tea, Large', async () => {
+    const r = await searchRestaurants(db, 'arbys sweet tea');
+    expect(r.chain?.slug).toBe('arbys');
+    expect(r.foods.some((f) => f.name === 'Brewed Sweet Tea, Large')).toBe(true);
+  });
+
+  it('"culvers butterburger" returns a ButterBurger first', async () => {
+    const r = await searchRestaurants(db, 'culvers butterburger');
+    expect(r.chain?.slug).toBe('culvers');
+    expect(r.foods[0]?.name).toMatch(/^ButterBurger/i);
+  });
+
+  it('"in n out double double" returns Double-Double with Onion first', async () => {
+    const r = await searchRestaurants(db, 'in n out double double');
+    expect(r.chain?.slug).toBe('in-n-out');
+    expect(r.foods[0]?.name).toMatch(/^Double-Double/i);
+  });
+
+  it('"olive garden chicken alfredo" returns Chicken Alfredo in top 3', async () => {
+    const r = await searchRestaurants(db, 'olive garden chicken alfredo');
+    expect(r.chain?.slug).toBe('olive-garden');
+    expect(r.foods.slice(0, 3).some((f) => /^Chicken Alfredo \(/i.test(f.name) && !/, Add /i.test(f.name))).toBe(true);
+  });
+
+  it('"firehouse subs hook ladder" returns Hook & Ladder first', async () => {
+    const r = await searchRestaurants(db, 'firehouse subs hook ladder');
+    expect(r.chain?.slug).toBe('firehouse-subs');
+    expect(r.foods[0]?.name).toMatch(/^Hook & Ladder/i);
+  });
+
+  it('has no garbled regex capture tokens in official restaurant names', () => {
+    const bad = raw
+      .prepare(
+        "SELECT f.name FROM restaurant_foods f JOIN restaurant_chains c ON c.slug = f.chain WHERE c.origin = 'official' AND f.name GLOB '*$[0-9]*'",
+      )
+      .all() as { name: string }[];
+    expect(bad).toEqual([]);
+  });
+});

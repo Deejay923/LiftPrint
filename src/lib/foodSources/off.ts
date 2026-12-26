@@ -12,15 +12,18 @@
  *  - `brands` is "A, B" in the product API and an array (sometimes "xx:Name") in search hits.
  * Limits: 10 searches/min and 15 product reads/min per IP; going over risks a ban.
  */
+import Constants from 'expo-constants';
+
 import { isValidBarcode } from '../barcode';
 import { MAX_KCAL_PER_100, looksWrong } from '../foodQuality';
 import { legacyServingId } from '../nutrition';
 
-import { OFF_USER_AGENT, getJson } from './http';
+import { getJson } from './http';
 import { createLimiter } from './limiter';
 import { num } from './text';
 import { FoodSourceError, SOURCE_LABEL, type FoodSource, type OnlineFood } from './types';
 
+const OFF_USER_AGENT = `LiftPrint/${Constants.expoConfig?.version ?? '1.0'} (personal, non-commercial)`;
 const HEADERS = { 'User-Agent': OFF_USER_AGENT };
 const FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity,quantity,product_quantity_unit';
 

@@ -1,8 +1,5 @@
-import Constants from 'expo-constants';
-
 import { FoodSourceError } from './types';
 
-export const OFF_USER_AGENT = `LiftPrint/${Constants.expoConfig?.version ?? '1.0'} (personal, non-commercial)`;
 export const TIMEOUT_MS = 8000;
 
 /** GET JSON with a timeout; maps failures to FoodSourceError so screens can explain them. */

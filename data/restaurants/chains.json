@@ -18,7 +18,18 @@
       "applebees"
     ],
     "menustat": "Applebee's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/applebees/menu/premium",
+    "retrieved": "2026-12-21",
+    "method": "html",
+    "spot_checked": [
+      "Bacon Cheeseburger Wonton Tacos",
+      "Strawberry Balsamic Chicken Salad",
+      "Waffle Fries Basket",
+      "Mango Iced Tea",
+      "Tropicana Pink Lemonade (To Go)"
+    ],
+    "notes": "Skipped LTOs, kids, alcohol, catering, dirty fountain toppings, and non-top drinks."
   },
   {
     "slug": "arbys",
@@ -27,7 +38,18 @@
       "arbys"
     ],
     "menustat": "Arby's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/arbys/menu/premium",
+    "retrieved": "2026-11-19",
+    "method": "html",
+    "spot_checked": [
+      "Classic Beef 'n Cheddar",
+      "Classic Roast Beef",
+      "Double Roast Beef",
+      "Double Beef 'n Cheddar",
+      "Classic French Dip & Swiss/Au Jus"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "auntie-annes",
@@ -71,7 +93,18 @@
       "bojangles'"
     ],
     "menustat": "Bojangles",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/bojangles/menu/premium",
+    "retrieved": "2025-05-22",
+    "method": "html",
+    "spot_checked": [
+      "Add American Cheese",
+      "Cinnamon Twist",
+      "Seasoned Fries, Medium",
+      "Diet Pepsi (22 oz), Regular",
+      "Unsweetened Iced Tea (32 oz), Large"
+    ],
+    "notes": "Skipped kids, picnic sides, half-gallon teas, and non-top drinks; 1 row dropped for 4/4/9."
   },
   {
     "slug": "bonefish-grill",
@@ -119,8 +152,18 @@
       "b dubs"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found on Nutritionix. Skipped kids, alcohol, mixers, party menu, and non-top drinks; 6 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/buffalo-wild-wings/menu/premium",
+    "retrieved": "2025-08-22",
+    "method": "html",
+    "spot_checked": [
+      "Bleu Cheese Dressing, Large",
+      "Asian Zing Cauliflower Wings",
+      "Chicken Parm Melt",
+      "Crispy Buffalo Chicken Salad with Bleu Cheese Dressing",
+      "Strawberry Lemonade"
+    ]
   },
   {
     "slug": "burger-king",
@@ -191,8 +234,18 @@
     "name": "Cava",
     "aliases": [],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found at /cava-grill. Skipped kids meals, CA lemonade dupes, and non-top drinks; 1 row dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/cava-grill/menu/premium",
+    "retrieved": "2025-11-13",
+    "method": "html",
+    "spot_checked": [
+      "Chicken & Rice Bowl",
+      "SplendidGreens Base",
+      "Shredded Romaine Topping",
+      "Side Pita",
+      "Sweet Tea, Small (16 oz)"
+    ]
   },
   {
     "slug": "checkers",
@@ -312,8 +365,18 @@
     "name": "Cracker Barrel",
     "aliases": [],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found on Nutritionix. Skipped kids, alcohol, and family meal baskets; 2 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/cracker-barrel/menu/premium",
+    "retrieved": "2026-11-17",
+    "method": "html",
+    "spot_checked": [
+      "Build Your Own Homestyle Breakfast",
+      "Sawmill Gravy: 10 oz.",
+      "Fresh Seasonal Fruit",
+      "Dill Pickle Ranch, Entree Salad Portion",
+      "Peach Cobbler"
+    ]
   },
   {
     "slug": "culvers",
@@ -322,7 +385,18 @@
       "culvers"
     ],
     "menustat": "Culver's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/culvers/menu/premium",
+    "retrieved": "2026-12-17",
+    "method": "html",
+    "spot_checked": [
+      "ButterBurger, Double",
+      "Create Your Own Dish, 2 Scoop",
+      "Chopped Steak Dinner",
+      "Wild and Brown Rice with Chicken Soup, Large",
+      "Yellow Mustard Packet"
+    ],
+    "notes": "Skipped kids meals, value baskets, and preview LTOs."
   },
   {
     "slug": "dairy-queen",
@@ -331,14 +405,36 @@
       "dq"
     ],
     "menustat": "Dairy Queen",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/dairy-queen/menu/premium",
+    "retrieved": "2026-11-30",
+    "method": "html",
+    "spot_checked": [
+      "Butterfinger Blizzard, Large",
+      "Butterfinger Blizzard, Medium",
+      "Butterfinger Blizzard, Small",
+      "Choco Brownie Extreme Blizzard, Large",
+      "Choco Brownie Extreme Blizzard, Medium"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "del-taco",
     "name": "Del Taco",
     "aliases": [],
     "menustat": "Del Taco",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/del-taco/menu/premium",
+    "retrieved": "2025-06-05",
+    "method": "html",
+    "spot_checked": [
+      "Beer Battered Fish Taco",
+      "Epic Carne Asada Steak Loaded Queso Burrito",
+      "Breakfast Burrito (Egg & Cheese)",
+      "Iced Coffee (Regular)",
+      "Sprite (Regular)"
+    ],
+    "notes": "Skipped non-top fountain drinks."
   },
   {
     "slug": "dennys",
@@ -347,7 +443,18 @@
       "dennys"
     ],
     "menustat": "Denny's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/dennys/menu/premium",
+    "retrieved": "2025-02-26",
+    "method": "html",
+    "spot_checked": [
+      "Balsamic Vinaigrette, Low-Fat 1.5 oz",
+      "Mango Smoothie",
+      "Build Your Own Omelette, Bacon",
+      "Mama's Fried Chicken House Salad",
+      "Dinner Sides, Whole Grain Rice"
+    ],
+    "notes": "Skipped 55+ and kids menus; 2 rows dropped for 4/4/9."
   },
   {
     "slug": "dickeys-barbeque-pit",
@@ -387,18 +494,38 @@
       "dd"
     ],
     "menustat": "Dunkin' Donuts",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/dunkin/menu/premium",
+    "retrieved": "2026-12-03",
+    "method": "html",
+    "spot_checked": [
+      "Avocado Toast",
+      "Everything Bagel",
+      "Cinnamon Raisin Bagel",
+      "Bacon Topped Avocado Toast",
+      "Avocado Spread"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "dutch-bros",
     "name": "Dutch Bros",
     "aliases": [
-      "dutch bros coffee",
-      "dutch"
+      "dutch bros coffee"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found at /dutch-bros-coffee. Kept \"dutch bros coffee\" alias only; 3 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/dutch-bros-coffee/menu/premium",
+    "retrieved": "2025-05-02",
+    "method": "html",
+    "spot_checked": [
+      "9-1-1, Hot, Large",
+      "Electric Berry Rebel, Blended, Large",
+      "Chocolate Shake, Blended, Medium",
+      "Paris Black Tea, Hot, Small",
+      "Sausage, Egg and Cheese Sandwich"
+    ]
   },
   {
     "slug": "einstein-bros",
@@ -433,7 +560,18 @@
       "firehouse"
     ],
     "menustat": "Firehouse Subs",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/firehouse-subs/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Cajun Chicken - Large",
+      "Lay's Kettle Cooked 40% Less Fat Original",
+      "Spicy Mustard (Medium sub)",
+      "FUZE Diet Peach Tea (22 oz)",
+      "vitaminwater tropical-C (44 oz)"
+    ],
+    "notes": "Skipped kids, catering, boxed lunches, freestyle flavor add-ins, and non-top drinks; kept size labels for sub components and drinks (528 items). 6 rows dropped for 4/4/9."
   },
   {
     "slug": "five-guys",
@@ -442,7 +580,18 @@
       "5 guys"
     ],
     "menustat": "Five Guys",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/five-guys/menu/premium",
+    "retrieved": "2025-06-06",
+    "method": "html",
+    "spot_checked": [
+      "Bacon (2 Pieces)",
+      "Hot Dog",
+      "Bun",
+      "Large, Five Guys Style",
+      "Large, Cajun Style"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "friendlys",
@@ -511,7 +660,18 @@
     "name": "IHOP",
     "aliases": [],
     "menustat": "IHOP",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/ihop/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "(3) Original Buttermilk Pancakes",
+      "Chicken Biscuit Sandwich",
+      "(2) Bacon Strips",
+      "Diet Pepsi (X-Large)",
+      "Strawberry Syrup"
+    ],
+    "notes": "Skipped LTOs, Build Your Combo, kids, 55+, family feasts, catering, and non-top drinks."
   },
   {
     "slug": "in-n-out",
@@ -521,7 +681,18 @@
       "innout"
     ],
     "menustat": "In-N-Out Burger",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/in-n-out-burger/menu/premium",
+    "retrieved": "2024-01-05",
+    "method": "html",
+    "spot_checked": [
+      "Hamburger with Onion",
+      "Chocolate Shake",
+      "Diet Coke (With Ice), Small",
+      "Minute Maid Light Lemonade (With Ice), Medium",
+      "Sweet Tea (With Ice), X-Large"
+    ],
+    "notes": "Skipped without-ice drink duplicates and non-top sodas."
   },
   {
     "slug": "jack-in-the-box",
@@ -530,7 +701,18 @@
       "jitb"
     ],
     "menustat": "Jack in the Box",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/jack-in-the-box/menu/premium",
+    "retrieved": "2026-11-17",
+    "method": "html",
+    "spot_checked": [
+      "Bacon & Swiss Buttery Jack",
+      "Better for You, Jr. Jumbo Jack",
+      "Better for You, Garden Salad with Grilled Chicken",
+      "Better for You, Teriyaki Grilled Chicken Bowl",
+      "Better for You, Teriyaki Grilled Chicken Bowl (Brown Rice)"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "jamba-juice",
@@ -558,7 +740,18 @@
       "jm"
     ],
     "menustat": "Jersey Mike's Subs",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/jersey-mikes-subs/menu/premium",
+    "retrieved": "2025-09-17",
+    "method": "html",
+    "spot_checked": [
+      "#1 BLT, Bowl",
+      "#1 BLT, Seeded Italian Bread, Regular",
+      "#1 BLT, Seeded Italian Bread, Mini",
+      "#1 BLT, Seeded Italian Bread, Giant",
+      "#2 Jersey Shore's Favorite, Bowl"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "jimmy-johns",
@@ -568,7 +761,18 @@
       "jj"
     ],
     "menustat": "Jimmy John's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/jimmy-johns/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Chicken Bacon Ranch (8\")",
+      "Chicken Bacon Ranch (16\")",
+      "Ham & Three Cheese Melt (8\")",
+      "Ham & Three Cheese Melt (16\")",
+      "Roast Beef & Cheddar (8\")"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "joes-crab-shack",
@@ -586,7 +790,18 @@
       "kentucky fried chicken"
     ],
     "menustat": "KFC",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/kfc/menu/premium",
+    "retrieved": "2026-11-30",
+    "method": "html",
+    "spot_checked": [
+      "Original Recipe Chicken Breast",
+      "Original Recipe Chicken Drumstick",
+      "Original Recipe Chicken Thigh",
+      "Extra Crispy Chicken Breast",
+      "Original Recipe Chicken Whole Wing"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "krispy-kreme",
@@ -595,7 +810,18 @@
       "kk"
     ],
     "menustat": "Krispy Kreme",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/krispy-kreme/menu/premium",
+    "retrieved": "2025-03-07",
+    "method": "html",
+    "spot_checked": [
+      "Blue Raspberry Slush Doughnut",
+      "Classic Brewed Coffee, 16 fl oz",
+      "Caramel Iced Coffee, 32 fl oz",
+      "Vanilla Iced Coffee, 20 fl oz",
+      "Ghirardelli Hot Chocolate, 20 fl oz"
+    ],
+    "notes": "Skipped Brew Box catering and 24 ct doughnut dots."
   },
   {
     "slug": "krystal",
@@ -612,7 +838,18 @@
       "lc"
     ],
     "menustat": "Little Caesars",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/little-caesars-pizza/menu/premium",
+    "retrieved": "2026-10-21",
+    "method": "html",
+    "spot_checked": [
+      "Large ExtraMostBestest Pizzas, Cheese",
+      "Detroit-Style Deep Dish Pizzas, Cheese",
+      "Caesar Dips, Butter Garlic Flavor",
+      "Custom Round Pizza, Add Pepperoni",
+      "Detroit-Style Deep Dish Specialty Pizza, Base Pizza"
+    ],
+    "notes": "Skipped Crazy Combo; 3 rows dropped for 4/4/9."
   },
   {
     "slug": "long-john-silvers",
@@ -693,7 +930,18 @@
       "moes"
     ],
     "menustat": "Moe's Southwest Grill",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/moes-southwest-grill/menu/premium",
+    "retrieved": "2024-08-21",
+    "method": "html",
+    "spot_checked": [
+      "Burritos, 12\" Flour Tortilla",
+      "Bowls, Chipotle Ranch",
+      "Quesadillas, Diced Onions",
+      "Nachos, Grilled Peppers",
+      "Desserts, Chocolate Chunk Cookie"
+    ],
+    "notes": "Build-your-own ingredient rows; skipped kids; 3 rows dropped for 4/4/9."
   },
   {
     "slug": "nazs-halal",
@@ -730,7 +978,18 @@
       "og"
     ],
     "menustat": "Olive Garden",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/olive-garden/menu/premium",
+    "retrieved": "2025-07-07",
+    "method": "html",
+    "spot_checked": [
+      "Calamari",
+      "Crispy Chicken Fritta",
+      "Fettuccine Alfredo",
+      "Chocolate Lasagna",
+      "Zuppa Toscana (Per One Serving, Serves Two)"
+    ],
+    "notes": "Skipped kids, alcohol, catering, gluten-sensitive duplicates, and non-top drinks."
   },
   {
     "slug": "on-the-border",
@@ -806,7 +1065,18 @@
       "papa johns"
     ],
     "menustat": "Papa John's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/papa-johns/menu/premium",
+    "retrieved": "2024-12-18",
+    "method": "html",
+    "spot_checked": [
+      "BBQ Chicken Bacon Pizza, Epic Stuffed Crust",
+      "Pepperoni Pizza, Original Crust, Pizza for One",
+      "Italian Papadia",
+      "Dipping Sauce, Cheesy Burger Sauce",
+      "Starbucks Refreshers Strawberry Lemonade, 12 Oz"
+    ],
+    "notes": "Skipped Individual Ingredients and 2L/non-top drinks; 5 rows dropped for 4/4/9."
   },
   {
     "slug": "papa-murphys",
@@ -862,7 +1132,18 @@
       "popeye's"
     ],
     "menustat": "Popeyes",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/popeyes/menu/premium",
+    "retrieved": "2026-11-18",
+    "method": "html",
+    "spot_checked": [
+      "Chicken Sandwich, Classic",
+      "Chicken Sandwich, Spicy",
+      "Breast (Each)",
+      "Leg (Each)",
+      "Thigh (Each)"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "potbelly-sandwich-shop",
@@ -906,8 +1187,18 @@
       "raising canes"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed.",
+    "source_url": "https://www.nutritionix.com/raising-canes/menu/premium",
+    "retrieved": "2025-10-14",
+    "method": "html",
+    "spot_checked": [
+      "Cane's Sauce",
+      "Chicken Finger",
+      "Chicken Sandwich",
+      "Coleslaw",
+      "Crinkle-Cut Fries"
+    ]
   },
   {
     "slug": "red-lobster",
@@ -921,7 +1212,18 @@
     "name": "Red Robin",
     "aliases": [],
     "menustat": "Red Robin",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/red-robin/menu/premium",
+    "retrieved": "2024-07-29",
+    "method": "html",
+    "spot_checked": [
+      "Banzai Sauce with Pineapple Ring",
+      "Banzai",
+      "Chicken Tortilla Soup, Bowl (Select Locations Only)",
+      "Red's Pickle Relish",
+      "Mountain High Mudd Pie"
+    ],
+    "notes": "Skipped alcohol, boozy shakes, kids, and non-top drinks; 5 rows dropped for 4/4/9."
   },
   {
     "slug": "romanos-macaroni-grill",
@@ -962,15 +1264,36 @@
       "shack"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found on Nutritionix. Skipped alcohol and combo meals; 2 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/shake-shack/menu/premium",
+    "retrieved": "2025-04-22",
+    "method": "html",
+    "spot_checked": [
+      "American Cheese",
+      "Shack Stack",
+      "Wake Up Shack",
+      "Coke, Small",
+      "Strawberry Lemonade, Small"
+    ]
   },
   {
     "slug": "sheetz",
     "name": "Sheetz",
     "aliases": [],
     "menustat": "Sheetz",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/sheetz/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Vanilla Nitro Cold Brew - Large",
+      "Ketchup",
+      "Pickle Chips",
+      "MTO Frozen Latte - Regular (with 2%,Skim Milk)",
+      "Frozen Uncarbonated Yellow Marshmallow Beverage - Regular"
+    ],
+    "notes": "Skipped duplicate MTO/SBC grab-bag sections and non-top Fizz City sodas; 12 rows dropped for 4/4/9."
   },
   {
     "slug": "sonic",
@@ -1050,8 +1373,18 @@
       "sg"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found on Nutritionix. Skipped kids meals; 3 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/sweetgreen/menu/premium",
+    "retrieved": "2025-02-28",
+    "method": "html",
+    "spot_checked": [
+      "BBQ Chicken Salad",
+      "Siete Green Goddess Ranch Potato Chips",
+      "Wild Rice",
+      "Caramelized Garlic Steak",
+      "Super Green Goddess"
+    ]
   },
   {
     "slug": "taco-bell",
@@ -1130,8 +1463,18 @@
       "cheesecake factory"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found at /cheesecake-factory. Skipped alcohol, HI/PR/UT regional items, kids, happy hour, and gluten-free duplicates; 2 rows dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/cheesecake-factory/menu/premium",
+    "retrieved": "2026-08-13",
+    "method": "html",
+    "spot_checked": [
+      "Zero Proof Mojito",
+      "Blue Cheese Dressing",
+      "Grilled Branzino",
+      "Lemon Meringue Cheesecake",
+      "SkinnyLicious Tuscan Chicken"
+    ]
   },
   {
     "slug": "tim-hortons",
@@ -1141,7 +1484,18 @@
       "tims"
     ],
     "menustat": "Tim Hortons",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/tim-hortons/menu/premium",
+    "retrieved": "2026-06-15",
+    "method": "html",
+    "spot_checked": [
+      "Buffalo Football Donut",
+      "Decaf Coffee, Large",
+      "Frozen Hot Chocolate, Small",
+      "Vanilla Iced Coffee, Medium",
+      "Wild Blueberry Muffin"
+    ],
+    "notes": "22 rows dropped for 4/4/9 (several donuts and flavored lattes)."
   },
   {
     "slug": "tropical-smoothie-cafe",
@@ -1150,15 +1504,36 @@
       "tropical smoothie"
     ],
     "menustat": null,
-    "status": "unavailable",
-    "notes": "Not in MenuStat 2018; official data not collected yet."
+    "status": "official",
+    "notes": "Previously unavailable; found on Nutritionix. Skipped kids and LTOs; 1 row dropped for 4/4/9.",
+    "source_url": "https://www.nutritionix.com/tropical-smoothie-cafe/menu/premium",
+    "retrieved": "2026-12-08",
+    "method": "html",
+    "spot_checked": [
+      "Acai Berry Boost Smoothie",
+      "Sunshine Smoothie Smoothie",
+      "Chia Oatmeal",
+      "Hummus Veggie Wrap",
+      "Snickerdoodle Cookie"
+    ]
   },
   {
     "slug": "wawa",
     "name": "Wawa",
     "aliases": [],
     "menustat": "Wawa",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/wawa/menu/premium",
+    "retrieved": "2026-12-11",
+    "method": "html",
+    "spot_checked": [
+      "Buttery Caramel Cream Hot Latte, 12 oz",
+      "Sweet Cream Cold Brew, 16 oz",
+      "Mango Pineapple Smoothie with Milk, 16 oz",
+      "Honey Hot Crispy Chicken Sandwich",
+      "Southwest Burger, Double"
+    ],
+    "notes": "Skipped Create Your Own shells and kids meals; 53 rows dropped for 4/4/9 (mostly Recharger drinks). Note: hoagie rows are fillings only — roll is listed separately."
   },
   {
     "slug": "wendys",
@@ -1167,7 +1542,18 @@
       "wendys"
     ],
     "menustat": "Wendy's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/wendys/menu/premium",
+    "retrieved": "2026-10-21",
+    "method": "html",
+    "spot_checked": [
+      "Baconator",
+      "Dave's Single",
+      "Big Bacon Classic",
+      "Bacon Double Stack",
+      "Dave's Double"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "whataburger",
@@ -1176,7 +1562,18 @@
       "whata"
     ],
     "menustat": "Whataburger",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/whataburger/menu/premium",
+    "retrieved": "2024-10-08",
+    "method": "html",
+    "spot_checked": [
+      "#1 Whataburger",
+      "#2 Double Meat Whataburger",
+      "#3 Triple Meat Whataburger",
+      "#4 Jalapeno & Cheese Whataburger",
+      "#5 Bacon & Cheese Whataburger"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "white-castle",
@@ -1190,7 +1587,18 @@
     "name": "Wingstop",
     "aliases": [],
     "menustat": "Wingstop",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/wingstop/menu/premium",
+    "retrieved": "2025-03-24",
+    "method": "html",
+    "spot_checked": [
+      "Classic (Bone-In) Wings, Lemon Pepper",
+      "Classic (Bone-In) Wings, Garlic Parm",
+      "Classic (Bone-In) Wings, Cajun",
+      "Classic (Bone-In) Wings, Hawaiian",
+      "Classic (Bone-In) Wings, Atomic"
+    ],
+    "notes": "Nutritionix menu page (the chain's published data; the user chose this source 2026-12-14). retrieved = the page's \"Last Updated\" date. Script: scripts/restaurants/nutritionix.mts. Rows whose kcal contradicts 4/4/9 are dropped, not fixed."
   },
   {
     "slug": "yard-house",
@@ -1206,6 +1614,17 @@
       "zaxbys"
     ],
     "menustat": "Zaxby's",
-    "status": "menustat-only"
+    "status": "official",
+    "source_url": "https://www.nutritionix.com/zaxbys/menu/premium",
+    "retrieved": "2025-06-27",
+    "method": "html",
+    "spot_checked": [
+      "The Fried Asian Zensation Zalad",
+      "Chicken Finger (No Sauce), 5 Each",
+      "Handcrafted Strawberry Milkshake",
+      "Fried White Cheddar Bites",
+      "Sweet Tea, Small"
+    ],
+    "notes": "Skipped Most Popular combos, kids meals, catering, and non-top drinks."
   }
 ]
