@@ -8,6 +8,7 @@ import { DEFAULT_WEEKLY_TARGETS, mergeWeeklyTargets, type WeeklyTargets } from '
 import type { WeightUnit } from '@/lib/units';
 
 import { recordGoals } from './goals';
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export interface Settings {
@@ -142,7 +143,7 @@ export async function loadSettings(db: Db): Promise<Settings> {
 
 export async function saveSettings(db: Db, patch: Partial<Settings>): Promise<void> {
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const [key, value] of Object.entries(patch)) {
       if (!(KEYS as string[]).includes(key)) continue;
       await db.runAsync(

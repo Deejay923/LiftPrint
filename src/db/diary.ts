@@ -8,6 +8,7 @@ import { snapshotOf } from '@/lib/foodItems';
 import { scaleEntry, sumNutrients, unitOptions, type Nutrients } from '@/lib/nutrition';
 
 import { getFood, touchFood, type Food } from './foods';
+import { runInTransaction } from './tx';
 import type { Db, MealType } from './types';
 
 /** What an entry holds besides where it sits: shared with saved-meal items. */
@@ -94,7 +95,7 @@ export async function addFoodEntry(
   const { date, meal, food, quantity, unit } = args;
   const snapshot = snapshotOf(food, quantity, unit);
   let id = '';
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     [id] = await appendEntries(db, date, meal, [snapshot]);
     await touchFood(db, food.id, quantity, unit);
   });
@@ -162,7 +163,7 @@ export async function updateEntry(
     next = scaleEntry(e, quantity);
   }
   const meal = patch.meal ?? e.meal;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       `UPDATE diary_entries SET meal = ?, position = ?, quantity = ?, unit = ?, unit_label = ?, amount = ?,
          kcal = ?, protein = ?, carbs = ?, fat = ?, fiber = ?, updated_at = ? WHERE id = ?`,
@@ -190,7 +191,7 @@ export async function copyMealEntries(db: Db, fromDate: string, fromMeal: MealTy
   );
   if (rows.length === 0) return [];
   let ids: string[] = [];
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     ids = await appendEntries(db, toDate, toMeal, rows);
   });
   return ids;

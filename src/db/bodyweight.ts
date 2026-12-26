@@ -3,6 +3,7 @@ import { latestPerDay } from '@/lib/health';
 import { newId } from '@/lib/id';
 import type { WeightUnit } from '@/lib/units';
 
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export type WeighInSource = 'app' | 'health_connect';
@@ -92,7 +93,7 @@ export async function importHealthWeights(db: Db, records: readonly HealthWeight
   if (perDay.size === 0) return 0;
   const dates = [...perDay.keys()].sort();
   let changed = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // Two lookups for the whole import, not two per day: a full Health Connect history is years long.
     const rows = await db.getAllAsync<{ date: string; source: string; weight_kg: number }>(
       `SELECT date, source, weight_kg FROM body_weights WHERE date >= ? AND date <= ?`,

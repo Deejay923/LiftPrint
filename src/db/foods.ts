@@ -11,6 +11,7 @@ import { matchesSearch } from '@/lib/search';
 
 import type { OnlineFood } from '@/lib/foodSources/types';
 
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export interface FoodRow {
@@ -204,7 +205,7 @@ export async function reapplyFoodToEntries(db: Db, id: string): Promise<{ update
   let updated = 0;
   let skipped = 0;
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const e of entries) {
       if (!e.unit || !keys.has(e.unit)) {
         skipped++;

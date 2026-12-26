@@ -1,5 +1,6 @@
 import { nowIso } from '@/lib/dates';
 
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 /** The daily values kept per local day. All nullable: null = no data, never 0. */
@@ -41,7 +42,7 @@ export async function upsertHealthDays(db: Db, field: HealthField | ExtraField, 
     .sort();
   if (dates.length === 0) return 0;
   let changed = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const rows = await db.getAllAsync<{ date: string; v: number | null }>(
       `SELECT date, ${field} AS v FROM health_days WHERE date >= ? AND date <= ?`,
       dates[0],
@@ -90,7 +91,7 @@ export async function importedHealthCount(db: Db): Promise<{ days: number; weigh
  * Only meant for when access is off: a sync with access on reads it all again.
  */
 export async function deleteImportedHealthData(db: Db): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(`DELETE FROM health_days`);
     await db.runAsync(`DELETE FROM watch_sessions`);
     await db.runAsync(`DELETE FROM body_weights WHERE source = 'health_connect'`);

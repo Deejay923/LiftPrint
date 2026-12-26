@@ -9,6 +9,7 @@ import type { WarmupStep } from '@/lib/warmup';
 
 import { latestBodyweightKg } from './bodyweight';
 import type { ExerciseRow } from './exercises';
+import { runInTransaction } from './tx';
 import type { Db, LoadType, SetType } from './types';
 
 export interface WorkoutRow {
@@ -266,7 +267,7 @@ export async function finishWorkout(
 ): Promise<FinishResult> {
   const iso = now.toISOString();
   let completedSets = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const unticked = await db.getAllAsync<{ id: string; load_type: LoadType; bodyweight_kg: number | null }>(
       `SELECT s.id, e.load_type, s.bodyweight_kg FROM sets s
        JOIN workout_exercises we ON we.id = s.workout_exercise_id JOIN exercises e ON e.id = we.exercise_id
@@ -416,7 +417,7 @@ export async function saveWorkoutEdit(db: Db, draft: WorkoutDraft): Promise<void
     .filter((e) => e.sets.length > 0);
   if (exercises.length === 0) throw new WorkoutEditError('A workout needs at least one ticked set. Delete it instead?');
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<WorkoutRow>(`SELECT * FROM workouts WHERE id = ?`, draft.id);
     if (!row) throw new WorkoutEditError('This workout no longer exists.');
     if (row.status !== 'done') throw new WorkoutEditError('Finish this workout before editing it here.');
@@ -552,7 +553,7 @@ export async function addExercise(
   schemeId: string | null = null,
 ): Promise<string> {
   let weId = '';
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     weId = await insertExercise(db, workoutId, exerciseId, plan, fallbackUnit, schemeId);
   });
   return weId;
@@ -696,7 +697,7 @@ export async function applyScheme(
   schemeId: string | null,
   fallbackUnit: WeightUnit = 'lb',
 ): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const we = await workoutOf(db, weId);
     if (!we) return;
     const sets = await db.getAllAsync<SetRow>(`SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position`, weId);
@@ -754,7 +755,7 @@ export async function applyScheme(
 /** Puts warm-up sets (from src/lib/warmup.ts) in front of an exercise's sets. */
 export async function addWarmups(db: Db, weId: string, steps: WarmupStep[], unit: WeightUnit, restS = 60): Promise<void> {
   if (steps.length === 0) return;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const we = await workoutOf(db, weId);
     if (!we) return;
     const now = nowIso();
@@ -795,7 +796,7 @@ export async function replaceExercise(
   fallbackUnit: WeightUnit = 'lb',
 ): Promise<string | null> {
   let target: string | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const we = await workoutOf(db, weId);
     if (!we || we.exercise_id === exerciseId) {
       target = we?.id ?? null;
@@ -860,7 +861,7 @@ export async function removeExercise(db: Db, weId: string): Promise<void> {
 
 /** Moves an exercise one place up (-1) or down (+1). */
 export async function moveExercise(db: Db, weId: string, direction: -1 | 1): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const me = await db.getFirstAsync<WorkoutExerciseRow>(`SELECT * FROM workout_exercises WHERE id = ?`, weId);
     if (!me) return;
     const all = await db.getAllAsync<WorkoutExerciseRow>(
@@ -892,7 +893,7 @@ export async function getSet(db: Db, setId: string): Promise<SetRow | null> {
 export async function addSet(db: Db, weId: string): Promise<SetRow> {
   const id = newId();
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const last = await db.getFirstAsync<SetRow>(
       `SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position DESC LIMIT 1`,
       weId,
@@ -940,7 +941,7 @@ export async function completeSet(
 ): Promise<{ restUntil: string | null }> {
   const iso = now.toISOString();
   let restUntil: string | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const set = await getSet(db, setId);
     if (!set) return;
     await db.runAsync(

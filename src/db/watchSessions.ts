@@ -5,6 +5,7 @@
  */
 import { nowIso, toLocalDate } from '@/lib/dates';
 
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export interface WatchSession {
@@ -35,7 +36,7 @@ export interface WatchSessionInput {
  */
 export async function syncWatchSessions(db: Db, from: string, to: string, sessions: readonly WatchSessionInput[]): Promise<number> {
   let changed = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const keep = new Set<string>();
     for (const s of sessions) {
       const date = toLocalDate(new Date(s.startTime));

@@ -1,6 +1,7 @@
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
 import { ensureBuiltinSchemes } from './schemes';
 import { SCHEMA_VERSION, TABLE_KEY, TABLES, type TableName } from './schema';
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export const BACKUP_APP_ID = 'fitness-app';
@@ -99,7 +100,7 @@ export async function importBackup(
       !!t && (TABLES as readonly string[]).includes(t.tbl) && typeof t.key === 'string' && typeof t.deleted_at === 'string',
   );
   let count = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     if (mode === 'replace') {
       for (const table of [...TABLES].reverse()) {
         await db.runAsync(`DELETE FROM ${table}`);

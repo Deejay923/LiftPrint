@@ -5,6 +5,7 @@
  * rows that lived a few seconds never reached a backup.
  */
 import type { TableName } from './schema';
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export type SnapshotRow = Record<string, string | number | null>;
@@ -48,7 +49,7 @@ export async function snapshotWorkout(db: Db, workoutId: string): Promise<RowGro
 
 /** Puts snapshot rows back, all or nothing. */
 export async function restoreRows(db: Db, groups: readonly RowGroup[]): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const { table, rows } of groups) {
       for (const row of rows) {
         const cols = Object.keys(row);
@@ -65,7 +66,7 @@ export async function restoreRows(db: Db, groups: readonly RowGroup[]): Promise<
 export async function forgetInserted(db: Db, table: 'diary_entries', ids: readonly string[]): Promise<void> {
   if (ids.length === 0) return;
   const marks = ids.map(() => '?').join(', ');
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(`DELETE FROM ${table} WHERE id IN (${marks})`, ...ids);
     await db.runAsync(`DELETE FROM deleted_rows WHERE tbl = ? AND key IN (${marks})`, table, ...ids);
   });

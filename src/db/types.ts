@@ -2,12 +2,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 /**
  * The subset of expo-sqlite's database the app uses. Keeping it narrow lets unit tests
- * supply a Node-backed implementation (see src/test/nodeDb.ts).
+ * supply a Node-backed implementation (see src/test/nodeDb.ts). Transactions go through
+ * `runInTransaction` in src/db/tx.ts rather than `withTransactionAsync` directly.
  */
-export type Db = Pick<
-  SQLiteDatabase,
-  'execAsync' | 'runAsync' | 'getFirstAsync' | 'getAllAsync' | 'withTransactionAsync'
->;
+export type Db = Pick<SQLiteDatabase, 'execAsync' | 'runAsync' | 'getFirstAsync' | 'getAllAsync'>;
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 export const MEALS: MealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];

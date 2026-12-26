@@ -6,6 +6,7 @@ import { newId } from '@/lib/id';
 
 import { appendEntries, type EntrySnapshot } from './diary';
 import { touchFood } from './foods';
+import { runInTransaction } from './tx';
 import type { Db, MealType } from './types';
 
 export type SavedMealItem = EntrySnapshot;
@@ -45,7 +46,7 @@ export async function saveMealFromDiary(db: Db, name: string, date: string, meal
   );
   const id = newId();
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(`INSERT INTO saved_meals (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)`, id, name.trim(), now, now);
     await insertItems(db, id, rows, now);
   });
@@ -73,7 +74,7 @@ export async function loadSavedMeal(db: Db, id: string): Promise<SavedMealDraft 
 /** Renames the meal and replaces its items, in one transaction. */
 export async function updateSavedMeal(db: Db, draft: SavedMealDraft): Promise<void> {
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(`UPDATE saved_meals SET name = ?, updated_at = ? WHERE id = ?`, draft.name.trim(), now, draft.id);
     await db.runAsync(`DELETE FROM saved_meal_items WHERE saved_meal_id = ?`, draft.id);
     await insertItems(db, draft.id, draft.items, now);
@@ -89,7 +90,7 @@ export async function addSavedMealEntries(db: Db, id: string, date: string, meal
   const draft = await loadSavedMeal(db, id);
   if (!draft || draft.items.length === 0) return [];
   let ids: string[] = [];
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     ids = await appendEntries(db, date, meal, draft.items);
     for (const i of draft.items) {
       if (i.food_id && i.unit) await touchFood(db, i.food_id, i.quantity, i.unit);

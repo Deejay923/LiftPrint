@@ -13,6 +13,7 @@ import {
   type PackSet,
 } from '@/lib/routineShare';
 import { nowIso } from '@/lib/dates';
+import { runInTransaction } from './tx';
 import { customWay, type ExerciseWay } from '@/lib/movementView';
 import { BUILTIN_SCHEMES } from '@/lib/schemes';
 
@@ -105,7 +106,7 @@ export async function importPack(db: Db, input: string | Pack): Promise<ImportOu
   const pack = typeof input === 'string' ? decodePack(input) : input;
   let routines = 0;
   let skipped = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // Custom exercises: reuse one of the same name, else create it.
     const exIds: string[] = [];
     for (const e of pack.exercises) {

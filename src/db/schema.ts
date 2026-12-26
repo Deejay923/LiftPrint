@@ -5,6 +5,7 @@ import { bmr, defaultPaceKg, suggestGoals, tdee, type BodyProfile } from '@/lib/
 import { ensureBuiltinSchemes } from './schemes';
 import { DEFAULT_SETTINGS } from './settings';
 import { backfillBarcodeNorm, normaliseServingKeys } from './foods';
+import { runInTransaction } from './tx';
 import type { Db } from './types';
 
 export const SCHEMA_VERSION = 14;
@@ -541,13 +542,13 @@ export async function migrateDb(db: Db): Promise<void> {
   let version = row?.user_version ?? 0;
 
   if (version < 1) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       await db.execAsync(V1);
     });
     version = 1;
   }
   if (version < 2) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       // V2 drops and recreates the workout tables. Refuse if anything wrote to them, rather than lose it.
       for (const t of V2_REBUILT) {
         const r = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`);
@@ -558,7 +559,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 2;
   }
   if (version < 3) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       // ALTER TABLE isn't idempotent: skip it if a launch that crashed before user_version was
       // written already added the column, or every later launch would fail on it.
       const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(routines)`);
@@ -570,7 +571,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 3;
   }
   if (version < 4) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       // Each ALTER is skipped if its column exists already (see V3).
       for (const col of V4_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
@@ -583,7 +584,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 4;
   }
   if (version < 5) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       for (const col of V5_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
         if (!cols.some((c) => c.name === col.name)) {
@@ -596,14 +597,14 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 5;
   }
   if (version < 6) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       await db.execAsync(V6);
       await db.execAsync(`PRAGMA user_version = 6`);
     });
     version = 6;
   }
   if (version < 7) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       for (const col of V7_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
         if (!cols.some((c) => c.name === col.name)) {
@@ -618,7 +619,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 7;
   }
   if (version < 8) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       await db.execAsync(V8);
       await seedGoalHistory(db);
       await db.execAsync(`PRAGMA user_version = 8`);
@@ -626,14 +627,14 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 8;
   }
   if (version < 9) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       await db.execAsync(V9);
       await db.execAsync(`PRAGMA user_version = 9`);
     });
     version = 9;
   }
   if (version < 10) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       // Not idempotent, like V3: skip it if a launch that crashed before user_version was written
       // already added the column.
       const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(progress_photos)`);
@@ -643,7 +644,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 10;
   }
   if (version < 11) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       // Each ALTER is skipped if its column exists already (see V3).
       for (const col of V11_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
@@ -656,7 +657,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 11;
   }
   if (version < 12) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       for (const col of V12_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
         if (!cols.some((c) => c.name === col.name)) {
@@ -668,7 +669,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 12;
   }
   if (version < 13) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       for (const col of V13_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
         if (!cols.some((c) => c.name === col.name)) {
@@ -681,7 +682,7 @@ export async function migrateDb(db: Db): Promise<void> {
     version = 13;
   }
   if (version < 14) {
-    await db.withTransactionAsync(async () => {
+    await runInTransaction(db, async () => {
       for (const col of V14_COLUMNS) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${col.table})`);
         if (!cols.some((c) => c.name === col.name)) {
@@ -792,7 +793,7 @@ export async function seedExercises(db: Db): Promise<void> {
   if (current && Number(JSON.parse(current.value)) >= SEED_VERSION) return;
 
   const now = nowIso();
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const ex of SEED_EXERCISES) {
       const flags = seedFlags(ex);
       // Only seed-owned columns are updated on conflict. User-owned ones (archived, *_override,

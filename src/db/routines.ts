@@ -9,6 +9,7 @@ import { newId } from '@/lib/id';
 import type { WeightUnit } from '@/lib/units';
 
 import type { ExerciseRow } from './exercises';
+import { runInTransaction } from './tx';
 import type { Db, SetType } from './types';
 import { insertExercise, startWorkout, type PlannedSet, type WorkoutRow } from './workouts';
 
@@ -295,7 +296,7 @@ export async function saveRoutine(db: Db, draft: RoutineDraft): Promise<string> 
   const problem = validateDraft(draft);
   if (problem) throw new RoutineValidationError(problem);
   let id = '';
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     id = await writeRoutine(db, draft, nowIso());
   });
   return id;
@@ -311,7 +312,7 @@ export async function duplicateRoutine(db: Db, id: string): Promise<string | nul
   if (!full) return null;
   const draft = { ...draftFromRoutine(full), id: null, name: `${full.routine.name} (copy)` };
   let newIdValue = '';
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     newIdValue = await writeRoutine(db, draft, nowIso());
   });
   return newIdValue;
@@ -355,7 +356,7 @@ export async function uniqueFolderName(db: Db, wanted: string): Promise<string> 
 /** Copies a set of routines into a new folder (never overwrites). Returns the folder used. */
 export async function addRoutinesToFolder(db: Db, folder: string, drafts: Omit<RoutineDraft, 'id' | 'folder'>[]): Promise<string> {
   const name = await uniqueFolderName(db, folder);
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const now = nowIso();
     for (const d of drafts) await writeRoutine(db, { ...d, id: null, folder: name }, now);
   });
@@ -378,7 +379,7 @@ export async function startFromRoutine(
   const full = await getRoutine(db, routineId);
   if (!full) throw new Error('That routine no longer exists.');
   let workout: WorkoutRow | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     workout = await startWorkout(db, { name: full.routine.name, routineId, now });
     for (const { re, sets } of full.exercises) {
       const weId = await insertExercise(db, workout.id, re.exercise_id, plannedSets(sets.map(toDraftSet)), fallbackUnit, re.scheme_id);
@@ -405,7 +406,7 @@ export async function startFromWorkout(
   if (!source) throw new Error('That workout no longer exists.');
   const shape = await workoutShape(db, workoutId, true);
   let workout: WorkoutRow | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     workout = await startWorkout(db, { name: source.name, now });
     for (const ex of shape) {
       await insertExercise(db, workout.id, ex.exercise_id, plannedSets(ex.sets), fallbackUnit, ex.scheme_id ?? null);
@@ -605,7 +606,7 @@ export async function updateRoutineFromShape(db: Db, routineId: string, shape: D
       ],
     };
   });
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await writeRoutine(db, { ...current, exercises }, nowIso());
   });
 }
