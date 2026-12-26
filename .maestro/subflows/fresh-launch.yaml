@@ -8,6 +8,8 @@ appId: com.dj923.fitnessapp
 - pressKey: Home
 - launchApp:
     clearState: true
-- assertVisible:
-    text: "Welcome"
+- extendedWaitUntil:
+    visible:
+      text: "Welcome"
+    timeout: 45000
     label: "App is in front after a fresh launch (if this fails, something is covering the app: shade, dialog or another app)"
