@@ -114,21 +114,23 @@ export default function ChainMenu() {
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScreenHeader title={title} />
-        <View style={{ padding: space.lg, gap: space.xs }}>
-          <Field
-            placeholder={`Filter ${title}`}
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-            testID="menu-filter"
-            accessibilityLabel={`Filter ${title} menu`}
-          />
-          {caption ? (
-            <T variant="caption" muted testID="menu-caption">
-              {caption}
-            </T>
-          ) : null}
-        </View>
+        {menu && menu !== 'missing' ? (
+          <View style={{ padding: space.lg, gap: space.xs }}>
+            <Field
+              placeholder={`Filter ${title}`}
+              value={query}
+              onChangeText={setQuery}
+              autoCorrect={false}
+              testID="menu-filter"
+              accessibilityLabel={`Filter ${title} menu`}
+            />
+            {caption ? (
+              <T variant="caption" muted testID="menu-caption">
+                {caption}
+              </T>
+            ) : null}
+          </View>
+        ) : null}
         {menu == null ? null : menu === 'missing' || sections.length === 0 ? (
           <EmptyState
             title={menu === 'missing' ? "This menu isn't available" : `No match for “${query.trim()}”`}

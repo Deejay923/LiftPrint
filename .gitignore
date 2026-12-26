@@ -53,6 +53,7 @@ AGENTS.md
 .mcp.json
 GEMINI.md
 .gemini/
+.vscode/
 # handoff docs and plans for AI agents
 docs/gemini-handoff.md
 docs/plans/
