@@ -102,6 +102,7 @@ export const CARDIO_EXERCISES: SeedExercise[] = [
     secondary: ['upper_back', 'quads'],
     equipment: 'cardio_machine',
     logType: 'distance_duration',
+    aliases: ['rower', 'indoor rower'],
     steps: [
       'Strap your feet in so the strap crosses the widest part of your foot. Set the damper around 3–5.',
       'Start at the catch: knees bent, shins vertical, arms straight, leaning slightly forward.',

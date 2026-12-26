@@ -1,10 +1,11 @@
 import { FIGURES, figureFor } from '@/data/figures';
 import { SEED_EXERCISES, seedExerciseId } from '@/data/exercises';
 
-import { blendPose, drawFigure, ease, figureBounds, LIMB, poseAt, project, solveJoint, solveJoint3, solve3D, type V, type V3 } from '../figure';
+import { blendPose, drawFigure, ease, figureBounds, GROUND_Y, LIMB, loadPoint3, poseAt, project, solveJoint, solveJoint3, solve3D, type V, type V3 } from '../figure';
 
 const dist = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const dist3 = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const PLATE_R = 9;
 
 describe('figure rig', () => {
   it('solves a joint at the right lengths, on the chosen side', () => {
@@ -177,5 +178,113 @@ describe('exercise figures', () => {
     expect(figureFor(seedExerciseId('back-squat'))).toBe(FIGURES['back-squat']);
     expect(figureFor(seedExerciseId('treadmill-run'))).toBeNull();
     expect(figureFor('custom-123')).toBeNull();
+  });
+
+  it.each(['smith-incline-press', 'smith-overhead-press', 'smith-hip-thrust'])('moves the Smith bar straight vertically (%s)', (slug) => {
+    const fig = FIGURES[slug];
+    const xs = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const { pose, j } = poseAt(fig, t, 'side');
+      return project(loadPoint3(j, fig.loadAt ?? 'hand', pose.torso), 'side')[0];
+    });
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(1.5);
+  });
+
+  it.each([
+    'pendulum-squat',
+    'machine-lat-pulldown',
+    'wide-pulldown-plate-loaded',
+    'front-pulldown-plate-loaded',
+    'single-arm-front-pulldown-plate-loaded',
+    'plate-loaded-chest-supported-row',
+    'machine-incline-press',
+    'machine-chest-press',
+    'plate-loaded-chest-press',
+  ])('keeps the lever length nearly constant through the rep (%s)', (slug) => {
+    const fig = FIGURES[slug];
+    for (const view of fig.views) {
+      if (!view.lever) continue;
+      const lens = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const { pose, j } = poseAt(fig, t, view.view);
+        const pt = project(loadPoint3(j, fig.loadAt ?? 'hand', pose.torso), view.view);
+        return Math.hypot(pt[0] - view.lever![0], pt[1] - view.lever![1]);
+      });
+      expect(Math.max(...lens) - Math.min(...lens)).toBeLessThan(3.5);
+    }
+  });
+
+  it.each(['inverted-row', 'incline-push-up'])('keeps the body straight from ankles to shoulders (%s)', (slug) => {
+    const fig = FIGURES[slug];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(fig, t, 'side');
+      const a = project(j.near.ankle, 'side');
+      const s = project(j.near.shoulder, 'side');
+      const h = project(j.hipC, 'side');
+      const len = Math.hypot(s[0] - a[0], s[1] - a[1]) || 1;
+      const distToLine = Math.abs((s[1] - a[1]) * h[0] - (s[0] - a[0]) * h[1] + s[0] * a[1] - s[1] * a[0]) / len;
+      expect(distToLine).toBeLessThan(1.5);
+    }
+  });
+
+  it('starts the Pendlay row plate on the floor', () => {
+    const fig = FIGURES['pendlay-row'];
+    const { pose, j } = poseAt(fig, 0, 'side');
+    const plateY = project(loadPoint3(j, fig.loadAt ?? 'hand', pose.torso), 'side')[1] + PLATE_R;
+    expect(Math.abs(plateY - GROUND_Y)).toBeLessThan(1.5);
+  });
+
+  it.each(['glute-bridge', 'lying-leg-raise', 'seal-row'])('keeps head, ankles and load above the floor (%s)', (slug) => {
+    const fig = FIGURES[slug];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { pose, j } = poseAt(fig, t, 'side');
+      const headBottom = project(j.head, 'side')[1] + LIMB.headR;
+      const ankleY = project(j.near.ankle, 'side')[1];
+      const loadY = project(loadPoint3(j, fig.loadAt ?? 'hand', pose.torso), 'side')[1] + (fig.prop === 'barbell' ? PLATE_R : 0);
+      expect(headBottom).toBeLessThanOrEqual(GROUND_Y + 0.5);
+      expect(ankleY).toBeLessThanOrEqual(GROUND_Y + 0.5);
+      expect(loadY).toBeLessThanOrEqual(GROUND_Y + 0.5);
+    }
+  });
+
+  it('keeps the seal-row knees above the bench pad', () => {
+    const fig = FIGURES['seal-row'];
+    const benchY = 53;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(fig, t, 'side');
+      expect(project(j.near.knee, 'side')[1]).toBeLessThanOrEqual(benchY);
+    }
+  });
+
+  it('sweeps high-to-low cable fly down and low-to-high up relative to the shoulders', () => {
+    const htl = poseAt(FIGURES['high-to-low-cable-fly'], 1).j;
+    expect(htl.near.hand[1]).toBeGreaterThan(htl.near.shoulder[1] + 15);
+    const lth = poseAt(FIGURES['low-to-high-cable-fly'], 1).j;
+    expect(lth.near.hand[1]).toBeLessThan(lth.near.shoulder[1] - 1);
+  });
+
+  it('spreads the rope hands wider at the bottom of a rope pushdown', () => {
+    const start = poseAt(FIGURES['rope-pushdown'], 0).j;
+    const end = poseAt(FIGURES['rope-pushdown'], 1).j;
+    expect(end.near.hand[0] - end.far.hand[0]).toBeGreaterThan(start.near.hand[0] - start.far.hand[0] + 10);
+  });
+
+  it('keeps legs straight in a lying leg raise and bends knees in a hanging knee raise', () => {
+    const llr = FIGURES['lying-leg-raise'];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const { j } = poseAt(llr, t, 'side');
+      expect(dist3(j.near.hip, j.near.ankle)).toBeGreaterThan(LIMB.thigh + LIMB.shin - 1.5);
+    }
+    const hkrTop = poseAt(FIGURES['hanging-knee-raise'], 1, 'side').j;
+    expect(dist3(hkrTop.near.hip, hkrTop.near.ankle)).toBeLessThan(LIMB.thigh + LIMB.shin - 10);
+    expect(hkrTop.near.knee[1]).toBeLessThan(hkrTop.near.hip[1]);
+  });
+
+  it('loads only the working hand in single-arm front pulldown', () => {
+    const fig = FIGURES['single-arm-front-pulldown-plate-loaded'];
+    const free = [0, 0.5, 1].map((t) => poseAt(fig, t).j.far.hand);
+    expect(dist3(free[0], free[1])).toBeLessThan(0.5);
+    expect(dist3(free[0], free[2])).toBeLessThan(0.5);
+    const back = fig.views.find((v) => v.view === 'back')!;
+    const handles = drawFigure(fig, back, 1).propFill.match(/M/g) ?? [];
+    expect(handles).toHaveLength(1);
   });
 });

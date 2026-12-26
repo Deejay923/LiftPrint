@@ -11,6 +11,8 @@ import type { Figure, FigureView, Pose, Scenery, V, V3 } from '@/lib/figure';
  * Chunk 3 (before stage 7.5): 20 more machines, cables, bodyweight and single-leg moves; the rig
  * gained the `wheel` prop, pads on both knees from the front, and `legArc` for both legs.
  * Chunk 4: one-arm moves, plank and dead bug; the rig gained `handW2` (far hand width) and `oneHand`.
+ * Chunk 5: movement variants on the existing rig (pendulum squat, plate-loaded pulldowns and
+ * presses, Smith variants, rows, flies, shoulder/arm variants, bridge and leg raises).
  * No runtime imports on purpose: scripts/render-figures.mts runs this file directly with Node.
  */
 
@@ -451,7 +453,7 @@ const mspBase = { hip: mspHip, torso: MSP_T, foot: [76, 92] as V, footW: 9, elbo
 const mspStart: Pose = { ...mspBase, hand: off(mspSh, 6, -4), handW: 16 };
 const mspEnd: Pose = { ...mspBase, hand: off(mspSh, 4, -32), handW: 11 };
 
-/* Machine chest press: seated, handles at mid-chest, pressed straight forward; the arm hangs from a pivot above. */
+/* Machine chest press: seated, handles at mid-chest, pressed straight forward; the arm rises from a pivot near the floor. */
 const mcpHip: V = [50, 66];
 const MCP_T = -10;
 const mcpSh = sh(mcpHip, MCP_T);
@@ -795,6 +797,285 @@ const dbBase = { hip: dbHip, torso: -90, neck: 0, footW: 5, handW: 8 };
 const dbStart: Pose = { ...dbBase, hand: DB_OVER, hand2: DB_UP, foot: DB_TABLE, foot2: DB_OUT };
 const dbEnd: Pose = { ...dbBase, hand: DB_UP, hand2: DB_OVER, foot: DB_OUT, foot2: DB_TABLE };
 
+/* ═════════ Chunk 5: movement variants on the existing rig ═════════ */
+
+/** Pivot on the perpendicular bisector of `a` and `b`, at `dist` along the unit normal (right-hand side of a→b when `dist > 0`). */
+function leverPivot(a: V, b: V, dist: number): V {
+  const mx = (a[0] + b[0]) / 2;
+  const my = (a[1] + b[1]) / 2;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  return [mx - (dy / len) * dist, my + (dx / len) * dist];
+}
+
+/** Seated lever pulldown helper (machine and plate-loaded variants). */
+function leverPulldown(o: {
+  startHand: V;
+  endHand: V;
+  startTorso: number;
+  endTorso: number;
+  handW: [number, number];
+  elbows: V3;
+  grip?: 'neutral';
+  oneHand?: boolean;
+  freeHand?: V;
+  freeHandW?: number;
+  pivotDist?: number;
+}): Figure {
+  const base = {
+    hip: pdHip,
+    foot: [72, 92] as V,
+    footW: 6,
+    ...(o.freeHand ? { hand2: o.freeHand, handW2: o.freeHandW } : {}),
+  };
+  const start: Pose = { ...base, torso: o.startTorso, hand: o.startHand, handW: o.handW[0], elbowPole: o.elbows };
+  const end: Pose = { ...base, torso: o.endTorso, hand: o.endHand, handW: o.handW[1], elbowPole: o.elbows };
+  // Pivot far enough behind the seat that the straight lever barely changes length over the stroke.
+  const pivot = leverPivot(o.startHand, o.endHand, o.pivotDist ?? 56);
+  return {
+    start,
+    end,
+    prop: 'handle',
+    grip: o.grip,
+    oneHand: o.oneHand,
+    views: [
+      {
+        view: 'side',
+        lever: pivot,
+        scenery: [
+          { kind: 'box', x: 32, y: 66, w: 24, h: 29 },
+          { kind: 'dot', c: [66, 57], r: 3 },
+          { kind: 'dot', c: pivot, r: 2.5 },
+          { kind: 'line', a: pivot, b: [pivot[0], 95] },
+        ],
+      },
+      {
+        view: 'back',
+        scenery: [{ kind: 'box', x: CX - 12, y: 66, w: 24, h: 29 }],
+      },
+    ],
+  };
+}
+
+/* Close-grip lat pulldown: narrow grip, elbows pulled down in front of the ribs. */
+const CG_PD_GRIP = 6;
+const CG_PD_ELBOWS: V3 = [0.3, 0.9, 0.5];
+const cgPdStart: Pose = { hip: pdHip, torso: -8, foot: [72, 92], footW: 6, hand: [52, 2], handW: CG_PD_GRIP, elbowPole: CG_PD_ELBOWS };
+const cgPdEnd: Pose = { hip: pdHip, torso: -14, foot: [72, 92], footW: 6, hand: off(sh(pdHip, -14), 10, 6), handW: CG_PD_GRIP, elbowPole: CG_PD_ELBOWS };
+
+/* Pendlay row: torso flat, plate starts on the floor, explosive pull to the lower chest. */
+const prHip: V = [44, 52.5];
+const PR_T = 88;
+const prStart: Pose = { hip: prHip, torso: PR_T, neck: -20, foot: ANKLE, footW: 5.5, kneePole: [0.2, 0, 1], hand: [74, 86], handW: 10.5 };
+const prEnd: Pose = { hip: prHip, torso: PR_T, neck: -20, foot: ANKLE, footW: 5.5, kneePole: [0.2, 0, 1], hand: onTorso(prHip, PR_T, -12, 8), handW: 10.5, elbowPole: [0.7, -0.6, -0.4] };
+
+/* Seal row: lying face down on a high flat bench so hanging arms and plates clear the floor. */
+const srHip: V = [44, 48];
+const SR_T = 90;
+const srSh = sh(srHip, SR_T);
+// Keep the legs nearly straight (44.5 of 45 reach) so the knees stay clear above the bench pad.
+const srStart: Pose = { hip: srHip, torso: SR_T, neck: -10, foot: [-0.5, 49], footW: 5.5, toe: -90, hand: [srSh[0], 82], handW: 10.5 };
+const srEnd: Pose = { hip: srHip, torso: SR_T, neck: -10, foot: [-0.5, 49], footW: 5.5, toe: -90, hand: [srSh[0] - 8, 57], handW: 10.5, elbowPole: [0.8, -0.5, -0.3] };
+const srScene: Scenery[] = [
+  { kind: 'bench', a: [2, 53], b: [78, 53], legs: false },
+  { kind: 'line', a: [10, 55], b: [10, 95] },
+  { kind: 'line', a: [58, 55], b: [58, 95] },
+];
+
+/* Inverted row: heels planted, body held straight on an arc about the ankles toward a fixed bar. */
+const IR_ANKLE: V = [95, 92];
+const IR_LEN = 73;
+const IR_BAR: V = [38, 43];
+const irPose = (torso: number): Pose => {
+  const s: V = [IR_ANKLE[0] + Math.sin(torso * RAD) * IR_LEN, IR_ANKLE[1] - Math.cos(torso * RAD) * IR_LEN];
+  return {
+    hip: hipUnder(s, torso),
+    torso,
+    neck: 5,
+    foot: IR_ANKLE,
+    footW: 5,
+    toe: 45,
+    hand: IR_BAR,
+    handW: 12,
+    elbowPole: pressElbows(torso, 0.5, 1, 0.4),
+  };
+};
+const irStart = irPose(-76.5);
+const irEnd = irPose(-50);
+
+/* Plate-loaded chest-supported row: chest on an angled pad, overhead lever arms pull toward the ribs. */
+const plCsStart: Pose = { ...csStart, hand: off(csSh, 18, 26), handW: 10 };
+const plCsEnd: Pose = { ...csEnd, hand: off(csSh, -6, 15), handW: 11, elbowPole: [0.3, -0.5, -1] };
+const PL_CS_PIVOT = leverPivot(plCsStart.hand, plCsEnd.hand, 56);
+
+/* Smith incline press: vertical bar path at the bottom hand's x. */
+const smithIncBotHand = incBar.bottom.hand;
+const smithIncTop: Pose = { ...incBar.top, hand: [smithIncBotHand[0], incBar.top.hand[1]] };
+const smithIncBottom: Pose = incBar.bottom;
+const SMITH_INC_X = smithIncBotHand[0];
+
+/* Machine incline press: seated reclined, handles press upward and forward on an overhead lever. */
+const mipHip: V = [52, 66];
+const MIP_T = -30;
+const mipSh = sh(mipHip, MIP_T);
+const mipBase = { hip: mipHip, torso: MIP_T, foot: [78, 92] as V, footW: 9, elbowPole: pressElbows(MIP_T, 0.7, 0.5, 0.5) };
+const mipStart: Pose = { ...mipBase, hand: off(mipSh, 7, -1), handW: 15 };
+const mipEnd: Pose = { ...mipBase, hand: off(mipSh, 22, -25), handW: 10 };
+const MIP_PIVOT = leverPivot(mipStart.hand, mipEnd.hand, -56);
+
+/* Incline push-up: hands on a raised box, body kept straight from heels to shoulders. */
+const IPU_ANKLE: V = [14, 89];
+const IPU_LEN = 73;
+const IPU_BOX = { x: 72, y: 69, w: 18, h: 26 };
+const IPU_HAND: V = [78, 67];
+const ipuPose = (torso: number): Pose => {
+  const s: V = [IPU_ANKLE[0] + Math.sin(torso * RAD) * IPU_LEN, IPU_ANKLE[1] - Math.cos(torso * RAD) * IPU_LEN];
+  return {
+    hip: hipUnder(s, torso),
+    torso,
+    neck: 10,
+    foot: IPU_ANKLE,
+    toe: -60,
+    hand: IPU_HAND,
+    elbow: 1,
+  };
+};
+const ipuTop = ipuPose(44);
+const ipuBottom = ipuPose(62);
+
+/* High-to-low cable fly: pulleys above the shoulders, stronger forward lean, hands meet low at the hips. */
+const htlHip: V = [56, 47.5];
+const HTL_T = 20;
+const htlSh = sh(htlHip, HTL_T);
+const htlBase = { hip: htlHip, torso: HTL_T, foot: [68, 92] as V, foot2: [44, 92] as V, toe2: -30, footW: 6 };
+const htlStart: Pose = { ...htlBase, hand: off(htlSh, -2, -10), handW: SHOULDER + 31, elbowPole: [0, 0.5, -1] };
+const htlEnd: Pose = { ...htlBase, hand: off(htlSh, 18, 25), handW: 3, elbowPole: [1, 0.4, 0.2] };
+const HTL_PULLEY_Y = cfSh[1] - 20;
+
+/* Low-to-high cable fly: low pulleys, slight lean, hands sweep up to meet above shoulder height. */
+const lthHip: V = [56, 47.5];
+const LTH_T = 5;
+const lthSh = sh(lthHip, LTH_T);
+const lthBase = { hip: lthHip, torso: LTH_T, foot: [68, 92] as V, foot2: [44, 92] as V, toe2: -30, footW: 6 };
+const lthStart: Pose = { ...lthBase, hand: off(lthSh, 0, 20), handW: SHOULDER + 28, elbowPole: [0, 0.5, -1] };
+const lthEnd: Pose = { ...lthBase, hand: off(lthSh, 26, -2), handW: 8, elbowPole: [1, 0.5, 0.2] };
+const LTH_PULLEY_Y = 85;
+
+/* Incline dumbbell fly: 30° bench, soft elbows sweeping out wide from above the upper chest. */
+const incSh = sh(incHip, INC);
+const incFlyTop: Pose = { ...incBar.top, hand: [incSh[0] + 4, incSh[1] - 31], handW: 5, elbowPole: pressElbows(INC, 1, 0, 0.3) };
+const incFlyBottom: Pose = { ...incBar.top, hand: off(incSh, 4, 2), handW: SHOULDER + 30, elbowPole: pressElbows(INC, 0, 1, 0.3) };
+
+/* Standing dumbbell press: upright standing base, dumbbells press from ear height straight overhead. */
+const stdpBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, elbowPole: [1, 0.6, 0] as V3 };
+const stdpStart: Pose = { ...stdpBase, hand: off(ohpSh, 2, -5), handW: 17 };
+const stdpEnd: Pose = { ...stdpBase, hand: off(ohpSh, 2, -33), handW: 9 };
+
+/* Smith overhead press: bar moves on a vertical rail at x = ohpSh[0] + 3.5. */
+const SMITH_OHP_X = ohpSh[0] + 3.5;
+const smithOhpStart: Pose = { ...ohpStart, hand: [SMITH_OHP_X, ohpStart.hand[1]] };
+const smithOhpEnd: Pose = { ...ohpEnd, hand: [SMITH_OHP_X, ohpEnd.hand[1]] };
+
+/* Seated lateral raise: upright on a bench, arms swing out straight to shoulder height. */
+const slrSeatHip: V = [56, 66];
+const slrSeatSh = sh(slrSeatHip, 0);
+const slrSeatBase = { hip: slrSeatHip, torso: 0, foot: [76, 92] as V, footW: 9, elbowPole: [0, -0.3, -1] as V3 };
+const slrSeatStart: Pose = { ...slrSeatBase, hand: off(slrSeatSh, 4, 33), handW: 10 };
+const slrSeatEnd: Pose = { ...slrSeatBase, hand: off(slrSeatSh, 5, 1), handW: SHOULDER + 33 };
+
+/* Barbell shrug: same straight vertical trap shrug with barbell hand width. */
+const bshBase = { hip: STAND_HIP, torso: 0, foot: ANKLE, footW: 5.5, handW: 10.5 };
+const bshStart: Pose = { ...bshBase, hand: hang(STAND_HIP, 0, 2) };
+const bshEnd: Pose = { ...bshBase, shrug: SHRUG, hand: off(hang(STAND_HIP, 0, 2), 0, -SHRUG) };
+
+/* Rope hammer curl: low pulley rope, neutral grip hands close at bottom and slightly wider at top. */
+const rhcStart: Pose = { ...curlBase, hand: off(curlElbow, 1.5, 17), handW: 4 };
+const rhcEnd: Pose = { ...curlBase, hand: off(curlElbow, 9, -14), handW: 7 };
+
+/* Spider curl: chest flat against an angled pad, upper arms hang straight down vertically. */
+const spHip: V = [46, 56];
+const SP_T = 50;
+const spSh = sh(spHip, SP_T);
+const spElbow = off(spSh, 0, 18);
+const spBase = { hip: spHip, torso: SP_T, neck: -15, foot: [34, 92] as V, footW: 6, elbowAt: spElbow, elbowW: 9.5, handW: 9.5 };
+const spStart: Pose = { ...spBase, hand: off(spElbow, 0.5, 17) };
+const spEnd: Pose = { ...spBase, hand: off(spElbow, 15, -8) };
+const spPadLow = inFront(onTorso(spHip, SP_T, -26, 0), SP_T, 5);
+const spScene: Scenery[] = [
+  { kind: 'line', a: spPadLow, b: inFront(onTorso(spHip, SP_T, 2, 0), SP_T, 5) },
+  { kind: 'line', a: off(spPadLow, 4, 3), b: [spPadLow[0] + 4, 95] },
+];
+
+/* Rope pushdown: elbows pinned, hands start close on the rope and split apart at the bottom. */
+const rpStart: Pose = { ...pushBase, hand: off(pushElbow, 16, -5), handW: 4 };
+const rpEnd: Pose = { ...pushBase, hand: off(pushElbow, 4, 17), handW: 12 };
+
+/* Glute bridge: upper back and head stay on the floor; hips drive up with barbell across the crease. */
+const gbStart: Pose = {
+  hip: [60, 89],
+  torso: -90,
+  neck: 0,
+  foot: [80, 92],
+  hand: [63, 83],
+  elbow: -1,
+};
+const GB_TOP_T = -125;
+const gbTopHip = hipUnder([30, 89], GB_TOP_T);
+const gbEnd: Pose = {
+  hip: gbTopHip,
+  torso: GB_TOP_T,
+  neck: 35,
+  foot: [80, 92],
+  hand: [gbTopHip[0], gbTopHip[1] - 4],
+  elbow: -1,
+};
+
+/* Smith hip thrust: vertical bar path at x = 64 while upper back pivots on the bench. */
+const SMITH_HT_X = 64;
+const HIP_LOAD_OFFSET = 4;
+/** Hip point whose `loadAt: 'hip'` point (4 units in front of the torso) sits at `loadX`. */
+const hipForLoadX = (loadX: number, hipY: number, torso: number): V => [
+  loadX - Math.sin((torso + 90) * RAD) * HIP_LOAD_OFFSET,
+  hipY,
+];
+const SHT_BOT_T = -42;
+const SHT_TOP_T = -93;
+const shtFoot: V = [84, 92];
+const shtStart: Pose = { hip: hipForLoadX(SMITH_HT_X, 82, SHT_BOT_T), torso: SHT_BOT_T, neck: 25, foot: shtFoot, hand: [SMITH_HT_X, 76], elbow: -1 };
+const shtEnd: Pose = { hip: hipForLoadX(SMITH_HT_X, 61, SHT_TOP_T), torso: SHT_TOP_T, neck: 45, foot: shtFoot, hand: [SMITH_HT_X, 55], elbow: -1 };
+
+const MCP_PIVOT: V = [mcpSh[0] + 19, 92];
+const machineChestPressFigure: Figure = {
+  start: mcpStart,
+  end: mcpEnd,
+  prop: 'handle',
+  views: [
+    {
+      view: 'side',
+      lever: MCP_PIVOT,
+      scenery: [
+        { kind: 'bench', a: [38, 69], b: [60, 69] },
+        { kind: 'line', a: behind(mcpHip, MCP_T, 5), b: behind(off(mcpSh, -1.7, -8), MCP_T, 5) },
+        { kind: 'dot', c: MCP_PIVOT, r: 2.5 },
+      ],
+    },
+  ],
+};
+
+/* Hanging knee raise: bent knees tuck up toward the chest as the pelvis rolls back (no legArc). */
+const hkrHang: Pose = { hip: [58, 54], torso: -3, foot: [54, 96], footW: 3, toe: -75, hand: [62, BAR_Y], handW: 12, elbowPole: [1, 0.7, -0.3] };
+const hkrTop: Pose = { hip: [56, 51], torso: -14, foot: [74, 65], footW: 3, toe: -55, kneePole: [0, -1, 1], hand: [62, BAR_Y], handW: 12, elbowPole: [1, 0.7, -0.3] };
+
+/* Pendulum squat pivot: placed behind the back pad on the bisector of the shoulder-pad travel. */
+const psPivot = leverPivot(onTorso(hsTopHip, HS_T, 0, -2.5), onTorso(hsBotHip, HS_T, 0, -2.5), 56);
+
+/* Lying leg raise: head and shoulders flat on floor; straight legs swing up to vertical (legArc). */
+const llrHip: V = [56, 89];
+const llrBase = { hip: llrHip, torso: -90, neck: 0, footW: 4, hand: [54, 92] as V, handW: 9, elbow: 1 };
+const llrStart: Pose = { ...llrBase, foot: [100, 88], toe: 80 };
+const llrEnd: Pose = { ...llrBase, foot: [56, 45], toe: 0 };
+
 export const FIGURES: Record<string, Figure> = {
   'back-squat': { start: squatTop, end: squatBottom, prop: 'barbell', loadAt: 'shoulder', tempo: 1.4, views: [SIDE, FRONT] },
   'barbell-bench-press': {
@@ -1036,22 +1317,7 @@ export const FIGURES: Record<string, Figure> = {
       },
     ],
   },
-  'machine-chest-press': {
-    start: mcpStart,
-    end: mcpEnd,
-    prop: 'handle',
-    views: [
-      {
-        view: 'side',
-        lever: [mcpSh[0] + 19, -15],
-        scenery: [
-          { kind: 'bench', a: [38, 69], b: [60, 69] },
-          { kind: 'line', a: behind(mcpHip, MCP_T, 5), b: behind(off(mcpSh, -1.7, -8), MCP_T, 5) },
-          { kind: 'dot', c: [mcpSh[0] + 19, -15], r: 2.5 },
-        ],
-      },
-    ],
-  },
+  'machine-chest-press': machineChestPressFigure,
   'leg-extension': {
     start: leStart,
     end: leEnd,
@@ -1422,6 +1688,281 @@ export const FIGURES: Record<string, Figure> = {
   },
   plank: { start: plank, end: plank, prop: 'none', views: [SIDE] },
   'dead-bug': { start: dbStart, end: dbEnd, prop: 'none', arc: true, tempo: 1.6, views: [SIDE] },
+  // ───── Chunk 5 ─────
+  'close-grip-lat-pulldown': {
+    start: cgPdStart,
+    end: cgPdEnd,
+    prop: 'bar',
+    views: [
+      {
+        view: 'back',
+        cable: [CX, -18],
+        scenery: [
+          { kind: 'box', x: CX - 12, y: 66, w: 24, h: 29 },
+          { kind: 'dot', c: [CX, -18], r: 2.5 },
+        ],
+      },
+      {
+        view: 'side',
+        cable: [50, -18],
+        scenery: [
+          { kind: 'box', x: 32, y: 66, w: 24, h: 29 },
+          { kind: 'dot', c: [50, -18], r: 2.5 },
+          { kind: 'dot', c: [66, 57], r: 3 },
+        ],
+      },
+    ],
+  },
+  'machine-lat-pulldown': leverPulldown({
+    startHand: [50, 2],
+    endHand: off(sh(pdHip, -14), 8, 5),
+    startTorso: -8,
+    endTorso: -14,
+    handW: [19, 19],
+    elbows: [1, 0.8, -0.5],
+  }),
+  'wide-pulldown-plate-loaded': leverPulldown({
+    startHand: [50, 2],
+    endHand: off(sh(pdHip, -14), 8, 4),
+    startTorso: -8,
+    endTorso: -14,
+    handW: [22, 22],
+    elbows: [1, 0.7, -0.5],
+  }),
+  'front-pulldown-plate-loaded': leverPulldown({
+    startHand: [52, 2],
+    endHand: off(sh(pdHip, -8), 9, 6),
+    startTorso: -5,
+    endTorso: -8,
+    handW: [11, 11],
+    elbows: [0.3, 0.9, 0.5],
+    grip: 'neutral',
+  }),
+  'single-arm-front-pulldown-plate-loaded': leverPulldown({
+    startHand: [52, 2],
+    endHand: off(sh(pdHip, -12), 4, 8),
+    startTorso: -8,
+    endTorso: -12,
+    handW: [10, 12],
+    elbows: [0.3, 1, -0.4],
+    oneHand: true,
+    freeHand: SAPD_THIGH,
+    freeHandW: 7,
+    pivotDist: 66,
+  }),
+  'pendlay-row': { start: prStart, end: prEnd, prop: 'barbell', tempo: 1.1, views: [SIDE] },
+  'seal-row': { start: srStart, end: srEnd, prop: 'barbell', tempo: 1.1, views: [{ view: 'side', scenery: srScene }] },
+  'inverted-row': {
+    start: irStart,
+    end: irEnd,
+    prop: 'none',
+    tempo: 1.2,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'dot', c: IR_BAR, r: 2.2 },
+          { kind: 'line', a: IR_BAR, b: [IR_BAR[0], 95] },
+        ],
+      },
+    ],
+  },
+  'plate-loaded-chest-supported-row': {
+    start: plCsStart,
+    end: plCsEnd,
+    prop: 'handle',
+    tempo: 1.2,
+    views: [
+      {
+        view: 'side',
+        lever: PL_CS_PIVOT,
+        scenery: [
+          ...csScene,
+          { kind: 'dot', c: PL_CS_PIVOT, r: 2.5 },
+          { kind: 'line', a: PL_CS_PIVOT, b: [PL_CS_PIVOT[0], 95] },
+        ],
+      },
+    ],
+  },
+  'plate-loaded-chest-press': machineChestPressFigure,
+  'smith-incline-press': {
+    start: smithIncTop,
+    end: smithIncBottom,
+    prop: 'barbell',
+    views: [
+      { view: 'side', scenery: [...incScene, { kind: 'line', a: [SMITH_INC_X + 3, -2], b: [SMITH_INC_X + 3, 95] }] },
+      {
+        view: 'front',
+        scenery: [
+          { kind: 'box', x: CX - 7, y: 71, w: 14, h: 24 },
+          { kind: 'line', a: [CX - 31, -2], b: [CX - 31, 95] },
+          { kind: 'line', a: [CX + 31, -2], b: [CX + 31, 95] },
+        ],
+      },
+    ],
+  },
+  'machine-incline-press': {
+    start: mipStart,
+    end: mipEnd,
+    prop: 'handle',
+    views: [
+      {
+        view: 'side',
+        lever: MIP_PIVOT,
+        scenery: [
+          { kind: 'bench', a: [42, 70], b: [64, 70] },
+          { kind: 'line', a: behind(mipHip, MIP_T, 5), b: behind(off(mipSh, -1.7, -8), MIP_T, 5) },
+          { kind: 'dot', c: MIP_PIVOT, r: 2.5 },
+          { kind: 'line', a: MIP_PIVOT, b: [MIP_PIVOT[0], 95] },
+        ],
+      },
+    ],
+  },
+  'incline-push-up': { start: ipuTop, end: ipuBottom, prop: 'none', tempo: 1.1, views: [{ view: 'side', scenery: [{ kind: 'box', ...IPU_BOX }] }] },
+  'high-to-low-cable-fly': {
+    start: htlStart,
+    end: htlEnd,
+    prop: 'handle',
+    arc: true,
+    tempo: 1.3,
+    views: [
+      {
+        view: 'front',
+        cable: [CX + 48, HTL_PULLEY_Y],
+        cable2: [CX - 48, HTL_PULLEY_Y],
+        scenery: [
+          { kind: 'line', a: [CX + 52, -16], b: [CX + 52, 95] },
+          { kind: 'line', a: [CX - 52, -16], b: [CX - 52, 95] },
+          { kind: 'dot', c: [CX + 48, HTL_PULLEY_Y], r: 2.2 },
+          { kind: 'dot', c: [CX - 48, HTL_PULLEY_Y], r: 2.2 },
+        ],
+      },
+    ],
+  },
+  'low-to-high-cable-fly': {
+    start: lthStart,
+    end: lthEnd,
+    prop: 'handle',
+    arc: true,
+    tempo: 1.3,
+    views: [
+      {
+        view: 'front',
+        cable: [CX + 48, LTH_PULLEY_Y],
+        cable2: [CX - 48, LTH_PULLEY_Y],
+        scenery: [
+          { kind: 'line', a: [CX + 52, 20], b: [CX + 52, 95] },
+          { kind: 'line', a: [CX - 52, 20], b: [CX - 52, 95] },
+          { kind: 'dot', c: [CX + 48, LTH_PULLEY_Y], r: 2.2 },
+          { kind: 'dot', c: [CX - 48, LTH_PULLEY_Y], r: 2.2 },
+        ],
+      },
+    ],
+  },
+  'incline-dumbbell-fly': {
+    start: incFlyTop,
+    end: incFlyBottom,
+    prop: 'dumbbell',
+    arc: true,
+    tempo: 1.4,
+    views: [
+      { view: 'front', scenery: [{ kind: 'box', x: CX - 7, y: 71, w: 14, h: 24 }] },
+      { view: 'side', scenery: incScene },
+    ],
+  },
+  'standing-dumbbell-press': { start: stdpStart, end: stdpEnd, prop: 'dumbbell', views: [FRONT, SIDE] },
+  'smith-overhead-press': {
+    start: smithOhpStart,
+    end: smithOhpEnd,
+    prop: 'barbell',
+    views: [
+      {
+        view: 'front',
+        scenery: [
+          { kind: 'line', a: [CX - 31, -18], b: [CX - 31, 95] },
+          { kind: 'line', a: [CX + 31, -18], b: [CX + 31, 95] },
+        ],
+      },
+      { view: 'side', scenery: [{ kind: 'line', a: [SMITH_OHP_X + 3, -18], b: [SMITH_OHP_X + 3, 95] }] },
+    ],
+  },
+  'seated-lateral-raise': {
+    start: slrSeatStart,
+    end: slrSeatEnd,
+    prop: 'dumbbell',
+    arc: true,
+    tempo: 1.2,
+    views: [{ view: 'front', scenery: [{ kind: 'box', x: CX - 10, y: 71, w: 20, h: 24 }] }],
+  },
+  'barbell-shrug': { start: bshStart, end: bshEnd, prop: 'barbell', tempo: 0.9, views: [FRONT, SIDE] },
+  'rope-hammer-curl': {
+    start: rhcStart,
+    end: rhcEnd,
+    prop: 'handle',
+    tempo: 1.1,
+    views: [
+      { view: 'side', cable: [90, 91], scenery: [{ kind: 'dot', c: [90, 91], r: 2.5 }, { kind: 'line', a: [95, 40], b: [95, 95] }] },
+      { view: 'front', cable: [CX, 91], scenery: [{ kind: 'dot', c: [CX, 91], r: 2.5 }] },
+    ],
+  },
+  'spider-curl': { start: spStart, end: spEnd, prop: 'dumbbell', tempo: 1.1, views: [{ view: 'side', scenery: spScene }] },
+  'dumbbell-preacher-curl': { start: pcStart, end: pcEnd, prop: 'dumbbell', tempo: 1.1, views: [{ view: 'side', scenery: pcScene }] },
+  'rope-pushdown': {
+    start: rpStart,
+    end: rpEnd,
+    prop: 'handle',
+    tempo: 1.1,
+    views: [
+      { view: 'front', cable: [CX, -12], scenery: [{ kind: 'dot', c: [CX, -12], r: 2.5 }] },
+      { view: 'side', cable: [84, -12], scenery: [{ kind: 'dot', c: [84, -12], r: 2.5 }, { kind: 'line', a: [90, -18], b: [90, 95] }] },
+    ],
+  },
+  'dumbbell-skull-crusher': { start: scTop, end: scBottom, prop: 'dumbbell', grip: 'neutral', tempo: 1.2, views: flatScene() },
+  'pendulum-squat': {
+    start: hsTop,
+    end: hsBottom,
+    prop: 'pad',
+    loadAt: 'shoulder',
+    tempo: 1.4,
+    views: [
+      {
+        view: 'side',
+        lever: psPivot,
+        scenery: [
+          ...hsScene,
+          { kind: 'dot', c: psPivot, r: 2.5 },
+          { kind: 'line', a: psPivot, b: [psPivot[0], 95] },
+        ],
+      },
+    ],
+  },
+  'dumbbell-romanian-deadlift': { start: rdlTop, end: rdlBottom, prop: 'dumbbell', tempo: 1.5, views: [SIDE, FRONT] },
+  'glute-bridge': { start: gbStart, end: gbEnd, prop: 'barbell', loadAt: 'hip', tempo: 1.3, views: [SIDE] },
+  'smith-hip-thrust': {
+    start: shtStart,
+    end: shtEnd,
+    prop: 'barbell',
+    loadAt: 'hip',
+    tempo: 1.3,
+    views: [
+      {
+        view: 'side',
+        scenery: [
+          { kind: 'box', x: 18, y: 61, w: 22, h: 34 },
+          { kind: 'line', a: [SMITH_HT_X, 20], b: [SMITH_HT_X, 95] },
+        ],
+      },
+    ],
+  },
+  'hanging-knee-raise': {
+    start: hkrHang,
+    end: hkrTop,
+    prop: 'none',
+    ground: false,
+    tempo: 1.2,
+    views: [{ view: 'side', scenery: [{ kind: 'dot', c: [62, BAR_Y], r: 2.2 }] }],
+  },
+  'lying-leg-raise': { start: llrStart, end: llrEnd, prop: 'none', legArc: true, tempo: 1.4, views: [SIDE] },
 };
 
 /** Every exercise that has a figure. */

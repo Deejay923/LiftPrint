@@ -23,6 +23,7 @@ export const SHOULDERS_EXERCISES: SeedExercise[] = [
     secondary: ['triceps', 'traps'],
     equipment: 'barbell',
     compound: true,
+    aliases: ['military press'],
     steps: [
       'Hold the bar at your upper chest with a grip just outside shoulder width.',
       'Squeeze your glutes and brace your core.',

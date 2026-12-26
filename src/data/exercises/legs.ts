@@ -25,6 +25,7 @@ export const LEGS_EXERCISES: SeedExercise[] = [
     secondary: ['glutes', 'adductors'],
     equipment: 'barbell',
     compound: true,
+    aliases: ['back squat'],
     steps: [
       'Set the bar on your upper back, step out and place feet about shoulder width, toes slightly out.',
       'Take a big breath and brace your core.',
